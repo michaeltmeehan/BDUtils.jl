@@ -15,6 +15,9 @@ include("multitype/bridge.jl")
 include("uncoloured_mtbd2_likelihood.jl")
 include("treesim_bridge.jl")
 include("pgf.jl")
+include("generalized/types.jl")
+include("generalized/transitions.jl")
+include("generalized/marker_series.jl")
 include("tree_statistics.jl")
 include("likelihood_constant.jl")
 include("fit_constant.jl")
@@ -215,5 +218,22 @@ export ConstantRateBDParameters,
        compute_sampled_removal_rate,
        parameters_from_R0_delta_s_r,
        reparameterize_R0_delta_s
+
+export BranchingOutcome,
+       MarkedBranchingMechanism,
+       GeneralizedBDModel,
+       PiecewiseConstantRate,
+       LFTransition,
+       transition_coefficient,
+       transition_marker_series,
+       marked_transition_coefficient,
+       marked_quadratic,
+       evaluate,
+       derivative_z,
+       transition_matrix,
+       transition_ode,
+       transition_backward,
+       transition_piecewise,
+       compose_transitions
 
 end

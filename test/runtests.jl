@@ -1,7 +1,161 @@
 using Test
 using BDUtils
-using TreeSim
 using Random
+using LinearAlgebra
+
+@testset "C1 repeated-root and near-critical transition regression" begin
+    λ = 1.7
+    for τ in (0.0, 0.1, 1.0, 10.0)
+        pars = ConstantRateBDParameters(λ, λ, 0.0, 0.0)
+        ξ = alpha_bd(1.0, 0.0, τ, pars)
+        β = beta_bd(1.0, 0.0, τ, pars)
+        η = gamma_bd(1.0, 0.0, τ, pars)
+        x = λ*τ/(1 + λ*τ)
+        @test ξ ≈ x rtol=2e-13 atol=2e-14
+        @test η ≈ x rtol=2e-13 atol=2e-14
+        @test β ≈ (1 + λ*τ)^(-2) rtol=2e-13 atol=2e-14
+        for z in (0.0, 0.2, 0.8, 1.0)
+            expected = 1 - (1-z)/(1 + λ*τ*(1-z))
+            actual = ξ + β*z/(1-η*z)
+            @test actual ≈ expected rtol=3e-13 atol=3e-14
+        end
+    end
+
+    for δ in (1e-4, 1e-8, 1e-12, -1e-12, -1e-8, -1e-4)
+        τ = 1.3
+        p = ConstantRateBDParameters(1.0, 1.0+δ, 0.0, 0.0)
+        @test all(isfinite, (alpha_bd(1.0, 0.0, τ, p), beta_bd(1.0, 0.0, τ, p), gamma_bd(1.0, 0.0, τ, p)))
+        @test alpha_bd(1.0, 0.0, τ, p) ≈ 1.3/2.3 rtol=2e-4 atol=2e-7
+        @test gamma_bd(1.0, 0.0, τ, p) ≈ 1.3/2.3 rtol=2e-4 atol=2e-7
+        @test beta_bd(1.0, 0.0, τ, p) ≈ (1/2.3)^2 rtol=4e-4 atol=3e-7
+    end
+
+    ρ₀ = 0.4
+    pars = ConstantRateBDParameters(λ, λ, 0.0, 0.0, ρ₀)
+    for τ in (0.0, 0.2, 1.0, 3.0)
+        den = 1 + λ*ρ₀*τ
+        @test E_constant(τ, pars) ≈ 1 - ρ₀/den rtol=2e-13 atol=2e-14
+        @test g_constant(τ, pars) ≈ -2log(den) rtol=2e-13 atol=2e-14
+    end
+    αs, βs, ηs = constant_rate_pgf_series(4, 0.0, 1.0, ConstantRateBDParameters(λ, λ, 0.0, 0.0))
+    @test αs[1] ≈ λ/(1+λ)
+    @test βs[1] ≈ 1/(1+λ)^2
+    @test ηs[1] ≈ λ/(1+λ)
+    @test all(iszero, αs[2:end]) && all(iszero, βs[2:end]) && all(iszero, ηs[2:end])
+end
+
+@testset "C1 generalized marked transition laws" begin
+    out(k, p, marks...) = BranchingOutcome(k, p, collect(Int, marks))
+    birth = MarkedBranchingMechanism(:birth, 0.8, [out(2, 1.0, 0, 0)])
+    death = MarkedBranchingMechanism(:death, 0.3, [out(0, 1.0, 0, 0)])
+    sample_a = MarkedBranchingMechanism(:sample_a, 0.25,
+        [out(0, 0.4, 1, 0), out(1, 0.6, 1, 0)])
+    sample_b = MarkedBranchingMechanism(:sample_b, 0.15,
+        [out(0, 0.2, 0, 1), out(1, 0.8, 0, 1)])
+    model = GeneralizedBDModel([birth, death, sample_a, sample_b], 2)
+
+    @test collect(marked_quadratic(model, 0.2, [1.0, 1.0])) ≈ [0.8, -1.23, 0.43]
+    @test collect(marked_quadratic(model, 0.2, [0.0, 0.0])) ≈ [0.8, -1.5, 0.3]
+    mat = transition_matrix(model, 0.0, 0.7)
+    fwd = transition_ode(model, 0.0, 0.7; reltol=1e-12, abstol=1e-14)
+    bwd = transition_backward(model, 0.0, 0.7; reltol=1e-12, abstol=1e-14)
+    for tr in (fwd, bwd)
+        @test tr.ξ ≈ mat.ξ rtol=2e-10 atol=2e-12
+        @test tr.β ≈ mat.β rtol=2e-10 atol=2e-12
+        @test tr.η ≈ mat.η rtol=2e-10 atol=2e-12
+    end
+
+    pure_death = GeneralizedBDModel([MarkedBranchingMechanism(:death, 0.7, [out(0, 1.0)])], 0)
+    @test evaluate(transition_matrix(pure_death, 0.0, 2.0), 0.37) ≈ 1-exp(-1.4)+exp(-1.4)*0.37
+    zero_model = GeneralizedBDModel([MarkedBranchingMechanism(:zero, 0.0, [out(2, 1.0)])], 0)
+    @test transition_ode(zero_model, 0.0, 5.0) == LFTransition(0.0, 1.0, 0.0)
+
+    nonremoving = GeneralizedBDModel([MarkedBranchingMechanism(:poisson, 0.4,
+        [out(1, 1.0, 1)])], 1)
+    tr = transition_matrix(nonremoving, 0.0, 2.0; markers=[0.3])
+    @test tr.ξ ≈ 0.0
+    @test tr.η ≈ 0.0
+    @test tr.β ≈ exp(0.4*(0.3-1)*2)
+
+    removing = GeneralizedBDModel([MarkedBranchingMechanism(:removing, 0.4,
+        [out(0, 1.0, 1)])], 1)
+    tr = transition_matrix(removing, 0.0, 2.0; markers=[0.0])
+    @test evaluate(tr, 1.0) ≈ exp(-0.8)
+    @test tr.ξ ≈ 0.0
+
+    rate = PiecewiseConstantRate([0.4, 1.1], [0.2, 1.0, 0.5])
+    piece_model = GeneralizedBDModel([MarkedBranchingMechanism(:birth, rate, [out(2, 1.0)])], 0)
+    composed = transition_piecewise(piece_model, 0.0, 1.7; reltol=1e-12, abstol=1e-14)
+    direct = transition_ode(piece_model, 0.0, 1.7; reltol=1e-9, abstol=1e-11, dtmax=0.005)
+    @test evaluate(composed, 0.43) ≈ evaluate(direct, 0.43) rtol=2e-7 atol=2e-9
+
+    varying = GeneralizedBDModel([MarkedBranchingMechanism(:poisson, t -> 0.2+t,
+        [out(1, 1.0, 1)])], 1)
+    tv = transition_ode(varying, 0.0, 1.0; markers=[0.25], reltol=1e-12, abstol=1e-14)
+    @test tv.β ≈ exp((0.25-1)*(0.2+0.5)) rtol=2e-11
+    @test transition_coefficient(tv, 1, 0) ≈ 0.0 atol=1e-14
+    @test transition_coefficient(tv, 1, 1) ≈ tv.β rtol=1e-14
+
+    poisson_model = GeneralizedBDModel([
+        MarkedBranchingMechanism(:count_a, 0.4, [out(1, 1.0, 1, 0)]),
+        MarkedBranchingMechanism(:count_b, 0.2, [out(1, 1.0, 0, 1)]),
+    ], 2)
+    for ya in 0:2, yb in 0:2
+        expected = exp(-1.2) * 0.8^ya/factorial(ya) * 0.4^yb/factorial(yb)
+        @test marked_transition_coefficient(poisson_model, 0.0, 2.0, 1, 1, [ya, yb];
+            reltol=1e-12, abstol=1e-14) ≈ expected rtol=2e-10 atol=2e-12
+    end
+
+    recorded_birth = GeneralizedBDModel([MarkedBranchingMechanism(:recorded_birth, 0.6,
+        [out(2, 0.3, 0), out(2, 0.7, 1)])], 1)
+    @test collect(marked_quadratic(recorded_birth, 0.0, [0.0])) ≈ [0.18, -0.6, 0.0]
+    @test collect(marked_quadratic(recorded_birth, 0.0, [1.0])) ≈ [0.6, -0.6, 0.0]
+    recorded_death = GeneralizedBDModel([MarkedBranchingMechanism(:recorded_death, 0.3,
+        [out(0, 0.4, 0), out(0, 0.6, 1)])], 1)
+    @test collect(marked_quadratic(recorded_death, 0.0, [0.0])) ≈ [0.0, -0.3, 0.12]
+
+    yule = transition_matrix(GeneralizedBDModel([MarkedBranchingMechanism(:birth, 0.9,
+        [out(2, 1.0)])], 0), 0.0, 1.0)
+    @test sum(transition_coefficient(yule, 1, n) for n in 1:1000) ≈ 1.0 atol=2e-13
+
+    split_sampling = GeneralizedBDModel([
+        MarkedBranchingMechanism(:s1, 0.2, [out(0, 0.3, 1), out(1, 0.7, 1)]),
+        MarkedBranchingMechanism(:s2, 0.3, [out(0, 0.3, 1), out(1, 0.7, 1)]),
+    ], 1)
+    merged_sampling = GeneralizedBDModel([
+        MarkedBranchingMechanism(:s, 0.5, [out(0, 0.3, 1), out(1, 0.7, 1)]),
+    ], 1)
+    @test collect(marked_quadratic(split_sampling, 0.0, [0.4])) ≈ collect(marked_quadratic(merged_sampling, 0.0, [0.4]))
+    split_tr = transition_matrix(split_sampling, 0.0, 0.8; markers=[0.4])
+    merged_tr = transition_matrix(merged_sampling, 0.0, 0.8; markers=[0.4])
+    @test collect((split_tr.ξ, split_tr.β, split_tr.η)) ≈ collect((merged_tr.ξ, merged_tr.β, merged_tr.η))
+
+    # Independent finite-state generator reference for a small birth-death law.
+    λref, μref, tref, ncut = 0.4, 0.25, 0.6, 80
+    reference_model = GeneralizedBDModel([
+        MarkedBranchingMechanism(:birth, λref, [out(2, 1.0)]),
+        MarkedBranchingMechanism(:death, μref, [out(0, 1.0)]),
+    ], 0)
+    Q = zeros(ncut+1, ncut+1)
+    for i in 0:ncut
+        Q[i+1,i+1] = -(λref+μref)*i
+        i < ncut && (Q[i+1,i+2] += λref*i)
+        i > 0 && (Q[i+1,i] += μref*i)
+    end
+    refp = exp(transpose(Q)*tref)[:,2]
+    trref = transition_matrix(reference_model, 0.0, tref)
+    for n in 0:12
+        @test transition_coefficient(trref, 1, n) ≈ refp[n+1] rtol=2e-11 atol=2e-13
+    end
+
+    simpars = ConstantRateBDParameters(λref, μref, 0.0, 0.0)
+    rng = MersenneTwister(91827)
+    nrep = 3000
+    simlogs = [simulate_bd(rng, simpars, tref; apply_ρ₀=false) for _ in 1:nrep]
+    empirical_zero = count(log -> N_at(log, tref) == 0, simlogs) / nrep
+    @test empirical_zero ≈ transition_coefficient(trref, 1, 0) atol=0.04
+end
+using TreeSim
 
 function tiny_tree()
     return Tree(

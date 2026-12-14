@@ -1,0 +1,336 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,longtable,array,hyperref}
+\usepackage[T1]{fontenc}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prb}{\mathbb P}
+\newcommand{\D}{\mathcal D}
+\newcommand{\K}{\mathcal K}
+\newcommand{\U}{\mathcal U}
+\newcommand{\J}{\mathcal J}
+\newcommand{\ind}{\mathbf 1}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\title{Probability laws and conditional reconstruction\\under generalised birth--death observation mechanisms}
+\author{Future Fellowship --- Aim 1\\Working mathematical and computational specification}
+\date{14 December 2026 --- Draft 0.1}
+\begin{document}
+\maketitle
+\begin{abstract}
+This specification consolidates mathematical developments I--IV for WP1.1 and WP1.2. It defines marked branching processes, observation operators, genealogy-compatible likelihoods, exact rational forward and derivative-basis backward representations, and conditional path simulation. It is a development record, not a verified manuscript or claim of originality. Independent numerical validation, personal verification, and comparison with published methods remain outstanding.
+\end{abstract}
+\tableofcontents
+\newpage
+\section{Scope and conventions}
+We consider a non-explosive single-type branching process on a finite horizon $[t_0,T]$, with independent individuals and deterministic, locally bounded, piecewise continuous rates. Binary replacement events are the core analytical class. All counts are nonnegative integers. Paths are right-continuous, with explicit pre/post states at scheduled events. Observation records specify surveillance windows, whether events are exact or aggregated, and which mechanisms are unobserved. Missing data are not zero observations. Parameters are fixed for conditional reconstruction; parameter inference can wrap the likelihood but is not part of this specification.
+
+The genealogy is a fixed, dated, complete reconstructed tree with sampled ancestors distinguished from tips. The likelihood uses specified continuing lineage assignments and a branching-node factor $\lambda$; absolute tree density conventions (orientation, labels, conditioning on sampling, root versus origin) require reconciliation before external benchmarking. The original biological birth process produces two descendants at a binary split. A side branch can be assigned to either daughter. No claim is made that unnormalised genealogy-compatible kernels are conservative or even substochastic.
+
+Core observations: exact and cumulative occurrences with partial removal; independent scheduled binomial counts, presence--absence and count coarsenings; continuous genealogical sampling and terminal mass sampling. General reporting errors and fixed-denominator prevalence models have a state-kernel formulation but not a general closure theorem. Recorded demographic events are included without genealogy; their genealogy-specific operators are deferred. Unknown rates or removal probabilities are parameters, not automatically identifiable.
+\section{Marked branching processes (R01--R05)}
+Let event $e$ occur at per-capita rate $a_e(t)$, replacing one individual with $K_e$ individuals and adding observation mark $\mathbf J_e$. Define
+\begin{align}
+F_e(z,\mathbf w;t)&=\E[z^{K_e}\mathbf w^{\mathbf J_e}],\\
+Q(z,\mathbf w;t)&=\sum_e a_e(t)[F_e(z,\mathbf w;t)-z].
+\end{align}
+For $f(n,\mathbf j)$ the joint generator is
+\[
+\mathcal A_t f=n\sum_e a_e(t)\E[f(n-1+K_e,\mathbf j+\mathbf J_e)-f(n,\mathbf j)].
+\]
+With $f=z^n\mathbf w^{\mathbf j}$ this becomes $nz^{n-1}\mathbf w^{\mathbf j}Q$. Define the single-founder marked PGF
+\[G(z,\mathbf w;s,t)=\E[z^{N(t)}\mathbf w^{\mathbf S(s,t)}\mid N(s)=1].\]
+The branching property gives $G_n=G^n$ and propagation of an arbitrary initial PGF $H$ by $H(G)$. The generator identity yields the forward PDE; the first-event decomposition over $(s,s+ds]$ gives the backward ODE:
+\begin{equation}
+\boxed{\partial_tG=Q(z,\mathbf w;t)G_z,\qquad -\partial_sG=Q(G,\mathbf w;s),\qquad G(z,\mathbf w;t,t)=z.}
+\end{equation}
+Scheduled surveys are separate operators, not changes to the coincident-time boundary.
+\begin{center}\begin{tabular}{lll}\toprule Event&Rate&Individual PGF\\\midrule
+Birth&$\lambda$&$z^2$\\ Death&$\mu$&$1$\\
+Sampling&$\sigma_j$&$w_j[r_j+(1-r_j)z]$\\
+Partially recorded birth&$\lambda$&$z^2(1-p+pw)$\\
+Partially recorded death&$\mu$&$1-p+pw$\\\bottomrule\end{tabular}\end{center}
+For binary replacement, write $Q=\theta_2 z^2+\theta_1z+\theta_0$, where $M_{e,k}=\E[\ind_{K_e=k}\mathbf w^{\mathbf J_e}]$ and
+\[\theta_2=\sum_e a_eM_{e,2},\quad \theta_1=\sum_e a_e(M_{e,1}-1),\quad \theta_0=\sum_e a_e M_{e,0}.\]
+For independent sampling channels,
+\[\theta_2=\lambda,\quad\theta_1=-\lambda-\mu-\sum_j\sigma_j[1-(1-r_j)w_j],\quad\theta_0=\mu+\sum_j\sigma_jr_jw_j.\]
+Unlabelled Poisson channels aggregate to $\Omega=\sum_j\sigma_j$ and $\bar r=\sum_j\sigma_jr_j/\Omega$ when $\Omega>0$.
+\subsection{Linear-fractional closure}
+\begin{proposition}The single-founder marked PGF is linear fractional in $z$ for binary replacement events.\end{proposition}
+\begin{proof}Write $G=u/v$ and solve
+\[-\partial_s\binom uv=B(s)\binom uv,\qquad B=\begin{pmatrix}\theta_1&\theta_0\\-\theta_2&0\end{pmatrix},\qquad (u,v)(t)=(z,1).\]
+The quotient satisfies the backward Riccati equation. If the fundamental matrix has entries $A,B_0,C,D$, then $G=(Az+B_0)/(Cz+D)$. Normalising at $z=0$ gives $\xi=B_0/D$, $\beta=(AD-B_0C)/D^2$, $\eta=-C/D$ and hence
+\[G=\xi+\frac{\beta z}{1-\eta z}.\]
+The parametrisation is valid wherever the denominator normalisation is nonzero, in particular for real markers in $[0,1]$ under the stated finite-rate assumptions.\end{proof}
+Matching powers of $z$ in the forward PDE after multiplying by $(1-\eta z)^2$, or powers of $z/(1-\eta z)$ in the backward ODE, gives
+\begin{align}
+\partial_t\xi&=\theta_0\beta,&-\partial_s\xi&=\theta_2\xi^2+\theta_1\xi+\theta_0,\\
+\partial_t\beta&=(\theta_1+2\theta_0\eta)\beta,&-\partial_s\beta&=(\theta_1+2\theta_2\xi)\beta,\\
+\partial_t\eta&=\theta_2+\theta_1\eta+\theta_0\eta^2,&-\partial_s\eta&=\theta_2\beta.
+\end{align}
+Both have coincident-time values $(0,1,0)$. For constant coefficients the matrix is $\exp((t-s)B)$. For variable rates, chronological composition is essential.
+\subsection{Coefficients and composition}
+$[z^0]G=\xi$, $[z^n]G=\beta\eta^{n-1}$ for $n\ge1$. With unmarked variables $\beta=(1-\xi)(1-\eta)$, mean $(1-\xi)/(1-\eta)$ and variance $(1-\xi)(\xi+\eta)/(1-\eta)^2$. For $a$ founders, the binomial expansion of $G^a$ yields
+\begin{equation}
+K_{an}(\mathbf w;s,t)=\begin{cases}\xi^a & n=0,\\
+\displaystyle\sum_{j=1}^{\min(a,n)}\binom aj\binom{n-1}{j-1}\xi^{a-j}\beta^j\eta^{n-j}&n\ge1.
+\end{cases}
+\end{equation}
+Use $K_{0n}=\ind_{n=0}$ and the convention $0^0=1$ in finite coefficient formulas. Joint count probabilities are $[\mathbf w^{\mathbf y}]K_{an}$. For adjacent intervals, $G_{st}=G_{su}\circ G_{ut}$ (markers can differ). With $d=1-\eta_1\xi_2$,
+\[\xi_{12}=\xi_1+\beta_1\xi_2/d,\quad\beta_{12}=\beta_1\beta_2/d^2,\quad\eta_{12}=\eta_2+\eta_1\beta_2/d.\]
+The projective matrix $\left(\begin{smallmatrix}\beta-\xi\eta&\xi\\-\eta&1\end{smallmatrix}\right)$ composes by ordinary multiplication in the same order.
+\section{Population-based observation operators (R06--R08)}
+For a scheduled outcome $y$ define $U_y(n,m)=\Prb(Y=y,N^+=m\mid N^-=n)$; $\sum_{y,m}U_y(n,m)=1$. Forward row vectors and backward column vectors evolve by $f^+=f^-U_y$, $b^-=U_yb^+$, preserving $f^+b^+=f^-b^-$. Let $H(z)=\sum_n f_nz^n$.
+\subsection{Continuous observations}
+Unobserved mechanisms use $w=1$, observed absence uses $w=0$, and inactive surveillance uses zero event rate. For aggregated counts $\mathbf y$, propagate by $[\mathbf w^{\mathbf y}]H(G(z,\mathbf w))$. The kernel is $[\mathbf w^{\mathbf y}]K_{nm}$. Finite coefficient extraction is equivalent to marker derivatives at zero divided by the corresponding factorials.
+
+For an exact occurrence with rate $\omega$ and removal probability $r$, the zero-mark coefficient contributes $-\omega z$ to $Q$. The event-density kernel and operators are
+\begin{align}
+J(n,m)&=n\omega[r\delta_{m,n-1}+(1-r)\delta_{m,n}],\\
+\J H&=\omega[r+(1-r)z]H',\\
+(Jb)_n&=n\omega[rb_{n-1}+(1-r)b_n].
+\end{align}
+Known removal status selects the relevant term, including its rate factor. The row sum is $n\omega$, not a probability. More generally $\J_{\mathbf j}H=\sum_e a_e[\mathbf w^{\mathbf j}]F_e(z,\mathbf w)H'$ for a nonzero mark. For a normalised prior with mean $M>0$ and variance $V$, an occurrence size-biases the prior; the posterior mean after removal is $M+V/M-r$.
+\subsection{Scheduled surveys}
+Independent individual detection with probability $p$ and conditional removal probability $r$ gives
+\[h(z,v)=(1-p)z+pv[r+(1-r)z],\qquad H^+(z,v)=H^-(h(z,v)).\]
+Taylor expansion in $v$ gives
+\begin{equation}\boxed{\U_yH=\frac{p^y}{y!}[r+(1-r)z]^y H^{(y)}((1-p)z).}\end{equation}
+With $d=n-m$, the kernel is
+\[U_y(n,m)=\binom ny p^y(1-p)^{n-y}\binom yd r^d(1-r)^{y-d},\quad 0\le d\le y\le n.\]
+Outside the valid range the kernel is zero. The backward operator sums $U_y(n,m)b_m$ over $m$. If $d$ is known, replace $[r+(1-r)z]^y$ by $\binom yd r^d(1-r)^{y-d}z^{y-d}$. At $p=1$, $\U_yH=f_y[r+(1-r)z]^y$; at $y=0$, $\U_0H=H((1-p)z)$.
+
+Presence--absence follows by coarsening:
+\begin{align}
+\U_{\rm abs}H&=H((1-p)z),\\
+\U_{\rm pres}H&=H(pr+(1-pr)z)-H((1-p)z).
+\end{align}
+The presence kernel is the binomial retention kernel $\binom nm(1-pr)^m(pr)^{n-m}$ minus $(1-p)^n\delta_{m,n}$. Absence has only the diagonal term. A threshold $Y\ge a$ is unconditional survey propagation minus $\sum_{y=0}^{a-1}\U_y$. Finite interval reports sum the appropriate count operators. General noisy reporting uses $U_x=\sum_y C_x(y)U_y$, with $C_x(y)=\Prb(X=x\mid Y=y)$; no general rational closure follows for infinite weighted sums.
+\subsection{Likelihood composition}
+With chronological interval and observation matrices $K_j,U_j$,
+\[\mathcal L=\pi_0K_1U_1K_2U_2\cdots K_MU_MK_{M+1}b_T.\]
+Usually $b_T=\mathbf1$ without terminal constraints. The PGF equivalent applies the operators in chronological order and evaluates at one. Exact event-time data give densities with respect to ordered event times. If counts span intermediate observations, carry the relevant markers throughout the operator composition and extract at the end of each recording window. Events contributing to several data records must be marked jointly rather than duplicated. Scalar rescaling at each step with accumulated log factors is allowed; pending markers must be preserved (normalising at all markers one is possible if the rescaling is tracked). Zero likelihood is an explicit outcome.
+\section{Reconstructed processes (R09--R10)}
+Let $p^*(t)$ be the marginal probability that one individual has no genealogical sample by $T$, and $q^*=1-p^*$. For $D=\mu+\sum_j\omega_jr_j$,
+\[-\partial_t p^*=\lambda(p^*)^2-(\lambda+D+\psi)p^*+D,\qquad p^*(T^-)=1-\rho.\]
+At an intervening non-genealogical survey, $p^*(\tau^-)=pr+(1-pr)p^*(\tau^+)$. These are unconditional survey updates; observed outcomes require likelihood operators. On an interval where past genealogical counts have marker $w_\psi$ and other counts have $\mathbf v$, binomial thinning gives the joint reconstructed lineage PGF $G(p^*+q^*x,w_\psi,\mathbf v)$. Conditional on at least one genealogical sample from the founder by the horizon it is
+\[\frac{G(p^*+q^*x,w_\psi,\mathbf v;s,t)-G(p^*,0,\mathbf v;s,t)}{q^*(s)}.\]
+Here $G$ includes any intervening scheduled mechanisms with appropriate marks. Boundary timing must specify whether samples at the split time are in the past or future, without double counting. The marginal reconstructed rates on open intervals are
+\[\lambda^*=\lambda q^*,\quad\psi^*_{\rm tip}=\psi[r_\psi+(1-r_\psi)p^*]/q^*,\quad\psi^*_{\rm ancestor}=\psi(1-r_\psi).\]
+These rates do not condition on a particular complementary observation history. For a one-founder unmarked linear-fractional population and $a\ge1$ reconstructed lineages at a fixed time, $N-a\mid k=a$ is negative binomial with shape $a+1$ and success probability $1-\eta p^*$. This follows by binomial thinning and coefficient extraction, and is not the full tree-conditioned distribution.
+\section{Genealogy-compatible likelihoods (R11--R12)}
+Let $k(t)$ be the known number of continuing reconstructed lineages and $i$ the number of hidden individuals, so $N=k+i$. The forward weights $M_i$ and backward likelihoods $L_i$ refer to a fixed subtree-assignment convention, not separately normalised probabilities of genealogical representation. For one founder, initialise $M(z)=1$ if the tree is nonempty ($k=1$), and $M(z)=z$ if it is empty ($k=0$). When no genealogy is observed at all, marginalise genealogical sampling rather than conditioning on an empty tree.
+\subsection{Interval generator and exact propagation}
+Between fixed events, $k$ is constant. For fully observed continuous mechanisms, let $\gamma=\lambda+\mu+\psi+\sum_j\omega_j$. The compatible births have weights $\lambda i$ (hidden) and $2\lambda k$ (side branches); deaths have weight $\mu i$. Other events are excluded but remain in the diagonal. In backward time $a=T-t$,
+\begin{align}
+\partial_a L_i&=-\gamma(k+i)L_i+\lambda(2k+i)L_{i+1}+\mu iL_{i-1},\\
+\partial_t M_i&=-\gamma(k+i)M_i+\lambda(2k+i-1)M_{i-1}+\mu(i+1)M_{i+1}.
+\end{align}
+Use $M_{-1}=0$ and omit inadmissible negative-index terms. The interval operator can have positive row sums and is not a Markov generator. The factor two counts daughter assignments. With $M(z)=\sum_iM_i z^i$ and $Q=\lambda z^2-\gamma z+\mu$,
+\[\partial_t M=QM_z+kQ_zM.\]
+For cumulative or unobserved complementary occurrences, replace $Q$ by the marked quadratic from Section 2 with genealogical marker zero and appropriate occurrence markers (zero, symbolic, or one). The same $kQ_z$ term includes compatible non-removing events on reconstructed lineages. With no genealogy data ($k=0$), all sampling channels can be treated as ordinary marked population events.
+\begin{proposition}Let $g$ solve $g_t=Qg_z$ with $g(z;s,s)=z$. Then for constant $k$,
+\[M_t(z)=g_z(z;s,t)^kM_s(g(z;s,t)).\]
+\end{proposition}
+\begin{proof}Differentiate $g_t=Qg_z$ to obtain $(g_z)_t=Q_zg_z+Q(g_z)_z$. The product and chain rules give the required PDE and the initial condition. Alternatively, each reconstructed founder contributes the derivative of the single-founder PGF, selecting one continuing descendant; each hidden founder contributes $g$.\end{proof}
+The formula remains valid with markers retained in $M_s$ and $g$. In particular,
+\begin{align}
+K^{(k)}_{ij}&=[z^j]g_z(z)^kg(z)^i\\
+&=\sum_{\ell=0}^{\min(i,j)}\binom i\ell\binom{2k+j-1}{j-\ell}\xi^{i-\ell}\beta^{k+\ell}\eta^{j-\ell}\qquad(k\ge1).
+\end{align}
+This follows by expanding $g^i$ and $(1-\eta z)^{-2k-\ell}$. For $k=0$ use the ordinary transition kernel. For $i=0$, the normalised row is negative binomial with shape $2k$ and success probability $1-\eta$ (real zero/one markers, positive row sum). This is a normalised interval weight, not conditioning on the entire genealogy. The derivative chain rule proves chronological composition of these kernels as long as $k$ is fixed.
+\subsection{Genealogical event updates}
+The following table gives the forward operator and backward action on a future likelihood $L$. Here $k$ is the pre-event lineage count.
+\begin{center}\begin{tabular}{llll}\toprule Event&Forward on $M$&Backward at $i$&$\Delta k$\\\midrule
+Branching&$\lambda M$&$\lambda L_i$&$+1$\\
+Tip&$\psi[r_\psi+(1-r_\psi)z]M$&$\psi[r_\psi L_i+(1-r_\psi)L_{i+1}]$&$-1$\\
+Sampled ancestor&$\psi(1-r_\psi)M$&$\psi(1-r_\psi)L_i$&$0$\\\bottomrule\end{tabular}\end{center}
+A retained tip becomes hidden. At terminal mass sampling the backward weight is $\rho^k(1-\rho)^i$, giving likelihood $\rho^k M(1-\rho)$. At $\rho=1$ it is a point mass at hidden size zero. If there is no terminal sampling and no continuing lineage at $T$, use $L_i(T)=1$. Terminal post-sampling population states require a separate removal update if desired; this boundary describes pre-sampling states.
+\subsection{Complementary exact occurrences}
+A reconstructed individual cannot be removed before its future genealogical event. Hence
+\begin{align}
+\J^{(k)}M&=\omega[r+(1-r)z]M'+k\omega(1-r)M,\\
+(J^{(k)}L)_i&=\omega(1-r)(k+i)L_i+\omega ri L_{i-1}.
+\end{align}
+Known removal status selects the appropriate terms. Cumulative counts are handled by marking these same event contributions in the interval generator; extract coefficients after the whole recording window.
+\subsection{Complementary scheduled surveys}
+The individual kernels for reconstructed and hidden lineages are
+\[h_R(v)=1-p+p(1-r)v,\quad h_U(z,v)=(1-p)z+pv[r+(1-r)z].\]
+$h_R(1)=1-pr$ because removal of a reconstructed individual is incompatible. The forward operator is
+\begin{align}
+\U_y^{(k)}M&=[v^y]h_R(v)^kM(h_U(z,v))\\
+&=\sum_{j=0}^{\min(k,y)}\binom kj(1-p)^{k-j}[p(1-r)]^j\notag\\
+&\quad\times\frac{p^{y-j}}{(y-j)!}[r+(1-r)z]^{y-j}M^{(y-j)}((1-p)z).
+\end{align}
+Define $W_i(j,d)$ as the weight for $j$ reconstructed detections and $d$ hidden removals, with $q=y-j$:
+\begin{align}
+W_i(j,d)={}&\binom kj(1-p)^{k-j}[p(1-r)]^j
+\binom iq p^q(1-p)^{i-q}\notag\\
+&\times\binom qd r^d(1-r)^{q-d},\qquad 0\le j\le k,\quad 0\le d\le q\le i.
+\end{align}
+Outside these ranges the weight is zero. The backward update is $\sum_{j,d}W_i(j,d)L_{i-d}$. For $r=0$, Vandermonde's identity reduces this to $\binom{k+i}{y}p^y(1-p)^{k+i-y}L_i$. For $r=1$, the forward operator is $(1-p)^kp^yM^{(y)}((1-p)z)/y!$. At $p=1$ evaluate derivatives at zero; no division by $1-p$ is needed.
+
+Presence--absence operators are
+\begin{align}
+\U_{\rm abs}^{(k)}M&=(1-p)^kM((1-p)z),\\
+\U_{\rm pres}^{(k)}M&=(1-pr)^kM(pr+(1-pr)z)-(1-p)^kM((1-p)z).
+\end{align}
+For a removal count $d$, the presence kernel has weight
+\[V_i(d)=(1-pr)^k\binom id(pr)^d(1-pr)^{i-d}-\ind_{d=0}(1-p)^{k+i}.\]
+The backward update is $\sum_d V_i(d)L_{i-d}$; absence gives $(1-p)^{k+i}L_i$. Perfect non-removing presence is uninformative if $k\ge1$. Finite coarsenings and thresholds use the same sums and complements as before, with unconditional compatible survey propagation $h_R(1)^k M(h_U(z,1))$.
+\section{Exact functional representations (R13--R15)}
+\subsection{Rational forward closure}
+\begin{theorem}For a rational initial population or hidden-population PGF, the forward likelihood remains rational under any finite combination of the core continuous, scheduled and genealogical observation operators above.\end{theorem}
+\begin{proof}Interval propagation composes with a linear-fractional PGF and, with genealogy, multiplies by its rational derivative raised to integer power $k$. Exact event operators differentiate and multiply by polynomials. Scheduled count operators are finite sums of derivatives at affine arguments multiplied by polynomials; presence and threshold operators use finite differences. Genealogical nodes multiply by a constant or linear polynomial. Cumulative counts use finite marker derivatives of a rational expression in the population variable with marker-dependent coefficients, evaluated at zero. These preserve rationality wherever the expressions are regular at extraction (or after removing removable singularities). Induction gives the result.\end{proof}
+The result is finite representability for a fixed dataset, not a fixed bound on representation size. A partial-fraction candidate is
+\[M(z)=P_0(z)+\sum_{\ell,j}\frac{A_{\ell j}}{(1-\eta_\ell z)^j},\quad [z^n]M=[z^n]P_0+\sum_{\ell,j}A_{\ell j}\binom{n+j-1}{j-1}\eta_\ell^n.\]
+General rational priors may require complex conjugate poles. A polynomial part is essential, especially at perfect detection. A count $y$ increases existing pole multiplicities by at most $y$ during its instantaneous update; propagation can also create a pole at the fractional-linear denominator, particularly for polynomial parts or the $g_z^k$ multiplier. Repeated presence updates can double component counts. No numerical advantage has yet been demonstrated.
+\subsection{Regular derivative basis for backward likelihoods}
+Define $\phi_j(i;u)=\partial_u^j u^i$, with value zero if $i<j$ and $(i)_j u^{i-j}$ otherwise. At $u=0$, $\phi_j(i;0)=j!\ind_{i=j}$. Use
+\[L_i=\sum_{\ell=1}^B\sum_{j=0}^{d_\ell}b_{\ell j}\phi_j(i;u_\ell).\]
+This includes finite-support terminal constraints and avoids division by the base. On an interval, the kernel identity gives
+\[u^i\mapsto g_z(u)^k g(u)^i,\qquad \phi_j(i;u)\mapsto\partial_u^j[g_z(u)^kg(u)^i].\]
+The latter is a finite linear combination of $\phi_0,\ldots,\phi_j$ at base $g(u)$ by the product and chain rules.
+
+For backward time $a$, the generator acts on $u^i$ as $Q(u)\partial_u u^i+kQ'(u)u^i$. Differentiation gives
+\[\mathcal A\phi_j=Q\phi_{j+1}+(k+j)Q'\phi_j+[kj+\tbinom j2]Q''\phi_{j-1}.\]
+Matching terms in $\partial_a\sum_j b_j\phi_j(i;u)$ yields the regular triangular system
+\begin{equation}\boxed{\dot u=Q(u),\qquad \dot b_j=(k+j)Q'(u)b_j+\lambda(j+1)(2k+j)b_{j+1}.}\end{equation}
+This assumes the quadratic coefficient of $Q$ is $\lambda$ (replace by $\theta_2$ for a general quadratic). Terminal mass sampling starts at $u=1-\rho,b_0=\rho^k$. No terminal observation starts at $u=1,b_0=1$. Endpoint $i=m$ starts at $u=0,b_m=1/m!$.
+\subsection{Backward observation closure}
+For each linear operator $A$, its action on $\phi_j$ is obtained by differentiating $A(u^i)$ with respect to $u$. The basic actions are:
+\begin{align*}
+\text{branch: }&\lambda u^i;\\
+\text{tip: }&\psi[r_\psi+(1-r_\psi)u]u^i;\\
+\text{ancestor: }&\psi(1-r_\psi)u^i;\\
+\text{occurrence: }&k\omega(1-r)u^i+\omega[r+(1-r)u]\phi_1(i;u);\\
+\text{count: }&[v^y]h_R(v)^k[(1-p)u+pv(r+(1-r)u)]^i;\\
+\text{absence: }&(1-p)^k[(1-p)u]^i;\\
+\text{presence: }&(1-pr)^k[pr+(1-pr)u]^i-(1-p)^k[(1-p)u]^i.
+\end{align*}
+For a count, expansion gives the finite sum with $j$ reconstructed detections,
+\[\sum_{j=0}^{\min(k,y)}\binom kj(1-p)^{k-j}[p(1-r)]^j
+\frac{p^{y-j}[r+(1-r)u]^{y-j}}{(y-j)!}\phi_{y-j}(i;(1-p)u).\]
+\begin{theorem}The finite derivative-basis representation is closed under the core observation operators and interval propagation, including finite cumulative-count constraints.\end{theorem}
+\begin{proof}The displayed actions and their finite derivatives preserve the basis. Marked propagation followed by finite marker differentiation introduces only finitely many further derivatives at the propagated base. Finite count coarsenings are sums; thresholds are complements. Induct backwards from the terminal likelihood.\end{proof}
+Interval propagation preserves degree; exact occurrences increase it by at most one, counts by at most their size, and presence may double the number of components. Signed components, large factorials and cancellation require testing. A scaled Taylor basis $\phi_j/j!$ is a candidate for implementation, not yet selected.
+\subsection{Forward--backward combination}
+With $M(z)=\sum_iM_i z^i$, the likelihood and smoothed total-population PGF are
+\begin{align}
+\mathcal L&=\sum_iM_iL_i=\sum_{\ell,j}b_{\ell j}M^{(j)}(u_\ell),\\
+Z(z)&=z^k\sum_{\ell,j}b_{\ell j}z^jM^{(j)}(u_\ell z),\\
+G_{N\mid\D}(z)&=Z(z)/Z(1).
+\end{align}
+These follow directly from the derivative definition and termwise summation. Equivalently $\Prb(I=i\mid\D)=M_iL_i/\mathcal L$. Forward and backward adjointness makes $\mathcal L$ invariant at any cut. At a cut within unresolved count windows, sum over allocations of the observed total between past and future; multiplying likelihoods with incompatible count budgets is invalid. The formulas apply to positive finite likelihoods with convergent sums and derivatives.
+\section{Conditional simulation (R16--R17)}
+\subsection{Discrete state skeleton}
+Index pre/post observation states and optional reconstruction times by $X_0,\ldots,X_J$. Let $A_j$ be the relevant interval or instantaneous operator. The conditional law is
+\[\Prb(x_{0:J}\mid\D)=\frac{\pi_0(x_0)\prod_{j=1}^J A_j(x_{j-1},x_j)b_J(x_J)}{\mathcal L}.\]
+Forward filters $\alpha_j=\alpha_{j-1}A_j$ and backward filters $b_{j-1}=A_jb_j$ yield
+\begin{align}
+\Prb(X_J=m\mid\D)&=\alpha_J(m)b_J(m)/\mathcal L,\\
+\Prb(X_{j-1}=n\mid X_j=m,\D)&=\alpha_{j-1}(n)A_j(n,m)/\alpha_j(m),\\
+\Prb(X_0=n\mid\D)&=\pi_0(n)b_0(n)/\mathcal L,\\
+\Prb(X_j=m\mid X_{j-1}=n,\D)&=A_j(n,m)b_j(m)/b_{j-1}(n).
+\end{align}
+The first two define FFBS; the last two define BFFS. Multiplication telescopes to the same path skeleton law. These recursions use unscaled messages or consistently matched scaling factors. For terminal mass sampling the pre-sampling hidden-state PGF is $M_J((1-\rho)z)/M_J(1-\rho)$.
+
+For FFBS across a constant-$k$ interval the PGF of the earlier state given later state $m$ is
+\[\frac{[z^m]g_z(z)^k M_{j-1}(xg(z))}{[z^m]g_z(z)^k M_{j-1}(g(z))}.\]
+For BFFS, write $F_n(z)=g_z(z)^kg(z)^n$ and $b_j(m)=\sum_{\ell,d}c_{\ell d}\phi_d(m;u_\ell)$. The next-state PGF is
+\[\frac{\sum_{\ell,d}c_{\ell d}z^dF_n^{(d)}(u_\ell z)}{\sum_{\ell,d}c_{\ell d}F_n^{(d)}(u_\ell)}.\]
+These define exact discrete laws; practical sampling can use sequential coefficient accumulation with a uniform threshold, or special distributions where available. Signed partial fractions cannot generally be sampled as a positive mixture. Tail/error bounds and numerical safeguards remain implementation work.
+\subsection{Conditional observation outcomes}
+For a fixed pre-event state, the probability of a latent observation outcome is proportional to its kernel weight times the post-event backward likelihood. For an exact occurrence the weights are $k\omega(1-r)L_i^+$ (reconstructed retained), $i\omega(1-r)L_i^+$ (hidden retained), and $i\omega rL_{i-1}^+$ (hidden removed). A genealogical tip has weights $r_\psi L_i^+$ and $(1-r_\psi)L_{i+1}^+$, for removed and retained respectively. For a count survey, sample $(j,d)$ with weights $W_i(j,d)L_{i-d}^+$; for presence, sample $d$ with weights $V_i(d)L_{i-d}^+$. Absence does not alter population size. To recover detection counts in a presence survey, retain the full count/removal weights and restrict to positive total detections. All weights must have positive sum on the conditional support.
+\subsection{Continuous-time conditioning}
+On an open interval let $\mathcal A_t$ be the unnormalised backward evolution operator with off-diagonal entries $a_{ij}$ and diagonal $a_{ii}$. Let $h_i(t)=L_i(t)$ solve $\partial_t h+\mathcal A_t h=0$. The transformed transition kernel and jump intensities are
+\begin{align}
+P^*_{ij}(s,t)&=K_{ij}(s,t)h_j(t)/h_i(s),\\
+a^*_{ij}(t)&=a_{ij}(t)h_j(t)/h_i(t),\quad j\ne i.
+\end{align}
+The kernel is conservative by backward propagation, and its composition follows by cancellation. This Doob transform works for non-conservative likelihood operators. At deterministic updates the conditional kernel is $U^*(i,j)=U(i,j)h_j^+/h_i^-$. Initially sample $\pi_0(i)h_i(t_0)/\mathcal L$. On reachable states $h_i>0$, these kernels reproduce the conditional finite-dimensional distributions by telescoping; subject to existence of the conditional non-explosive path law they generate that law.
+
+For fully observed continuous mechanisms and no intervening fixed updates, the latent birth and death intensities are
+\[B_i^*=\lambda(2k+i)L_{i+1}/L_i,\qquad D_i^*=\mu i L_{i-1}/L_i.\]
+A birth is a side branch from a reconstructed lineage with conditional probability $2k/(2k+i)$. The hidden and side-branch birth contributions share the same likelihood ratio. With $L_i=A u^i$, these become $\lambda u(2k+i)$ and $\mu i/u$ for $u>0$. General derivative-basis likelihoods give nonlinear state-dependent rates. At $i=0$ omit death, and never evaluate ratios for impossible states.
+\subsection{Waiting-time inversion}
+For state-changing events only, let $R_i^*=\sum_{j\ne i}a^*_{ij}$. The backward equation implies
+\[R_i^*=-a_{ii}-\partial_t\log h_i.\]
+Thus the conditional no-jump survival function is
+\begin{equation}\boxed{S_i^*(t,v)=\exp\!\left(\int_t^v a_{ii}(s)\,ds\right)\frac{h_i(v)}{h_i(t)}.}\end{equation}
+Equivalently the numerator is the unnormalised weight of a path with no state change until $v$ and all subsequent evidence. For the fully observed model $a_{ii}=-\gamma(k+i)$. Draw $U\sim\mathrm{Unif}(0,1)$. If $U\le S_i^*(t,\tau^-)$, advance to the next fixed event $\tau$. Otherwise invert $\log S_i^*(t,v)=\log U$ and choose a jump by its transformed intensity divided by their sum. Use a bracketed monotone solver and explicit zero-likelihood endpoints. Numerical ODE integration and root finding introduce error even though the law is analytically exact.
+
+\paragraph{Self events.} If reconstructing biological events that leave the entire state unchanged, the generator diagonal above includes their marginal contribution. To simulate them too, either simulate their conditional marked clocks separately (their likelihood ratio is one when truly state-neutral), or use the diagonal with their event intensity subtracted and include them in the total event hazard. Do not use the state-change survival formula as a no-biological-event probability. Count-producing non-removing events are state changes in the augmented state below.
+\subsection{Endpoint bridges}
+Given $I(s)=n,I(t)=m$, use $h_i(v)=K_{im}^{(k)}(v,t)$ and terminal $h_i(t)=\ind_{i=m}=\phi_m(i;0)/m!$. FFBS or BFFS followed by independent conditional bridges between sampled endpoints generates full paths. Endpoint singularities in rates can be genuine. If an interval contains aggregate-count constraints, bridge the augmented state, not population size alone.
+
+A pure-birth Yule process with one founder and constant $\lambda$, conditioned on $N(T)=m$, has
+\[K_{im}(t,T)=\binom{m-1}{i-1}e^{-i\lambda(T-t)}(1-e^{-\lambda(T-t)})^{m-i}.\]
+Hence its bridge birth rate is $\lambda(m-i)/(e^{\lambda(T-t)}-1)$ for $i<m$, and zero at $i=m$. Independently the ordered birth times are $m-1$ iid draws sorted from CDF $F(t)=(e^{\lambda t}-1)/(e^{\lambda T}-1)$. This follows by multiplying the exponential holding-time densities: given the terminal size the joint density on the ordered simplex is proportional to $\prod_j e^{\lambda t_j}$. Thus $N(t)-1\mid N(T)=m\sim\mathrm{Binomial}(m-1,F(t))$. This provides independent marginal and joint path benchmarks.
+\subsection{Unresolved cumulative counts}
+Augment $I$ with remaining counts $\mathbf c$ for active count windows. At the start of a window initialise the budget to its recorded count; at the end require zero, then drop that coordinate. An event $e$ changing hidden population by $\Delta_e$ and counts by $\mathbf j_e$ has transformed weight
+\[a_e^*(i,\mathbf c,t)=a_e(i,k,t)\frac{L_{i+\Delta_e,\mathbf c-\mathbf j_e}(t)}{L_{i,\mathbf c}(t)}.\]
+Infeasible budgets have zero weight. For a cumulative complementary occurrence channel the retained and removed weights before transformation are $\omega(1-r)(k+i)$ and $\omega ri$, with transitions $(i,c-1)$ and $(i-1,c-1)$. Birth/death preserve $c$. Backward likelihoods can be obtained by extracting the required count coefficient from marked propagation and observation updates. The count dimension is finite exactly, but overlapping windows may be expensive. Exact observations that also contribute to counts consume the relevant budget at the instantaneous update.
+\subsection{Recommended implementation workflow}
+Compile a chronological record of rate breakpoints, count-window boundaries, genealogical events and surveys. Backward filter once, retaining dense solutions or exact interval evaluators and the pre/post likelihoods at boundaries. For each path, draw the conditional initial state; simulate waiting times and event types on each open interval; apply conditional fixed-event outcomes; enforce count constraints; return event times, pre/post states, and latent event labels. Reuse the backward filter across repeated paths. Implement FFBS/BFFS skeleton sampling and endpoint bridges as independent comparison routes. No full individual ancestry reconstruction is implied by a population-size path.
+\section{Computational specification and validation (R18)}
+\subsection{Implementation layers}
+\begin{enumerate}
+\item Shared model, rate functions, observation records, event validation and time conventions.
+\item Linear-fractional transition kernel (parameter ODEs and matrix reference).
+\item Independent finite-state likelihood implementation: construct rates and observation kernels directly from event definitions, with explicit truncation diagnostics and convergence checks.
+\item Rational forward and derivative-basis backward implementations; use scaled coefficients, and monitor cancellation, overflow and component growth.
+\item Smoothing, skeleton sampling and conditional continuous-time simulation with common backward-likelihood interface.
+\item Independent forward simulator and reproducible validation experiments.
+\end{enumerate}
+The Julia repository has not yet been audited; file organisation and API names are deliberately unspecified. A numerical reference must not reuse the analytical observation formulas so extensively that correlated mistakes become invisible. Finite-state truncation requires special care for non-substochastic genealogical weights: simple missing row mass is not a probability bound. Compare increasing cutoffs and develop explicit error diagnostics; do not claim certified adaptivity before establishing a suitable bound.
+\subsection{Validation matrix}
+\begin{longtable}{p{.34\linewidth}p{.59\linewidth}}\toprule Target & Independent check / acceptance principle\\\midrule\endhead
+Transition laws & Identity at zero time; pure birth/death, critical birth--death, non-removing Poisson and removing Bernoulli special cases.\\
+Parameter ODEs & Forward/backward agreement; matrix exponential for constant rates; chronological interval composition; moments.\\
+Marked counts & Independently enumerated augmented-state rates; coefficient extraction agrees with integration of ordered exact-event densities.\\
+Survey operators & Direct multinomial enumeration, known/unknown removal sums, perfect detection, no detection, zero/complete removal.\\
+Genealogical filtering & Small trees including sampled ancestors and retained tips; independently constructed hidden-state generator; tree-only comparisons under matched density conventions.\\
+Forward/backward & Adjoint identity at each boundary, constant likelihood across cuts, agreement of conditional PMFs and factorial moments.\\
+Closure representation & Rational and derivative-basis evaluation versus numerical state vectors; assess high order, repeated presence, bases zero/one.\\
+Conditional state sampling & FFBS/BFFS agreement with enumerated joint probabilities, including pre/post observations.\\
+Continuous paths & Yule order statistics, pure-death bridges, unconditioned process, direct simulation versus endpoint bridges.\\
+Cumulative paths & Exact satisfaction of all budgets; overlapping windows and non-removing marked events.\\
+Simulation calibration & Independently simulate complete histories, prune genealogies and generate observations; compare posterior ranks (randomised for discrete states), marginal coverage, joint path statistics and latent event counts.\\
+Efficiency & Runtime, memory, error versus truncation, count size and number of presence reports; compare established tools only after aligning observation and tree conventions.\\\bottomrule\end{longtable}
+For a single exact occurrence channel the independent ordered-time identity is
+\[K^{(y)}(s,t)=\int_{s<\tau_1<\cdots<\tau_y<t}K^{(0)}(s,\tau_1)J(\tau_1)\cdots J(\tau_y)K^{(0)}(\tau_y,t)\,d\boldsymbol\tau.\]
+For numerical comparisons report tolerances, cutoffs, precision and Monte Carlo error rather than a bare pass/fail. No validation experiments are reported as completed here.
+\section{Research and verification register}
+\begin{longtable}{lp{.51\linewidth}p{.29\linewidth}}\toprule ID & Result & Derivation status\\\midrule\endhead
+R01 & Classical birth--death laws & Consolidated\\
+R02 & Marked event generator & Derived\\
+R03 & Kolmogorov equations & Derived\\
+R04 & Linear-fractional closure & Proof recorded\\
+R05 & Transition coefficients and composition & Derived\\
+R06 & Scheduled observation operators & Core derived\\
+R07 & Exact occurrence operators & Derived\\
+R08 & Combined likelihood construction & Core derived\\
+R09 & Reconstructed lineage distributions & Consolidated\\
+R10 & Generalised reconstructed process & Core derived\\
+R11 & Genealogy-compatible interval generator & Derived / established basis\\
+R12 & Genealogical and complementary updates & Core derived\\
+R13 & Rational forward closure & Proof recorded\\
+R14 & Regular backward basis closure & Proof recorded\\
+R15 & Forward--backward smoothing & Derived\\
+R16 & FFBS/BFFS & Derived\\
+R17 & Conditional continuous-time simulation & Derived\\
+R18 & Integrated numerical validation & Pending\\\bottomrule\end{longtable}
+Independent computational validation and personal verification are pending for all rows in this consolidated specification. Earlier exploratory tests do not establish validation of the current combined framework.
+\subsection{Open decisions and limitations}
+\begin{itemize}
+\item Reconcile absolute genealogy density conventions, including empty tree versus missing genealogy, founder assignment and conditioning on ascertainment. General initial population distributions with several possible ancestral founders require the appropriate assignment factors.
+\item Define order for coincident surveys and genealogical events. Intermediate genealogical mass sampling is not fully specified here; terminal sampling is a boundary likelihood.
+\item Determine stable rational/derivative representations, error bounds, and practical fallback criteria. Exact functional closure does not establish numerical superiority.
+\item Extend genealogy-specific recorded demographic events and fixed-denominator prevalence only after core validation; arbitrary reporting noise may break closure.
+\item Audit novelty and benchmark against Manceau et al. (2021), Zarebski et al. (2022, 2025), Gupta et al. (2020), and general genealogy-filtering work. The underlying branching, filtering and Doob-transform constructions are established methods.
+\item Preserve the existing manuscript's detailed origin-time inference and reconstructed-tree simulation results for later integration; this specification does not replace that manuscript.
+\end{itemize}
+\section*{Provenance}
+\addcontentsline{toc}{section}{Provenance}
+Consolidated from the conversation's Mathematical Developments I--IV, informed by the project description \emph{C1 -- Project Description\_v4}, the existing manuscript \emph{On the generalized birth-death-sampling process}, and the supplied exploratory research summaries \emph{Derive Sampling Equations} and \emph{Research summary Generalised observ}. This is not an equation-by-equation reconciliation of every result in the original manuscript. Literature names are retained as comparison targets from the research discussions, not as a newly verified bibliography. The document introduces explicit distinctions for missing versus empty genealogies, self events, numerical sampling accuracy and truncation diagnostics; these are clarifications to the conversation derivations. No repository or original manuscript files have been changed.
+\end{document}

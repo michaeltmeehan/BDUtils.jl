@@ -25,9 +25,14 @@ end
 const _bd_coefficients = bd_coefficients
 
 @inline function _stabilize_denominator(den::T) where {T<:AbstractFloat}
-    scale = max(abs(den), one(T))
-    cutoff = eps(T) * scale
-    return abs(den) < cutoff ? copysign(cutoff, den) : den
+    iszero(den) && throw(DomainError(den, "linear-fractional normalization is singular."))
+    return den
+end
+
+"""Stable `sinh(x)/x` used by the projective 2×2 flow."""
+@inline function _sinhc(x::T) where {T<:AbstractFloat}
+    abs(x) < T(1e-4) && return one(T) + x*x * (one(T)/6 + x*x * (one(T)/120 + x*x / T(5040)))
+    return sinh(x) / x
 end
 
 @inline function gamma_bd(w::T, tᵢ::T, tⱼ::T, pars::ConstantRateBDParameters{T}) where {T<:AbstractFloat}
@@ -36,16 +41,13 @@ end
 
     _, b, Δ = bd_coefficients(w, pars)
     x = Δ * τ
-
-    if abs(x) <= sqrt(eps(T))
-        num = 2pars.λ * (x - x * x / 2)
-        den = (Δ - b) + (Δ + b) * (one(T) - x + x * x / 2)
-        return num / _stabilize_denominator(den)
-    end
-
-    em = exp(-x)
-    num = 2pars.λ * (-expm1(-x))
-    den = (Δ - b) + (Δ + b) * em
+    iszero(Δ) && return pars.λ * τ / (one(T) - b * τ / 2)
+    # Divide the usual closed form by 2Δ after applying exp(-Δτ/2) to
+    # numerator and denominator. This remains analytic at the repeated root.
+    q = x / 2
+    sc = _sinhc(q)
+    num = pars.λ * τ * sc
+    den = cosh(q) - (b * τ / 2) * sc
     return num / _stabilize_denominator(den)
 end
 
@@ -85,9 +87,12 @@ end
 const α = alpha_bd
 
 @inline function beta_bd(w::T, tᵢ::T, tⱼ::T, pars::ConstantRateBDParameters{T}) where {T<:AbstractFloat}
-    a, b, _ = bd_coefficients(w, pars)
-    γij = gamma_bd(w, tᵢ, tⱼ, pars)
-    return one(T) + b / pars.λ * γij + a / pars.λ * γij * γij
+    _, b, Δ = bd_coefficients(w, pars)
+    τ = tⱼ - tᵢ
+    τ <= zero(T) && return one(T)
+    q = Δ * τ / 2
+    d = cosh(q) - (b * τ / 2) * _sinhc(q)
+    return inv(_stabilize_denominator(d)^2)
 end
 
 @inline function beta_bd(w::T, tᵢ::T, tⱼ::T, λ::T, μ::T, ψ::T, r::T) where {T<:AbstractFloat}
@@ -244,6 +249,15 @@ function _constant_rate_series(smax::Integer, tᵢ::T, tⱼ::T, pars::ConstantRa
     τ = tⱼ - tᵢ
     τ < zero(T) && throw(ArgumentError("tⱼ must be greater than or equal to tᵢ."))
 
+    # With no serial sampling the PGF is marker-independent. Reuse the stable
+    # scalar transition, including its repeated-root branch, instead of taking
+    # a square root series whose constant discriminant can be zero.
+    if iszero(pars.ψ)
+        return (_series_constant(alpha_bd(zero(T), tᵢ, tⱼ, pars), smax),
+                _series_constant(beta_bd(zero(T), tᵢ, tⱼ, pars), smax),
+                _series_constant(gamma_bd(zero(T), tᵢ, tⱼ, pars), smax))
+    end
+
     one_series = _series_constant(one(T), smax)
     zero_series = zeros(T, smax + 1)
     a = _series_linear(pars.μ, pars.r * pars.ψ, smax)
@@ -277,6 +291,10 @@ end
 
 function _s_marginal_series(smax::Integer, tᵢ::Real, tⱼ::Real, pars::ConstantRateBDParameters)
     _check_series_order(smax)
+    if iszero(pars.ψ)
+        T = promote_type(typeof(tᵢ), typeof(tⱼ), typeof(pars.λ), Float64)
+        return _series_constant(one(T), smax)
+    end
     αs, βs, γs = constant_rate_pgf_series(smax, tᵢ, tⱼ, pars)
     return _pgf_sampling_marginal_series(αs, βs, γs)
 end

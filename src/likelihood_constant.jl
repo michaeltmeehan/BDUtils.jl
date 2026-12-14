@@ -7,6 +7,17 @@
     disc = ifelse(disc < zero(T), zero(T), disc)
     Δ = sqrt(disc)
 
+    if abs(Δ*t) < T(0.1)
+        E0 = one(T) - pars.ρ₀
+        q = Δ*t/2
+        c = cosh(q)
+        h = t*_sinhc(q)
+        num = (c - δ*h/2)*E0 + pars.μ*h
+        den = -pars.λ*h*E0 + c + δ*h/2
+        iszero(den) && throw(DomainError(den, "critical extinction solution has a pole."))
+        return num/den
+    end
+
     E_plus = (δ + Δ) / (2pars.λ)
     E_minus = (δ - Δ) / (2pars.λ)
     E0 = one(T) - pars.ρ₀
@@ -41,6 +52,16 @@ end
     disc = muladd(δ, δ, -4pars.λ * pars.μ)
     disc = ifelse(disc < zero(T), zero(T), disc)
     Δ = sqrt(disc)
+
+    if abs(Δ*t) < T(0.1)
+        E0 = one(T) - pars.ρ₀
+        q = Δ*t/2
+        c = cosh(q)
+        h = t*_sinhc(q)
+        den = -pars.λ*h*E0 + c + δ*h/2
+        den > zero(T) || throw(DomainError(den, "critical log-survival solution has a non-positive normalization."))
+        return -2log(den)
+    end
 
     E_plus = (δ + Δ) / (2pars.λ)
     E_minus = (δ - Δ) / (2pars.λ)
