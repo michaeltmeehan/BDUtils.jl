@@ -18,6 +18,182 @@ separate from evidence obtained in this repository.
 
 ## C1 implementation evidence
 
+## C2a observation-operator evidence
+
+The observation layer in `src/generalized/observations.jl` builds sparse
+matrices directly from individual detection/removal outcomes and C1 event
+outcomes. Supported kernels include exact occurrences (hidden/reconstructed
+sources; known/unknown removal), scheduled exact/interval/threshold counts,
+presence/absence, unrecorded surveys, reconstructed branching, tips (known or
+unknown removal), sampled ancestors, and terminal mass sampling. Matrices use
+post-hidden-population rows and pre-hidden-population columns. Forward action
+is `K*f`; backward action is its transpose `K'*b`. Survey observations are
+probabilities; exact occurrence and genealogy events are densities. `k=0`
+recovers the population survey/exact-occurrence operators.
+
+The duplicated outer constructor for `MarkedBranchingMechanism` was replaced
+with an equivalent validating inner constructor. Existing probability-sum,
+mark-dimension, nonempty-outcome, and rate checks are preserved. `Pkg.resolve()`
+and `using BDUtils` succeeded without the previous method-overwrite warning.
+
+Direct validation includes labelled small-population outcome enumeration,
+presence/absence partitioning, known/unknown removal marginalization, p/r
+boundary values, k=0 and k>0 cases, impossible outcomes, thresholds and finite
+interval sums, genealogy event edge cases, and forward-adjoint identities.
+Focused observation tests pass **38/38**. The initial regression baseline
+(`Pkg.test()` before this phase's edits) passed **9,468/9,468**. The final
+`Pkg.test()` passed **9,505/9,505** (19 finite-state foundation, 38 C2a
+operators, 64 repeated-root, 48 generalized-transition, 9,337 existing core).
+`Pkg.precompile(); using BDUtils` passed, with no constructor warning.
+
+Validated for C2a: direct finite kernels in the listed core classes, their
+matrix adjoints, event density versus scheduled probability distinction, and
+reconstructed-removal incompatibility.
+
+## C2b filtering/smoothing evidence
+
+`src/generalized/filter_smoothing.jl` consolidates the C2a filter into
+`finite_state_smooth`; `finite_state_filter` delegates to the same engine.
+It returns normalized forward/backward pre/post messages with independent
+log scales, event and interval contributions, likelihood identities at stored
+times, and smoothed hidden/total PMFs plus moments, quantiles, and equal-tail
+intervals. Origin, horizon, observations, piecewise breakpoints, caller
+provided callable-rate change times, and query times are kept as distinct
+schedule boundaries. Constant intervals use matrix exponentials; piecewise
+rates split at boundaries; callable rates use a SciML matrix ODE. Manually
+specified genealogy schedules update `k` at branching and tip events. Missing
+genealogy and `GenealogySchedule([])` use different interval laws.
+
+The C2b tests pass **32/32**. They include an independent small-state
+enumeration of a two-survey joint likelihood and intermediate smoothed PMF
+(rtol `2e-12`, atol `1e-14`), pure birth/death bridges (rtol `2e-10`, atol
+`2e-12`), forward/backward identities through schedule boundaries (max error
+`2e-10` in the enumeration example), callable ODE comparison (rtol `2e-9`,
+atol `2e-11`), independent forward/backward rescaling, a 1,000-observation
+underflow stress case, impossible records, and a combined manual genealogy
+example. Two runnable worked examples are in [`c2b_examples.md`](c2b_examples.md).
+
+Final C2b regression: `julia --project -e 'using Pkg; Pkg.test()'` passed
+**9,539/9,539** tests (20 finite-state foundation, 38 C2a, 32 C2b, 64
+repeated-root, 48 generalized transitions, 9,337 existing core).
+`Pkg.precompile(); using BDUtils` completed without warnings.
+
+Limitations and discrepancies: genealogy-compatible rate construction
+classifies offspring-2 outcomes as births and offspring-0 outcomes as deaths;
+use `genealogy_mechanisms` to keep genealogical sampling out of those terms
+while retaining its competing hazard. The model has no intrinsic biological
+role labels, so this mapping is caller supplied. Callable discontinuities must
+be listed in `rate_change_times`; otherwise the ODE solver treats rates as
+continuous across them. Truncation remains killed and convergence empirical,
+not bounded. Absolute genealogy density, daughter assignment, and
+conditioning conventions remain unresolved. C2d–C2e and C3–C5 have not begun.
+
+## C2c cumulative-count evidence
+
+`src/generalized/cumulative_counts.jl` adds validated labelled windows and a
+direct augmented finite-state generator. A state is indexed by hidden
+population and accumulated counts for currently active windows. The count
+support is exactly `0:observed_total`; `nmax` remains the separate killed
+population cutoff. Overshooting count transitions are killed in the generator
+diagonal with no renormalization. Window starts initialize at zero and window
+closures extract only the observed total. `[start, stop)` is the convention;
+ties between a point observation and a window boundary are rejected. The
+augmented genealogy generator uses the C2b full competing-event diagonal
+`-γ(k+i)` and independently enumerates compatible outcome transitions: hidden
+birth `λi`, reconstructed side branch `2λk`, hidden death `μi`, retained
+occurrence `(k+i)ω(1-r)`, and hidden removal `iωr`. Reconstructed removals are
+excluded. Explicit `genealogy_mechanisms` keep sampling channels in the
+competing hazard and activate their compatible interval transitions only when
+their cumulative windows are active. For `k=0` without genealogy, the generator
+reduces to the population generator; an explicitly observed empty genealogy
+retains C2b's distinct conditioning semantics.
+
+Exact occurrence densities are split into separate latent offspring-outcome
+operators. Each operator increments every matching active window whose
+outcome selector includes that outcome; only after counter updates are
+compatible latent outcomes summed. Tip, branching and ancestor point events
+also update matching active counters, and rectangular counter activation and
+extraction are reversed by their exact matrix transposes. C2b `_summary` is
+reused for pre/post and intermediate marginal hidden/total PMFs, moments,
+quantiles and credible intervals.
+
+Focused tests pass **64/64**. Independent bases and tolerances:
+
+- Fixed population, rate-`λ` self-event Poisson process: `exp(-λT)(λT)^y/y!`
+  and the conditional midpoint `Binomial(y, 1/2)` smoothing law (rtol
+  `2e-12`, atol `1e-14`).
+- Two overlapping windows: independent Poisson counts on their three disjoint
+  subintervals, summed over feasible triples (same tolerance).
+- Perfect-detection presence survey: unit likelihood multiplier while the
+  count remains unresolved.
+- Callable rate `λ(t)=0.2+0.1t`: the integrated Poisson mean is `0.25`,
+  checked against `exp(-0.25)×0.25` and the independent C1 marker-series
+  coefficient (rtol `2e-8`, atol `2e-10`). Piecewise rate mean `0.38` is
+  checked against `exp(-0.38)×0.38` (rtol `2e-12`, atol `1e-14`).
+- Exact event density plus cumulative total: one fixed-time density `λ` and
+  one residual Poisson event (`λ exp(-λT) λT`, same tolerance).
+- Exact event consuming two overlapping windows: the fixed-time event uses
+  its density operator and increments both active counters; independent
+  residual Poisson increments leave only the final disjoint interval available,
+  giving `λ exp(-λT) × λ(0.25)` (same tolerance).
+- Callable and piecewise-constant Poisson rates: integrated hazard `0.25` and
+  `0.38`, respectively; callable ODE comparison rtol `2e-8`, atol `2e-10`,
+  piecewise matrix exponential rtol `2e-12`, atol `1e-14`.
+- Joint two-marker C1 comparison for independent Poisson channels, plus C1
+  recorded-birth, recorded-death and outcome-filtered removal coefficients
+  (rtol `2e-8`, atol `2e-10`).
+- Fixed-`k` augmented generator against the existing C2b genealogy generator
+  with counters inactive, and `k=0` reduction against the population case
+  (matrix max error zero for the checked toy model).
+- Manually scheduled genealogy with cumulative sample count, removing tip,
+  intervening removing survey, branching event and sampled ancestor. The
+  mixed tip/survey/count record has independent path enumeration
+  `0.6 × (0.3×0.25) × exp(-0.3×0.5)` (rtol `2e-10`, atol `2e-12`); branch and
+  ancestor likelihoods are independently enumerated from their event density
+  and piecewise constant competing hazards (rtol `2e-9`, atol `2e-11`).
+- Genealogy-compatible removing and retained occurrence paths are checked
+  separately. The removing-only count has a closed-form competing-hazard
+  likelihood; the retained-only count is compared with a separately written
+  four-state generator on `(i,c)` (rtol `2e-12`, atol `1e-14`).
+- Unknown exact removal with overlapping outcome-filtered windows is checked
+  against direct enumeration of the two latent outcomes before summation;
+  known removed and retained records are checked separately. Outcome-index
+  filtering is also checked for two same-offspring latent outcomes.
+- Forward/backward identities across interval, observation, activation and
+  extraction boundaries; joint and marginal PMF normalization; pre/post
+  removing-survey summaries; zero-probability count records; explicit boundary
+  and ambiguous same-time observation rejection. The focused invariant tolerance is `2e-8` for scaled
+  forward/backward likelihoods and `1e-12` for PMF normalization.
+
+The engine supports population-based and fixed-`k` genealogy-compatible
+intervals; constant, piecewise-constant and callable rates; overlapping
+windows; exact event outcomes; scheduled surveys; manual branching, tip,
+ancestor and terminal observations; forward/backward scaling; and smoothed
+joint/marginal population summaries. An end-to-end runnable mixed example is
+in [`transition_laws.md`](transition_laws.md). The dense propagator state size
+is `(nmax+1) × prod(count_j+1)` for active windows, capped by `max_states`
+(default 2,000,000). Before allocation the engine estimates all dense interval,
+observation, activation and extraction matrix entries and rejects plans above
+`max_matrix_entries` (default 25,000,000). This bounds stored operator memory;
+matrix exponential and ODE workspaces add transient cost. Exceeding either cap
+raises `ArgumentError`. No count approximation or constraint downgrade is
+used.
+
+Remaining limits: genealogy point operators (`:tip`, `:branching`, `:ancestor`)
+use their own rate/status records and accept offspring-class selectors, but
+reject latent outcome-index selectors. Genealogy-compatible cumulative
+likelihoods still inherit C2b's specified assignment convention and unresolved
+absolute tree-density interpretation. Ties at cumulative boundaries are rejected. Exact observed
+events occur at isolated schedule times between open interval propagations, so
+their density operator consumes the count while interval propagation handles
+other events on the open intervals. Broad C2d/C2e and analytical backends have
+not been started.
+
+Final `julia --project -e 'using Pkg; Pkg.test()'` passed **9,603/9,603**
+tests (64 C2c, 20 finite-state foundation, 38 C2a, 32 C2b, 64 repeated-root,
+48 generalized transitions, and 9,337 existing core). Package precompilation
+and `using BDUtils` also succeeded.
+
 The canonical specification was copied byte-for-byte to this directory; the
 root copies remain untouched. The repeated-root and near-critical scalar
 transition formulas were corrected with an analytic `sinhc` expression for

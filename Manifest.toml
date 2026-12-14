@@ -2,7 +2,7 @@
 
 julia_version = "1.13.3"
 manifest_format = "2.1"
-project_hash = "ad53d0a4cc81759fda988166d6c840fa3a073d17"
+project_hash = "04487d99ff36caec9ad4f235be49fa5803a49d39"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -123,7 +123,7 @@ uuid = "56f22d72-fd6d-98f1-02f0-08ddc0907c33"
 version = "1.11.0"
 
 [[deps.BDUtils]]
-deps = ["LinearAlgebra", "OrdinaryDiffEq", "Random", "TreeSim"]
+deps = ["LinearAlgebra", "OrdinaryDiffEq", "Random", "SparseArrays", "TreeSim"]
 path = "."
 uuid = "bc7f5a9a-21e1-4f64-8ef2-66cc3e2ef6a0"
 version = "0.1.0"

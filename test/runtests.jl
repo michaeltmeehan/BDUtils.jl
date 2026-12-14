@@ -3,6 +3,563 @@ using BDUtils
 using Random
 using LinearAlgebra
 
+@testset "C2c cumulative-count augmentation" begin
+    # Independent Poisson special case: population stays fixed at one and
+    # mechanism events form a rate-λ Poisson process.
+    λ=0.7; T=1.0; y=2
+    model=GeneralizedBDModel([MarkedBranchingMechanism(:report,λ,
+        [BranchingOutcome(1,1.0,[1])])],1)
+    w=CumulativeCountObservation(:report,0.0,T,y)
+    r=finite_state_cumulative_smooth(model,[0.0,1.0],LikelihoodObservation[],[w],T,1;
+        query_times=[T/2])
+    @test r.loglik ≈ log(exp(-λ*T)*(λ*T)^y/factorial(y)) rtol=2e-12 atol=1e-14
+    @test sum(r.smoothed[T/2].post.joint) ≈ 1.0 atol=1e-14
+    # Conditional count at T/2 given y total is Binomial(y, 1/2).
+    mid=r.smoothed[T/2].post.joint
+    @test mid[2] ≈ 0.25 atol=1e-12
+    @test mid[4] ≈ 0.50 atol=1e-12
+    @test mid[6] ≈ 0.25 atol=1e-12
+    @test r.dimensions[T/2] == (1+1)*(y+1)
+
+    # Disjoint subintervals of a single Poisson mechanism imply independent
+    # increments; overlap-window totals are checked from that joint law.
+    two=CumulativeCountObservation(:report,0.0,0.75,1)
+    overlap=CumulativeCountObservation(:report,0.25,1.0,2)
+    rr=finite_state_cumulative_smooth(model,[0.0,1.0],LikelihoodObservation[],
+        [two,overlap],T,1)
+    expected=0.0
+    # A=[0,.25), B=[.25,.75), C=[.75,1); A+B=1, B+C=2.
+    for a in 0:1, b in 0:1, c in 0:2
+        a+b==1 && b+c==2 || continue
+        means=(λ*0.25,λ*0.5,λ*0.25)
+        pois(k,m)=exp(-m)*m^k/factorial(k)
+        expected += pois(a,means[1])*pois(b,means[2])*pois(c,means[3])
+    end
+    @test rr.loglik ≈ log(expected) rtol=2e-12 atol=1e-14
+
+    # A scheduled survey inside an unresolved count interval preserves the
+    # count dimension and has the expected likelihood multiplier.
+    survey=LikelihoodObservation(0.5,:presence;value=true,detection=1.0)
+    mixed=finite_state_cumulative_smooth(model,[0.0,1.0], [survey], [w], T,1;
+        query_times=[0.25,0.75])
+    @test mixed.loglik ≈ r.loglik rtol=2e-12 atol=1e-14
+    @test length(mixed.smoothed[0.25].post.joint)==6
+    terminal_inside=LikelihoodObservation(0.5,:terminal;sampling_probability=0.5)
+    terminal_mix=finite_state_cumulative_smooth(model,[0.0,1.0],
+        [terminal_inside],[w],T,1;query_times=[0.25,0.75])
+    @test terminal_mix.loglik ≈ r.loglik+log(0.5) rtol=2e-12 atol=1e-14
+    varying=GeneralizedBDModel([MarkedBranchingMechanism(:report,t->0.2+0.1t,
+        [BranchingOutcome(1,1.0,[1])])],1)
+    vw=CumulativeCountObservation(:report,0.0,T,1)
+    vr=finite_state_cumulative_smooth(varying,[0.0,1.0],LikelihoodObservation[],[vw],T,1)
+    @test vr.loglik ≈ log(exp(-0.25)*0.25) rtol=2e-8 atol=2e-10
+    @test vr.loglik ≈ log(marked_transition_coefficient(varying,0.0,T,1,1,[1])) rtol=2e-8 atol=2e-10
+    piecewise=GeneralizedBDModel([MarkedBranchingMechanism(:report,
+        PiecewiseConstantRate([0.4],[0.2,0.5]),[BranchingOutcome(1,1.0,[1])])],1)
+    pr=finite_state_cumulative_smooth(piecewise,[0.0,1.0],LikelihoodObservation[],[vw],T,1)
+    @test pr.loglik ≈ log(exp(-0.38)*0.38) rtol=2e-12 atol=1e-14
+    zero_impossible=finite_state_cumulative_smooth(model,[1.0,0.0],LikelihoodObservation[],
+        [CumulativeCountObservation(:report,0.0,T,1)],T,1)
+    @test zero_impossible.impossible && zero_impossible.loglik==-Inf
+
+    exact=CumulativeCountObservation(:report,0.0,T,2)
+    exactobs=LikelihoodObservation(0.5,:occurrence;mechanism=:report,source=:hidden)
+    er=finite_state_cumulative_smooth(model,[0.0,1.0], [exactobs], [exact],T,1)
+    # One exact event density, plus one other event in the remaining interval.
+    @test er.loglik ≈ log(λ*exp(-λ*T)*(λ*T)) rtol=2e-12 atol=1e-14
+    eo=finite_state_cumulative_smooth(model,[0.0,1.0],[exactobs],[two,overlap],T,1)
+    @test eo.loglik ≈ log(λ*exp(-λ*T)*(λ*0.25)) rtol=2e-12 atol=1e-14
+    @test_throws ArgumentError finite_state_cumulative_smooth(model,[0.0,1.0],
+        [LikelihoodObservation(0.0,:presence;value=true)], [w],T,1)
+    filtered_window=CumulativeCountObservation(:report,0.0,T,1;outcomes=[2])
+    @test_throws ArgumentError cumulative_count_generator(model,0.5,1,[filtered_window])
+    ambiguous=GeneralizedBDModel([
+        MarkedBranchingMechanism(:report,0.2,[BranchingOutcome(1,1.0,[1])]),
+        MarkedBranchingMechanism(:report,0.3,[BranchingOutcome(1,1.0,[1])])],1)
+    @test_throws ArgumentError cumulative_count_generator(ambiguous,0.5,1,[w])
+    # Cumulative compatible-occurrence generator: non-removing lineages carry
+    # the (k+i) count intensity, removals act on hidden i only.
+    ω=0.3; rr0=0.25; Tk=0.8
+    sampling=GeneralizedBDModel([MarkedBranchingMechanism(:sample,ω,
+        [BranchingOutcome(0,rr0,[1]),BranchingOutcome(1,1-rr0,[1])])],1)
+    kw=CumulativeCountObservation(:sample,0.0,Tk,1)
+    G=cumulative_count_generator(sampling,0.4,1,[kw];genealogy=true,k=1,
+        genealogy_mechanisms=[:sample])
+    @test G[4,2] ≈ ω*(1-rr0)*2 # non-removing occurrence, i=1,k=1
+    @test G[3,2] ≈ ω*rr0       # removing occurrence, hidden removal only
+    @test G[2,2] ≈ -2ω
+    kg=finite_state_cumulative_smooth(sampling,[0.0,1.0],LikelihoodObservation[],[kw],Tk,1;
+        k0=1,genealogy=GenealogySchedule(LikelihoodObservation[]),genealogy_mechanisms=[:sample],query_times=[Tk/2])
+    qrem=ω*rr0; qkeep=2ω*(1-rr0)
+    expectedk=qrem*exp(-ω*Tk)*(1-exp(-ω*Tk))/ω + qkeep*Tk*exp(-2ω*Tk)
+    @test kg.loglik ≈ log(expectedk) rtol=2e-9 atol=2e-11
+    @test kg.identity_error < 2e-9
+    @test sum(kg.smoothed[Tk].post.hidden_pmf) ≈ 1 atol=1e-12
+    @test kg.smoothed[Tk/2].post.mean_hidden >= 0
+    remove_only=CumulativeCountObservation(:sample,0.0,Tk,1;outcomes=[0])
+    removed_genea=finite_state_cumulative_smooth(sampling,[0.0,1.0],LikelihoodObservation[],
+        [remove_only],Tk,1;k0=1,genealogy=GenealogySchedule(LikelihoodObservation[]),
+        genealogy_mechanisms=[:sample])
+    expected_removed=qrem*exp(-ω*Tk)*(1-exp(-ω*Tk))/ω
+    @test removed_genea.loglik ≈ log(expected_removed) rtol=2e-9 atol=2e-11
+
+    # Independent direct four-state enumeration for one retained occurrence
+    # with a competing hidden removal, k=1 and i∈{0,1}.
+    retain_only=CumulativeCountObservation(:sample,0.0,Tk,1;outcomes=[1])
+    Ghand=zeros(4,4)
+    ix(i,c)=i+1+2c
+    for i in 0:1,c in 0:1
+        col=ix(i,c); Ghand[col,col]=-ω*(1+i)
+        if i==1
+            Ghand[ix(0,c),col]+=ω*rr0
+        end
+        if c==0
+            Ghand[ix(i,1),col]+=ω*(1-rr0)*(1+i)
+        end
+    end
+    handprob=sum(exp(Ghand*Tk)[ix(i,1),ix(1,0)] for i in 0:1)
+    retained_genea=finite_state_cumulative_smooth(sampling,[0.0,1.0],LikelihoodObservation[],
+        [retain_only],Tk,1;k0=1,genealogy=GenealogySchedule(LikelihoodObservation[]),
+        genealogy_mechanisms=[:sample])
+    @test retained_genea.loglik ≈ log(handprob) rtol=2e-12 atol=1e-14
+
+    # Unknown-removal exact density is split by latent outcome before the
+    # distinct overlapping window filters are applied.
+    mixed_windows=[CumulativeCountObservation(:sample,0.0,T,1;outcomes=[0]),
+                   CumulativeCountObservation(:sample,0.25,1.0,0;outcomes=[1])]
+    exact_sample=LikelihoodObservation(0.5,:occurrence;mechanism=:sample,source=:hidden)
+    filtered_exact=finite_state_cumulative_smooth(sampling,[0.0,1.0],
+        [exact_sample],mixed_windows,T,1)
+    @test filtered_exact.loglik ≈ log(ω*rr0*exp(-ω*rr0*0.25-ω*0.25)) rtol=2e-10 atol=2e-12
+    removed_exact=LikelihoodObservation(0.5,:occurrence;mechanism=:sample,source=:hidden,removal=:removed)
+    retained_exact=LikelihoodObservation(0.5,:occurrence;mechanism=:sample,source=:hidden,removal=:retained)
+    @test finite_state_cumulative_smooth(sampling,[0.0,1.0],[removed_exact],mixed_windows,T,1).loglik ≈ filtered_exact.loglik atol=1e-12
+    @test finite_state_cumulative_smooth(sampling,[0.0,1.0],[retained_exact],mixed_windows,T,1).loglik == -Inf
+
+    # Genealogical tip inside an active window consumes the selected removal
+    # count and changes k; an intervening removing survey preserves counters.
+    tip_window=CumulativeCountObservation(:sample,0.0,T,1;outcomes=[0])
+    tip=LikelihoodObservation(0.5,:tip;sampling_rate=ω,removal_probability=rr0,
+        removal=:removed,mechanism=:sample)
+    survey=LikelihoodObservation(0.25,:count;value=1,detection=1.0,
+        removal_probability=0.4)
+    tipresult=finite_state_cumulative_smooth(sampling,[1.0,0.0], [survey], [tip_window],T,1;
+        k0=1,genealogy=GenealogySchedule([tip]),genealogy_mechanisms=[:sample],query_times=[0.4,0.75])
+    @test isfinite(tipresult.loglik)
+    @test tipresult.forward[0.5].k_post==0
+    @test sum(tipresult.smoothed[0.75].post.population_pmf)≈1 atol=1e-12
+    @test tipresult.identity_error<2e-8
+    @test tipresult.loglik ≈ log(0.6*ω*rr0*exp(-ω*0.5)) rtol=2e-10 atol=2e-12
+    @test tipresult.smoothed[0.25].post.mean_hidden ≈ 0 atol=1e-12
+    @test tipresult.smoothed[0.75].post.mean_total ≈ 0 atol=1e-12
+    @test tipresult.smoothed[0.75].post.quantile_total(0.5)==0
+    @test_throws ArgumentError finite_state_cumulative_smooth(model,[0.0,1.0],
+        [LikelihoodObservation(T,:presence;value=true)],[w],T,1)
+    @test_throws ArgumentError finite_state_cumulative_smooth(model,[0.0,1.0],
+        [LikelihoodObservation(0.0,:presence;value=true)],[w],T,1)
+    @test_throws ArgumentError finite_state_cumulative_smooth(model,[0.0,1.0],
+        [LikelihoodObservation(0.25,:occurrence;mechanism=:report,mark_index=1),
+         LikelihoodObservation(0.25,:presence;value=true)],[w],T,1)
+    @test_throws ArgumentError finite_state_cumulative_smooth(model,[0.0,1.0],
+        LikelihoodObservation[],[w],T,1;max_states=5)
+    @test_throws ArgumentError finite_state_cumulative_smooth(model,[0.0,1.0],
+        LikelihoodObservation[],[w],T,1;max_matrix_entries=10)
+
+    # No-genealogy, empty-counter limit is exactly the existing population
+    # generator with column-vector orientation.
+    @test Matrix(cumulative_count_generator(model,0.3,3,CumulativeCountObservation[])) ≈
+        Matrix(transpose(population_generator(model,0.3,3)))
+    @test Matrix(cumulative_count_generator(model,0.3,3,CumulativeCountObservation[];genealogy=true,k=2,
+        genealogy_mechanisms=[:report])) ≈ Matrix(finite_state_interval_generator(model,0.3,3;
+        genealogy=true,k=2,genealogy_mechanisms=[:report]))
+    @test Matrix(cumulative_count_generator(sampling,0.3,2,[kw];genealogy=true,k=0,
+        genealogy_mechanisms=[:sample])) ≈ Matrix(cumulative_count_generator(sampling,0.3,2,[kw]))
+
+    # Independent C1 marker-series comparisons: joint count probability for
+    # two fixed-population Poisson channels, then recorded birth/death counts.
+    pois_model=GeneralizedBDModel([
+        MarkedBranchingMechanism(:a,0.2,[BranchingOutcome(1,1.0,[1,0])]),
+        MarkedBranchingMechanism(:b,0.35,[BranchingOutcome(1,1.0,[0,1])])],2)
+    pa=CumulativeCountObservation(:a,0.0,1.0,1); pb=CumulativeCountObservation(:b,0.0,1.0,2)
+    joint_c=finite_state_cumulative_smooth(pois_model,[0.0,1.0],LikelihoodObservation[],[pa,pb],1.0,1)
+    joint_c1=marked_transition_coefficient(pois_model,0.0,1.0,1,1,[1,2])
+    @test joint_c.loglik ≈ log(joint_c1) rtol=2e-8 atol=2e-10
+    birth_model=GeneralizedBDModel([MarkedBranchingMechanism(:birth,0.4,
+        [BranchingOutcome(2,1.0,[1])])],1)
+    birth_count=CumulativeCountObservation(:birth,0.0,1.0,1)
+    birth_c=finite_state_cumulative_smooth(birth_model,[0.0,1.0,0,0,0],LikelihoodObservation[],[birth_count],1.0,4;
+        terminal_likelihood=[0,0,1,0,0])
+    birth_c1=marked_transition_coefficient(birth_model,0.0,1.0,1,2,[1])
+    @test birth_c.loglik ≈ log(birth_c1) rtol=2e-8 atol=2e-10
+    death_model=GeneralizedBDModel([MarkedBranchingMechanism(:death,0.3,
+        [BranchingOutcome(0,1.0,[1])])],1)
+    death_count=CumulativeCountObservation(:death,0.0,1.0,1)
+    death_c=finite_state_cumulative_smooth(death_model,[0.0,1.0],LikelihoodObservation[],[death_count],1.0,1;
+        terminal_likelihood=[1,0])
+    death_c1=marked_transition_coefficient(death_model,0.0,1.0,1,0,[1])
+    @test death_c.loglik ≈ log(death_c1) rtol=2e-8 atol=2e-10
+    marked_sample=GeneralizedBDModel([MarkedBranchingMechanism(:sample,ω,
+        [BranchingOutcome(0,rr0,[1,0]),BranchingOutcome(1,1-rr0,[0,1])])],2)
+    rw0=CumulativeCountObservation(:sample,0.0,T,1;outcomes=[0])
+    rw1=CumulativeCountObservation(:sample,0.0,T,0;outcomes=[1])
+    filtered_c=finite_state_cumulative_smooth(marked_sample,[0.0,1.0],LikelihoodObservation[],[rw0,rw1],T,1;
+        terminal_likelihood=[1,0])
+    filtered_c1=marked_transition_coefficient(marked_sample,0.0,T,1,0,[1,0])
+    @test filtered_c.loglik ≈ log(filtered_c1) rtol=2e-8 atol=2e-10
+
+    # Identical windows with different latent outcome filters are distinct,
+    # and an unknown-removal exact observation is summed only after updates.
+    same_start=[CumulativeCountObservation(:sample,0.0,T,1;outcomes=[0]),
+                CumulativeCountObservation(:sample,0.0,T,0;outcomes=[1])]
+    filtered_same=finite_state_cumulative_smooth(sampling,[0.0,1.0],[exact_sample],same_start,T,1)
+    @test filtered_same.loglik ≈ log(ω*rr0*exp(-ω*T/2)) rtol=2e-10 atol=2e-12
+
+    # Outcome indices disambiguate latent outcomes that share the same
+    # offspring number. The exact event is split before its selected counter
+    # is incremented; the second same-offspring outcome is excluded.
+    sameoffspring=GeneralizedBDModel([MarkedBranchingMechanism(:amb,0.4,
+        [BranchingOutcome(1,0.3,[1]),BranchingOutcome(1,0.7,[1])])],1)
+    first_outcome=CumulativeCountObservation(:amb,0.0,T,1;outcome_indices=[1])
+    second_outcome=CumulativeCountObservation(:amb,0.0,T,0;outcome_indices=[2])
+    exact_amb=LikelihoodObservation(0.5,:occurrence;mechanism=:amb,source=:hidden)
+    index_result=finite_state_cumulative_smooth(sameoffspring,[0.0,1.0],[exact_amb],
+        [first_outcome,second_outcome],T,1)
+    @test index_result.loglik ≈ log(0.4*0.3*exp(-0.4*T)) rtol=2e-10 atol=2e-12
+    known_r=finite_state_cumulative_smooth(sampling,[0.0,1.0],[removed_exact],same_start,T,1)
+    known_nr=finite_state_cumulative_smooth(sampling,[0.0,1.0],[retained_exact],
+        [CumulativeCountObservation(:sample,0.0,T,0;outcomes=[0]),
+         CumulativeCountObservation(:sample,0.0,T,1;outcomes=[1])],T,1)
+    @test known_r.loglik ≈ filtered_same.loglik atol=2e-12
+    @test isfinite(known_nr.loglik)
+
+    # A known removing scheduled survey gives distinct pre/post summaries
+    # while the cumulative process remains active.
+    report_model=GeneralizedBDModel([MarkedBranchingMechanism(:report,0.1,
+        [BranchingOutcome(1,1.0,[1])])],1)
+    zero_reports=CumulativeCountObservation(:report,0.0,T,0)
+    removing_survey=LikelihoodObservation(0.5,:count;value=1,detection=1.0,
+        removal_probability=1.0,removed_count=1,removal=:known)
+    survey_result=finite_state_cumulative_smooth(report_model,[0.0,1.0],
+        [removing_survey],[zero_reports],T,1;query_times=[0.25,0.75])
+    @test survey_result.smoothed[0.5].pre.mean_hidden ≈ 1 atol=1e-12
+    @test survey_result.smoothed[0.5].post.mean_hidden ≈ 0 atol=1e-12
+    @test survey_result.smoothed[0.25].post.credible_interval_hidden(0.95)==(1,1)
+
+    # Reconstructed branching and sampled ancestor point operators also consume
+    # a matching active count without changing counter indexing.
+    birth_genea=GeneralizedBDModel([MarkedBranchingMechanism(:birth,0.4,
+        [BranchingOutcome(2,1.0,[1])])],1)
+    bw=CumulativeCountObservation(:birth,0.0,1.0,1;outcomes=[2])
+    branch_event=LikelihoodObservation(0.5,:branching;branching_rate=0.4,mechanism=:birth)
+    branch_sm=finite_state_cumulative_smooth(birth_genea,[1.0], LikelihoodObservation[],[bw],1.0,0;
+        k0=1,genealogy=GenealogySchedule([branch_event]),genealogy_mechanisms=[:birth],query_times=[0.25,0.75])
+    @test branch_sm.loglik ≈ log(0.4*exp(-0.4*0.5-0.8*0.5)) rtol=2e-9 atol=2e-11
+    @test branch_sm.forward[0.5].k_post==2
+    @test branch_sm.identity_error<2e-8
+
+    ancestor=LikelihoodObservation(0.5,:ancestor;sampling_rate=ω,removal_probability=rr0,
+        mechanism=:sample)
+    aw=CumulativeCountObservation(:sample,0.0,T,1;outcomes=[1])
+    ancestor_sm=finite_state_cumulative_smooth(sampling,[1.0,0.0],LikelihoodObservation[],[aw],T,1;
+        k0=1,genealogy=GenealogySchedule([ancestor]),genealogy_mechanisms=[:sample],query_times=[0.25,0.75])
+    @test ancestor_sm.loglik ≈ log(ω*(1-rr0)*exp(-ω*T)) rtol=2e-9 atol=2e-11
+    @test ancestor_sm.forward[0.5].k_post==1
+    @test ancestor_sm.identity_error<2e-8
+end
+
+@testset "C2 independent finite-state reference foundation" begin
+    out(k,p,marks...) = BranchingOutcome(k,p,collect(Int,marks))
+    model=GeneralizedBDModel([
+        MarkedBranchingMechanism(:birth,0.4,[out(2,1.0,0)]),
+        MarkedBranchingMechanism(:death,0.25,[out(0,1.0,0)]),
+        MarkedBranchingMechanism(:sample,0.1,[out(0,0.3,1),out(1,0.7,1)]),
+    ],1)
+    Q=population_generator(model,0.0,60)
+    @test Q[2,2] ≈ -0.68
+    @test Q[2,3] ≈ 0.4
+    @test Q[2,1] ≈ 0.28
+    @test all(abs.(vec(sum(Q[1:60,:],dims=2))) .< 1e-14)
+    @test sum(Q[61,:]) < 0 # upward transitions are killed at the cutoff
+
+    # Independent oracle for the fixed-k genealogy-compatible interval matrix.
+    G=genealogy_generator(0.4,0.25,0.65,2,4)
+    @test G[1,2] ≈ 1.6
+    @test G[2,1] ≈ 0.25
+    @test G[1,1] ≈ -1.3
+    @test G[1,1]+G[1,2] ≈ 0.3 # non-conservative genealogy weight operator
+    P=finite_state_propagator(Q,0.3)
+    @test P[:,2] ≈ exp(Matrix(Q)'*0.3)[:,2]
+
+    obs=LikelihoodObservation(0.5,:count;mechanism=:sample,value=1,detection=0.5)
+    @test observation_weights(model,obs,3) ≈ [0,0.5,0.5,0.375]
+    pres=LikelihoodObservation(0.5,:presence;value=false,detection=1.0)
+    @test observation_weights(model,pres,3) == [1,0,0,0]
+    rem=LikelihoodObservation(0.5,:occurrence;mechanism=:sample,removal=:removed)
+    @test observation_weights(model,rem,3) ≈ [0,0.03,0.06,0.09]
+
+    init=zeros(31); init[2]=1
+    filtered=finite_state_filter(model,init,[LikelihoodObservation(0.2,:presence;value=true,detection=0.7)],0.5,30)
+    @test isfinite(filtered.loglik)
+    @test sum(filtered.filter) ≈ 1
+    @test !filtered.impossible
+    impossible=finite_state_filter(model,init,[LikelihoodObservation(0.2,:count;mechanism=:sample,value=50)],0.5,30)
+    @test impossible.impossible && impossible.loglik == -Inf
+    @test all(iszero,impossible.filter)
+
+    @test isempty(GenealogySchedule(LikelihoodObservation[]).events)
+    diag=truncation_diagnostics(n -> (loglik=-1/n,),[10,20,40];tol=0.06)
+    @test diag.success && !diag.rigorous_bound
+end
+
+@testset "C2a direct observation operators" begin
+    out(k,p,mark) = BranchingOutcome(k,p,[mark])
+    model=GeneralizedBDModel([MarkedBranchingMechanism(:sample,0.4,
+        [out(0,0.25,1),out(1,0.75,1)])],1)
+    obs(y,p,r; k=0, kw...) = LikelihoodObservation(0.0,:count;value=y,detection=p,
+        removal_probability=r,kw...)
+    # Brute-force individual outcome enumeration for k=0, i=3, p=.6, r=.25.
+    K=Matrix(observation_operator(model,obs(2,0.6,0.25),4))
+    expected=0.0
+    outcomes=[(false,false,0),(true,false,0),(true,true,1)]
+    probs=[0.4,0.6*0.75,0.6*0.25]
+    for a in 1:3,b in 1:3,c in 1:3
+        ys=(outcomes[a][1] ? 1 : 0)+(outcomes[b][1] ? 1 : 0)+(outcomes[c][1] ? 1 : 0)
+        ds=outcomes[a][3]+outcomes[b][3]+outcomes[c][3]
+        ys==2 && (expected+=probs[a]*probs[b]*probs[c])
+    end
+    @test sum(K[:,4]) ≈ expected
+    @test sum(observation_operator(model,LikelihoodObservation(0.0,:unrecorded_survey;
+        detection=0.6,removal_probability=0.25),4)[:,4]) ≈ 1
+    @test Matrix(observation_operator(model,LikelihoodObservation(0.0,:presence;value=false,
+        detection=0.6,removal_probability=0.25),4))[:,4] +
+        Matrix(observation_operator(model,LikelihoodObservation(0.0,:presence;value=true,
+        detection=0.6,removal_probability=0.25),4))[:,4] ≈
+        Matrix(observation_operator(model,LikelihoodObservation(0.0,:unrecorded_survey;
+        detection=0.6,removal_probability=0.25),4))[:,4]
+    @test Matrix(observation_operator(model,LikelihoodObservation(0.0,:absence;
+        detection=0.6,removal_probability=0.25),4)) ==
+        Matrix(observation_operator(model,LikelihoodObservation(0.0,:presence;value=false,
+        detection=0.6,removal_probability=0.25),4))
+
+    # Boundary detection/removal and a mixed reconstructed/hidden population.
+    for p in (0.0,1.0), r in (0.0,1.0)
+        U=observation_operator(model,LikelihoodObservation(0.0,:unrecorded_survey;
+            detection=p,removal_probability=r),3;k=0)
+        @test all(isapprox.(vec(sum(U,dims=1)),1.0;atol=1e-14))
+    end
+    rec=observation_operator(model,LikelihoodObservation(0.0,:unrecorded_survey;
+        detection=1.0,removal_probability=1.0),3;k=2)
+    @test sum(rec[:,1]) == 0 # reconstructed lineages cannot be removed
+    mixed=Matrix(observation_operator(model,LikelihoodObservation(0.0,:count;value=1,
+        detection=0.5,removal_probability=0.25),3;k=1))
+    @test mixed[1,2] ≈ 0.5*0.5*0.25
+    @test mixed[2,2] ≈ 2*0.5*0.5*0.75
+    @test sum(observation_operator(model,LikelihoodObservation(0.0,:count;value=1,
+        detection=0.7,removal_probability=0.4,removed_count=0),3;k=1)[:,2]) +
+        sum(observation_operator(model,LikelihoodObservation(0.0,:count;value=1,
+        detection=0.7,removal_probability=0.4,removed_count=1),3;k=1)[:,2]) ≈
+        sum(observation_operator(model,LikelihoodObservation(0.0,:count;value=1,
+        detection=0.7,removal_probability=0.4),3;k=1)[:,2])
+
+    interval=observation_operator(model,LikelihoodObservation(0.0,:count;lower=1,upper=2,
+        detection=0.4,removal_probability=0.0),4)
+    threshold=observation_operator(model,LikelihoodObservation(0.0,:threshold;threshold=2,
+        detection=0.4,removal_probability=0.0),4)
+    @test interval[:,4] ≈ (observation_operator(model,LikelihoodObservation(0.0,:count;value=1,
+        detection=0.4,removal_probability=0.0),4)+
+        observation_operator(model,LikelihoodObservation(0.0,:count;value=2,
+        detection=0.4,removal_probability=0.0),4))[:,4]
+    @test threshold[:,4] ≈ sum(observation_operator(model,LikelihoodObservation(0.0,:count;value=y,
+        detection=0.4,removal_probability=0.0),4)[:,4] for y in 2:4)
+
+    occ=observation_operator(model,LikelihoodObservation(0.5,:occurrence;mechanism=:sample,
+        removal=:unknown),4;k=2)
+    occ_known=observation_operator(model,LikelihoodObservation(0.5,:occurrence;mechanism=:sample,
+        removal=:removed),4;k=2)
+    occ_retained=observation_operator(model,LikelihoodObservation(0.5,:occurrence;mechanism=:sample,
+        removal=:retained),4;k=2)
+    @test Matrix(occ) ≈ Matrix(occ_known+occ_retained)
+    @test occ[1,2] ≈ 0.4*0.25 # one hidden individual, removing outcome
+    @test occ_retained[2,2] ≈ (2+1)*0.4*0.75
+    @test observation_operator(model,LikelihoodObservation(0.5,:occurrence;mechanism=:sample,
+        removal=:retained,source=:reconstructed),2;k=2)[1,1] ≈ 2*0.4*0.75
+
+    branch=observation_operator(model,LikelihoodObservation(0.0,:branching;branching_rate=0.7),3;k=1)
+    tip=observation_operator(model,LikelihoodObservation(0.0,:tip;sampling_rate=0.5,
+        removal_probability=0.4),3;k=1)
+    anc=observation_operator(model,LikelihoodObservation(0.0,:ancestor;sampling_rate=0.5,
+        removal_probability=0.4),3;k=1)
+    terminal=observation_operator(model,LikelihoodObservation(0.0,:terminal;
+        sampling_probability=1.0),3;k=1)
+    @test branch[1,1] == 0.7
+    @test tip[1,1] == 0.2 && tip[2,1] == 0.3
+    @test anc[1,1] == 0.3
+    @test terminal[1,1] == 1 && all(iszero,terminal[2:end,:])
+    for O in (branch,tip,anc,terminal,interval,threshold,occ)
+        f=ones(size(O,2)); b=collect(1.0:size(O,1))
+        @test dot(apply_observation_forward(O,f),b) ≈ dot(f,apply_observation_backward(O,b))
+    end
+    for O in (observation_operator(model,LikelihoodObservation(0.0,:presence;value=false,
+                         detection=0.35,removal_probability=0.6),3;k=2),
+              observation_operator(model,LikelihoodObservation(0.0,:presence;value=true,
+                         detection=0.35,removal_probability=0.6),3;k=2),
+              observation_operator(model,LikelihoodObservation(0.0,:unrecorded_survey;
+                         detection=0.35,removal_probability=0.6),3;k=2))
+        f=ones(size(O,2)); b=collect(1.0:size(O,1))
+        @test dot(apply_observation_forward(O,f),b) ≈ dot(f,apply_observation_backward(O,b))
+    end
+    # Zero hidden individuals still contribute reconstructed observation rates.
+    @test observation_operator(model,LikelihoodObservation(0.5,:occurrence;mechanism=:sample,
+        removal=:retained,source=:reconstructed),2;k=2)[1,1] ≈ 2*0.4*0.75
+    tip_unknown=observation_operator(model,LikelihoodObservation(0.0,:tip;sampling_rate=0.5,
+        removal_probability=0.4),3;k=1)
+    tip_removed=observation_operator(model,LikelihoodObservation(0.0,:tip;sampling_rate=0.5,
+        removal_probability=0.4,removal=:removed),3;k=1)
+    tip_retained=observation_operator(model,LikelihoodObservation(0.0,:tip;sampling_rate=0.5,
+        removal_probability=0.4,removal=:retained),3;k=1)
+    @test Matrix(tip_unknown) ≈ Matrix(tip_removed+tip_retained)
+    tip_known=observation_operator(model,LikelihoodObservation(0.0,:tip;sampling_rate=0.5,
+        removal_probability=1.0,removal=:retained),3;k=1)
+    @test all(iszero,tip_known)
+    tvbranch=observation_operator(model,LikelihoodObservation(0.5,:branching;
+        branching_rate=t->0.2+t),3;k=1)
+    @test tvbranch[1,1] ≈ 0.7
+    missing_genealogy=nothing
+    empty_genealogy=GenealogySchedule(LikelihoodObservation[])
+    @test missing_genealogy === nothing
+    @test isempty(empty_genealogy.events)
+end
+
+@testset "C2b finite-state filtering and smoothing" begin
+    bd(outcomes...; rate=0.0,name=:event) = GeneralizedBDModel(
+        [MarkedBranchingMechanism(name,rate,collect(outcomes))],0)
+    # Entire joint likelihood and intermediate smoothing by direct enumeration.
+    static=bd(BranchingOutcome(1,1.0);rate=0.0,name=:static)
+    prior=[0.2,0.5,0.3]
+    survey1=LikelihoodObservation(0.25,:count;value=1,detection=0.5,removal_probability=0.4)
+    survey2=LikelihoodObservation(0.75,:presence;value=true,detection=0.7,removal_probability=0.2)
+    terminal=[1.0,2.0,3.0]
+    report(i,y,d,p,r)=binomial(i,y)*p^y*(1-p)^(i-y)*binomial(y,d)*r^d*(1-r)^(y-d)
+    expected=0.0; midweights=zeros(3)
+    for i in 0:2, y1 in 0:i, d1 in 0:y1
+        y1==1 || continue
+        j=i-d1
+        for y2 in 1:j, d2 in 0:y2
+            w=prior[i+1]*report(i,y1,d1,0.5,0.4)*report(j,y2,d2,0.7,0.2)*terminal[j-d2+1]
+            expected+=w; midweights[j+1]+=w
+        end
+    end
+    joint=finite_state_smooth(static,prior,[survey1,survey2],1.0,2;
+        query_times=[0.5],terminal_likelihood=terminal,reltol=1e-12,abstol=1e-14)
+    @test isapprox(exp(joint.loglik),expected;rtol=2e-12,atol=1e-14)
+    @test isapprox(joint.smoothed[0.5].post.hidden_pmf,midweights./expected;rtol=2e-12,atol=1e-14)
+    @test joint.identity_error < 2e-10
+    @test maximum(max(x.pre_error,x.post_error) for x in values(joint.identity_by_time)) < 2e-10
+    @test isfinite(joint.forward[0.5].post.logscale) && isfinite(joint.backward[0.5].post.logscale)
+
+    # A removing survey has distinct pre- and post-observation states.
+    remove_one=LikelihoodObservation(0.5,:count;value=1,detection=0.5,
+        removal_probability=1.0,removed_count=1,removal=:known)
+    prepost=finite_state_smooth(static,[0.0,0.0,1.0],[remove_one],1.0,2;
+        query_times=[0.5],reltol=1e-12,abstol=1e-14)
+    @test prepost.smoothed[0.5].pre.hidden_pmf ≈ [0,0,1] rtol=0 atol=1e-14
+    @test prepost.smoothed[0.5].post.hidden_pmf ≈ [0,1,0] rtol=0 atol=1e-14
+    @test prepost.history[1].backward_pre.vector ≈ [0,0.5,0.5] rtol=0 atol=1e-14
+    @test prepost.history[1].backward_post.vector ≈ fill(1/3,3) rtol=0 atol=1e-14
+    @test prepost.history[1].backward_pre.logscale != prepost.history[1].backward_post.logscale
+
+    # Pure-birth bridge probabilities against the closed-form Yule transitions.
+    λ=0.7; T=1.0; s=0.4; m=4
+    yule=bd(BranchingOutcome(2,1.0);rate=λ,name=:birth)
+    terminal_m=zeros(13);terminal_m[m+1]=1
+    birth=finite_state_smooth(yule,[0.0,1.0,zeros(11)...],LikelihoodObservation[],T,12;
+        query_times=[s],terminal_likelihood=terminal_m,reltol=1e-12,abstol=1e-14)
+    p1=exp(-λ*s); p2=exp(-λ*(T-s)); w=zeros(m)
+    for j in 1:m
+        w[j]=p1*(1-p1)^(j-1)*binomial(m-1,j-1)*p2^j*(1-p2)^(m-j)
+    end
+    @test isapprox(birth.smoothed[s].post.hidden_pmf[2:m+1],w./sum(w);rtol=2e-10,atol=2e-12)
+    @test isapprox(exp(birth.loglik),exp(-λ*T)*(1-exp(-λ*T))^(m-1);rtol=2e-10,atol=2e-12)
+    uncond=finite_state_smooth(yule,[0.0,1.0,zeros(29)...],LikelihoodObservation[],s,30;
+        query_times=[s],reltol=1e-12,abstol=1e-14)
+    pu=exp(-λ*s)
+    @test isapprox(uncond.smoothed[s].post.hidden_pmf[2:15],
+        [pu*(1-pu)^(j-1) for j in 1:14];rtol=2e-10,atol=2e-12)
+
+    # Pure-death bridge conditional on extinction by T.
+    μ=0.4; death=bd(BranchingOutcome(0,1.0);rate=μ,name=:death)
+    dterm=[1.0,0,0,0]
+    died=finite_state_smooth(death,[0.0,0.0,0.0,1.0],LikelihoodObservation[],T,3;
+        query_times=[s],terminal_likelihood=dterm,reltol=1e-12,abstol=1e-14)
+    sd=exp(-μ*s); tail=1-exp(-μ*(T-s)); wd=[binomial(3,j)*sd^j*(1-sd)^(3-j)*tail^j for j in 0:3]
+    @test isapprox(died.smoothed[s].post.hidden_pmf,wd./sum(wd);rtol=2e-10,atol=2e-12)
+
+    # Time-varying rates: piecewise exponential and callable ODE paths.
+    piece=bd(BranchingOutcome(2,1.0);rate=PiecewiseConstantRate([0.4],[0.2,0.7]),name=:birth)
+    Kp=finite_state_interval_propagator(piece,0.0,1.0,5)
+    @test isapprox(Kp[2,2],exp(-0.2*0.4-0.7*0.6);rtol=2e-12,atol=2e-14)
+    piece_filter=finite_state_smooth(piece,[0.0,1.0,zeros(4)...],LikelihoodObservation[],1.0,5;
+        query_times=[0.4],reltol=1e-12,abstol=1e-14)
+    @test haskey(piece_filter.forward,0.4)
+    callable=bd(BranchingOutcome(2,1.0);rate=t->0.2+0.1t,name=:birth)
+    Kc=finite_state_interval_propagator(callable,2.0,3.0,5;reltol=1e-12,abstol=1e-14)
+    @test isapprox(Kc[2,2],exp(-0.45);rtol=2e-9,atol=2e-11)
+    jump=bd(BranchingOutcome(2,1.0);rate=t->(t<0.4 ? 0.2 : 0.7),name=:birth)
+    Kj=finite_state_interval_propagator(jump,0.0,1.0,5;rate_change_times=[0.4],reltol=1e-12,abstol=1e-14)
+    @test isapprox(Kj[2,2],exp(-0.2*0.4-0.7*0.6);rtol=2e-9,atol=2e-11)
+
+    # Missing genealogy marginalizes sampling; an explicit empty genealogy does not.
+    sample_model=GeneralizedBDModel([
+        MarkedBranchingMechanism(:birth,0.2,[BranchingOutcome(2,1.0)]),
+        MarkedBranchingMechanism(:genealogy_sampling,0.5,[BranchingOutcome(1,1.0)])],0)
+    miss=finite_state_smooth(sample_model,[0.0,1.0,zeros(10)...],LikelihoodObservation[],0.5,11;
+        reltol=1e-12,abstol=1e-14)
+    empty=finite_state_smooth(sample_model,[0.0,1.0,zeros(10)...],LikelihoodObservation[],0.5,11;
+        genealogy=GenealogySchedule(LikelihoodObservation[]),genealogy_mechanisms=[:genealogy_sampling],
+        reltol=1e-12,abstol=1e-14)
+    @test miss.genealogy_observed == false && empty.genealogy_observed == true
+    @test miss.loglik > empty.loglik
+
+    # Mixed complementary observations and a manually specified genealogy.
+    mixed_model=GeneralizedBDModel([
+        MarkedBranchingMechanism(:birth,0.2,[BranchingOutcome(2,1.0)]),
+        MarkedBranchingMechanism(:death,0.1,[BranchingOutcome(0,1.0)]),
+        MarkedBranchingMechanism(:fossil,0.15,[BranchingOutcome(0,0.4),BranchingOutcome(1,0.6)]),
+        MarkedBranchingMechanism(:reported,0.05,[BranchingOutcome(0,0.25),BranchingOutcome(1,0.75)])],0)
+    gs=GenealogySchedule([
+        LikelihoodObservation(0.2,:branching;branching_rate=0.2),
+        LikelihoodObservation(0.75,:tip;sampling_rate=0.15,removal_probability=0.5)])
+    mixed_obs=[LikelihoodObservation(0.4,:count;value=0,detection=0.5,removal_probability=0.2),
+        LikelihoodObservation(0.5,:occurrence;mechanism=:reported,source=:hidden,removal=:unknown),
+        LikelihoodObservation(1.0,:terminal;sampling_probability=0.3)]
+    mixed_result=finite_state_smooth(mixed_model,[1.0,zeros(12)...],mixed_obs,1.0,12;k0=1,
+        genealogy=gs,genealogy_mechanisms=[:fossil],query_times=[0.1,0.4,0.6,0.9],
+        reltol=1e-10,abstol=1e-12)
+    @test isfinite(mixed_result.loglik)
+    @test mixed_result.identity_error<2e-8
+    @test mixed_result.forward[0.9].post.k==1
+    @test mixed_result.smoothed[0.6].post.total_pmf[3:end] ≈
+        mixed_result.smoothed[0.6].post.hidden_pmf rtol=2e-10 atol=2e-12
+    tip_record=only(filter(x->x.kind==:tip,mixed_result.history))
+    @test tip_record.k_pre==2 && tip_record.k_post==1
+
+    # Impossible observations have zero likelihood and no conditional PMF.
+    impossible=finite_state_smooth(static,[0.0,1.0,0.0],
+        [LikelihoodObservation(0.0,:count;value=5)],0.0,2)
+    @test impossible.impossible && impossible.loglik==-Inf && isempty(impossible.smoothed)
+
+    # Long low-probability sequences remain in log space.
+    repeated=fill(LikelihoodObservation(0.0,:presence;value=true,detection=1e-3),1000)
+    long=finite_state_smooth(static,[0.0,1.0],repeated,0.0,1;reltol=1e-12,abstol=1e-14)
+    @test isapprox(long.loglik,1000log(1e-3);rtol=0,atol=2e-10)
+    @test isfinite(long.forward_logscale)
+    @test long.identity_error < 1e-8
+    smry=conditional_population_summary([0.0,0.25,0.75];k=2)
+    @test smry.mean_hidden==1.75 && smry.mean_total==3.75
+    @test smry.quantile_hidden(0.5)==2 && smry.quantile_total(0.5)==4
+    @test smry.credible_interval_total(0.95)==(3,4)
+end
+
 @testset "C1 repeated-root and near-critical transition regression" begin
     λ = 1.7
     for τ in (0.0, 0.1, 1.0, 10.0)

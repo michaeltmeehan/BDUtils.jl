@@ -233,3 +233,51 @@ commit boundaries are left to the user. C1–C7 should each have explicit
 testable evidence and a register update. R18 remains pending until the
 integrated independent validation matrix has been run and recorded.
 
+## C2a — Finite-state observation operators
+
+`finite_state.jl` and `observations.jl` provide the independent truncated
+state-space reference and directly enumerated observation matrices. Kernels
+are built from biological event outcomes, distinguish scheduled probabilities
+from exact-event densities, and expose transpose adjoints. Reconstructed
+lineages are part of the conditioning state `(k,i)` and cannot be removed
+before their future genealogical event. Validation enumerates small labelled
+outcomes and covers both `k=0` and `k>0`. This subphase excludes backward
+filtering/smoothing, cumulative counters, TreeSim conversion, and subsequent
+analytical backends.
+
+## C2b — Finite-state filtering and smoothing
+
+`finite_state_smooth` composes population or fixed-`k` genealogy-compatible
+interval operators with C2a event/survey kernels. It records forward and
+backward pre/post messages with independent log rescaling, supports
+constant, piecewise-constant, and callable rates, and computes conditional
+hidden/total population summaries at event boundaries and requested times.
+Validation includes direct enumeration of a complete small joint record,
+pure-birth and pure-death bridges, time-varying propagation, empty versus
+missing genealogy, and forward/backward cut invariance. Cumulative counters,
+TreeSim conversion, and C2c–C2e remain out of scope.
+
+## C2c — Cumulative-count augmentation
+
+`cumulative_counts.jl` adds `CumulativeCountObservation` and
+`finite_state_cumulative_smooth`. Each active window appends a bounded integer
+accumulated-count coordinate; the biological event generator is enumerated
+directly and a transition exceeding the reported total is killed without
+renormalizing its source state. At a window start the coordinate is initialized
+to zero; at its end only states equal to the observed total survive and the
+coordinate is extracted. The interval convention is `[start, stop)`. Exact
+occurrence densities inside windows increment every active matching window.
+Simultaneous survey or genealogy events at a count-window boundary are
+rejected as ambiguous. The configured `max_states` limit fails explicitly.
+
+The engine also composes fixed-`k` genealogy-compatible intervals, branching,
+tip, ancestor and terminal operators, scheduled surveys, and counter activation
+and extraction through rectangular operators with transpose adjoints. Exact
+occurrences split their latent outcomes before window-specific increment rules
+are applied. It returns joint smoothed PMFs and reuses C2b population summaries
+at pre/post boundaries and query times. Validation now covers independent C1
+marker coefficients, direct small genealogy enumeration, and forward/backward
+identities; detailed evidence and remaining selector limits are in the
+verification register. The generator remains an independent finite reference,
+not a C1 marked-PGF construction.
+

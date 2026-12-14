@@ -19,18 +19,18 @@ struct MarkedBranchingMechanism{F,O<:AbstractVector{<:BranchingOutcome}}
     name::Symbol
     rate::F
     outcomes::O
-end
-
-function MarkedBranchingMechanism(name::Symbol, rate, outcomes::AbstractVector{<:BranchingOutcome})
-    isempty(outcomes) && throw(ArgumentError("a mechanism needs at least one outcome."))
-    T = promote_type(map(x -> typeof(x.probability), outcomes)...)
-    isapprox(sum(x.probability for x in outcomes), one(T); rtol=0, atol=100eps(T)) ||
-        throw(ArgumentError("outcome probabilities must sum to one."))
-    nmarks = length(first(outcomes).marks)
-    all(x -> length(x.marks) == nmarks, outcomes) ||
-        throw(ArgumentError("all outcomes in a mechanism must have the same number of marks."))
-    _validate_rate_value(rate isa Real ? rate : nothing)
-    return MarkedBranchingMechanism{typeof(rate),typeof(collect(outcomes))}(name, rate, collect(outcomes))
+    function MarkedBranchingMechanism(name::Symbol, rate, outcomes::AbstractVector{<:BranchingOutcome})
+        isempty(outcomes) && throw(ArgumentError("a mechanism needs at least one outcome."))
+        T = promote_type(map(x -> typeof(x.probability), outcomes)...)
+        isapprox(sum(x.probability for x in outcomes), one(T); rtol=0, atol=100eps(T)) ||
+            throw(ArgumentError("outcome probabilities must sum to one."))
+        nmarks = length(first(outcomes).marks)
+        all(x -> length(x.marks) == nmarks, outcomes) ||
+            throw(ArgumentError("all outcomes in a mechanism must have the same number of marks."))
+        _validate_rate_value(rate isa Real ? rate : nothing)
+        collected = collect(outcomes)
+        return new{typeof(rate),typeof(collected)}(name, rate, collected)
+    end
 end
 
 _validate_rate_value(::Nothing) = nothing

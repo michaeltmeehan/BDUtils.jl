@@ -3,6 +3,7 @@ module BDUtils
 using TreeSim
 using LinearAlgebra
 using Random
+using SparseArrays
 
 include("parameters.jl")
 include("simulation.jl")
@@ -18,6 +19,10 @@ include("pgf.jl")
 include("generalized/types.jl")
 include("generalized/transitions.jl")
 include("generalized/marker_series.jl")
+include("generalized/finite_state.jl")
+include("generalized/observations.jl")
+include("generalized/filter_smoothing.jl")
+include("generalized/cumulative_counts.jl")
 include("tree_statistics.jl")
 include("likelihood_constant.jl")
 include("fit_constant.jl")
@@ -234,6 +239,24 @@ export BranchingOutcome,
        transition_ode,
        transition_backward,
        transition_piecewise,
-       compose_transitions
+       compose_transitions,
+       LikelihoodObservation,
+       GenealogySchedule,
+       population_generator,
+       genealogy_generator,
+       finite_state_propagator,
+       observation_weights,
+       observation_operator,
+       apply_observation_forward,
+       apply_observation_backward,
+       finite_state_filter,
+       finite_state_smooth,
+       CumulativeCountObservation,
+       cumulative_count_generator,
+       finite_state_cumulative_smooth,
+       finite_state_interval_generator,
+       finite_state_interval_propagator,
+       conditional_population_summary,
+       truncation_diagnostics
 
 end
