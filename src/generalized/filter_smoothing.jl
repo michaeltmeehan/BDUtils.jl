@@ -7,7 +7,7 @@ function finite_state_interval_generator(model::GeneralizedBDModel,t::Real,nmax:
         return sparse(transpose(population_generator(model,t,nmax)))
     end
     λ=0.0; μ=0.0; γ=0.0
-    genea=Set(Symbol.(genealogy_mechanisms))
+    genea=Set(_genealogy_role_names(model,genealogy_mechanisms))
     for mech in model.mechanisms
         a=Float64(mechanism_rate(mech,t)); γ+=a
         mech.name in genea && continue
@@ -276,7 +276,8 @@ function finite_state_smooth(model::GeneralizedBDModel,initial::AbstractVector,
         identity_by_time=identity_by_time,
         identity_error=loglik==-Inf||identity_loglik==-Inf ? Inf : abs(loglik-identity_loglik),
         genealogy_observed=genealogy_observed,origin=Float64(origin),horizon=Float64(horizon),
-        initial_logscale=initial_logscale,terminal_likelihood=term,backward_impossible=backward_impossible)
+        initial_logscale=initial_logscale,terminal_likelihood=term,backward_impossible=backward_impossible,
+        population_cutoff=Int(nmax))
 end
 
 """Consolidated forward filter; fields retain C2a compatibility and add messages."""

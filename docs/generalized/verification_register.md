@@ -366,3 +366,112 @@ Julia compat range: project currently says Julia 1.11/1.12 while this baseline
 ran on Julia 1.13.3, a pre-existing dependency-policy discrepancy worth
 addressing deliberately.
 
+## C2d initial integration evidence (in progress)
+
+`MechanismRole` now distinguishes `GenealogicalSampling`,
+`ComplementarySampling`, and `DemographicEvent`. The old three-argument
+mechanism constructor remains source-compatible and assigns
+`ComplementarySampling`; role is separate from mark counts and observation
+records. Where no explicit `genealogy_mechanisms` list is supplied, the
+finite-state genealogy generator uses mechanisms tagged
+`GenealogicalSampling`.
+
+`treesim_genealogy_schedule` validates a supported single-root TreeSim tree,
+requires explicit origin/horizon and branching/sampling rates, converts
+binary/sample-leaf/sampled-unary nodes to branching/tip/ancestor schedule
+events, and optionally appends terminal mass sampling only when its
+probability is supplied. It reports `k0=1`, event times/counts, and keeps the
+horizon independent of the last tree event. It reports event-ordered
+pre/post lineage counts. Focused conversion and role tests pass **11/11**. The
+final full suite (`julia --project -e 'using Pkg; Pkg.precompile(); using
+BDUtils; include("test/runtests.jl")'`) passes **9,614/9,614** (11 C2d, 64
+C2c, 20 finite-state foundation, 38 C2a, 32 C2b, 64 repeated-root, 48
+generalized transitions, 9,337 existing core). Package precompilation and
+loading passed.
+
+The updated [`genealogy_conventions.md`](genealogy_conventions.md) defines an
+oriented, labelled, ranked stem-origin event-time sample space and records the
+PGF linearization, edge propagation, explicit branch/sample factors, and
+conditioning/shape-measure distinctions. It transcribes the full legacy
+expression and identifies its root and propagation terms as parameter-
+dependent relative to that reference measure. This is a mathematical
+reconciliation of conventions, not an implementation equivalence claim. No
+empirical correction factor or public likelihood change has been made.
+
+The computational validation follow-up adds elementary subtree likelihood
+oracles for empty, removing-tip, retained-sample, terminal-mass, shared-birth,
+sampled-ancestor/tip, pre-horizon-last-sample, and mixed continuous/mass cases.
+It adds 36 propagation comparisons across constant, piecewise-constant and
+callable rates, reconstructed counts 1–3, and cutoffs 20/40; an independent
+backward-PGF finite-difference derivative and RK4/Simpson linearized integral
+are compared with the finite-state interval operator. TreeSim generated
+schedules are compared with explicit schedules and invalid origin/horizon,
+mass probability, and unsupported unary-node cases are rejected. Automatically
+and manually specified genealogies are combined with exact occurrences,
+partial-removal count surveys, presence/absence surveys, and overlapping
+cumulative windows; likelihoods and smoothed distributions agree to the
+documented tolerances.
+
+The complete command `julia --project -e "using Pkg; Pkg.precompile(); using
+BDUtils; include(\"test/runtests.jl\")"` completed successfully: **9,679 / 9,679
+tests passed**, including the new 76 C2d tests. `Pkg.precompile()` and package
+loading completed successfully in the same process. These are computational
+results only. Mathematical questions about general
+TreeSim shape quotients and personal review of the time-inhomogeneous PGF
+backward equation remain separated in `genealogy_conventions.md`.
+
+## C2e adaptive truncation and integrated validation
+
+`truncation_diagnostics` retains the fixed cutoff/likelihood-only interface
+and now also compares full filter/smoother outputs. The full comparison
+reports absolute log-likelihood difference, zero-extended conditional hidden
+and total population PMF TV distances, absolute and relative conditional mean
+and variance differences, quantile differences, and probability at the upper
+population state. It evaluates common pre/post summaries at observation and
+user query times. Exact count-state support remains `0:observed total`; the
+separate population cutoff is a killed approximation. Impossible lower-cutoff
+records remain visible and never count as a converged comparison.
+
+`adaptive_finite_state_smooth` adds configurable initial/maximum cutoffs,
+factor or callable growth, explicit tolerances, consecutive successful
+comparisons, and `max_states`/`max_matrix_entries`. It returns all attempted
+cutoffs, results, diagnostics, the largest successful result and status. The
+new test verifies explicit state-cap non-convergence. The cumulative engine's
+preflight matrix-entry cap is also honored. Default comparison tolerances are
+absolute log likelihood `1e-6`, PMF TV `1e-5`, mean absolute/relative
+`1e-4`, variance absolute/relative `1e-3`/`1e-4`, quantiles `(0.05, 0.5,
+0.95)` at absolute difference `0`, and boundary mass `1e-4`. These settings
+are empirical criteria only, not rigorous error guarantees. Genealogy-
+compatible operators may be non-conservative; no missing row mass is
+interpreted as discarded probability.
+
+New C2e regression tests pass **15/15**. They cover metric exposure, supports,
+fixed and adaptive comparisons, impossible cutoff handling, an example where
+an identical log likelihood coexists with materially different moments/tails,
+and explicit computational-limit status. Existing coverage remains for pure
+birth/death, subcritical/critical/supercritical transition laws, propagation,
+exact occurrences, scheduled removing and non-removing surveys, presence and
+absence, genealogy-only and mixed genealogy/complementary records, overlapping
+cumulative counts, callable time-varying rates, and direct finite-state
+enumeration. These regression groups are not all rerun as separate independent
+analytical truth checks by the C2e tests.
+
+Seven reproducible integrated reference datasets are preserved in
+[`C2E_REFERENCE_DATASETS.md`](../../test/generalized/C2E_REFERENCE_DATASETS.md),
+with executable model/record definitions and serialized cutoff-40 smoothed
+hidden-state PMFs. Cutoff-40 log likelihoods are respectively `-3.3077903707`,
+`-0.6347632986`, `-0.7814878313`, `-3.3211968550`, `-5.5835075854`,
+`-3.9634317443`, and `-2.2740421950`. These references are Float64 results;
+same-backend reproduction uses approximately `2e-8` likelihood and PMF
+tolerances. Subsequent backends must additionally check that tree/occurrence
+density measures match.
+
+The full direct test command passed after C2e additions: **9,703/9,703**
+tests (including 24 C2e checks). Package precompilation passed in the final
+run. `git diff --check` is to be rerun on the final documentation/fixture
+state. Remaining verification includes personal
+review of the time-inhomogeneous PGF derivation, general TreeSim shape-quotient
+equivalence, absolute genealogy density conventions, and broader exact
+analytical comparisons across the integrated matrix. Do not modify the legacy
+genealogy likelihood or its documented tree reference measure.
+

@@ -116,7 +116,35 @@ conditioning conventions.
 horizon, a rescaled log-likelihood, and optional post-observation filters.
 Impossible records return `-Inf` and an explicit flag.
 `truncation_diagnostics` compares user-supplied cutoffs empirically and never
-labels successive differences rigorous bounds.
+labels successive differences rigorous bounds. For full smoother results it
+reports absolute log-likelihood differences, hidden and total PMF total
+variation after zero-extending unequal supports, absolute and relative
+conditional mean/variance differences, selected conditional quantile
+differences, and upper-boundary state probabilities. Default tolerances are
+log likelihood `1e-6`, PMF TV `1e-5`, mean absolute/relative `1e-4`, variance
+absolute `1e-3` and relative `1e-4`, quantiles `(0.05, 0.5, 0.95)` with
+absolute difference `0`, and boundary concentration `1e-4`. Observation and
+query times are compared on pre/post sides where summaries exist at both
+cutoffs. Impossible records or missing PMFs do not count as successful.
+Count-coordinate support is exact `0:observed total`; population support is
+approximate.
+
+`adaptive_finite_state_smooth(run; initial_cutoff, max_cutoff, growth=2.0,
+consecutive=2, ...)` repeatedly invokes a fixed-cutoff runner. `growth` may be
+a factor greater than one or a function mapping one cutoff to the next. The
+result reports every attempted cutoff, diagnostics, status and the largest
+successfully evaluated result. Tolerances are configurable; `max_states` and
+`max_matrix_entries` are checked before evaluation and passed to cumulative
+runners. Hitting either limit or the maximum cutoff without the requested
+number of successful comparisons returns an explicit non-convergence status.
+This procedure gives empirical evidence, not a rigorous error guarantee.
+Genealogy-compatible interval operators can have non-unit row sums; missing
+row mass must not be read as discarded probability.
+
+Seven integrated reference datasets and cutoff-40 smoothed hidden-population
+PMFs are preserved in `test/generalized/c2e_reference_datasets.jl`,
+`test/generalized/c2e_reference_pmfs.bin`, and
+`test/generalized/C2E_REFERENCE_DATASETS.md` for later C3–C6 comparisons.
 
 The initial finite-state foundation established propagation and a preliminary
 schedule type. Observation classes and direct kernels are covered in C2a, and

@@ -1,0 +1,198 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,longtable,hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\E}{\mathbb E}
+\newcommand{\U}{\mathcal U}
+\newcommand{\R}{\mathcal R}
+\title{Exact likelihood closure, positive representations\\and observation aggregation}
+\author{Future Fellowship --- Aim 1\\Supplementary mathematical specification (R19--R28)}
+\date{14 December 2026 --- Draft 0.1}
+\begin{document}
+\maketitle
+\begin{abstract}
+This supplement records Mathematical Development V and extends the core Aim 1 specification (R01--R18). It establishes a general backward closure criterion, representation-size bounds, a limitation of nonnegative derivative expansions, a candidate positive divided-difference filter, and quantitative comparisons of continuous cumulative and scheduled counts. These are provisional mathematical developments, not a claim of originality or a validated numerical implementation. The existing specification and implementation phases C1--C2 remain unchanged.
+\end{abstract}
+\tableofcontents
+\section{Scope and conventions}
+Use the notation of the core specification: $N=k+i$ is total population, $k$ the known reconstructed lineage count and $i$ the hidden population. The backward likelihood is $L_i$; the unnormalised forward PGF is $M(z)=\sum_i M_i z^i$. The single-founder marked transition PGF is $g(z)=\xi+\beta z/(1-\eta z)$, with appropriate observation markers suppressed. On an interval of constant $k$, the kernel has PGF $g'(z)^kg(z)^i$. Rates are exogenous, the branching process is non-explosive, and tree-density conventions are inherited from the core specification. For all positive-representation arguments, nodes and coefficients are real and nonnegative, and evaluations must lie within the convergence domain, including any required derivatives at endpoints. Observed continuous event times give likelihood densities rather than probabilities.
+\section{General backward closure criterion (R19)}
+Define $\phi_j(i;u)=\partial_u^j u^i$ with $\phi_j(i;0)=j!\mathbf1_{i=j}$. Let $\mathcal E$ be the set of finite linear combinations of these functions. For a linear kernel $U(i,m)$ define $F_i(u)=\sum_m U(i,m)u^m$.
+\begin{theorem}Suppose
+\[F_i(u)=\sum_{\ell=1}^{B_U}\sum_{q=0}^{d_U}a_{\ell q}(u)\phi_q(i;g_\ell(u)).\]
+If the functions have sufficiently many derivatives and differentiation can be interchanged with the kernel sum, then $U$ preserves $\mathcal E$. A component of order $d$ maps to at most $B_U$ distinct bases, each of degree at most $d+d_U$.
+\end{theorem}
+\begin{proof}Use $U\phi_j=\partial_u^j F_i(u)$ and $\partial_u\phi_q(i;g(u))=g'(u)\phi_{q+1}(i;g(u))$. The product and chain rules prove the bound inductively.\end{proof}
+\begin{center}\begin{tabular}{lcc}\toprule Operator & $B_U$ & $d_U$\\\midrule
+Interval propagation &1&0\\
+Branch, tip, sampled ancestor &1&0\\
+Exact complementary occurrence &1&1\\
+Scheduled count $y$ &1&$y$\\
+Absence &1&0\\
+Presence &2&0\\
+Finite count range $[a,b]$ &1&$b$\\
+Threshold $Y\ge a$, $a\ge1$ &2&$a-1$\\
+Cumulative count $y$ &1&$y$\\\bottomrule\end{tabular}\end{center}
+The cumulative-count row applies to an interval with fixed $k$ and a single marked propagation, or to coefficient extraction across a sequence whose unmarked branch of the representation is fixed; presence splits must also be counted. In overlapping windows, use joint markers and finite multivariate coefficient extraction. Computational storage for remaining budgets can grow as $\prod_j(y_j+1)$.
+\subsection{Reporting errors}
+For a survey with marked kernel $F_i(u,v)=h_R(v)^kh_U(u,v)^i$, suppose reporting probabilities have the form $C_x(y)=\sum_\ell c_\ell(y)q_\ell^y$ with polynomial $c_\ell$. Expand each polynomial in falling factorials and use $v^j\partial_v^j v^y=(y)_jv^y$, evaluated at $q_\ell$. This gives finite closure subject to convergence and admissibility of the reporting probabilities. Independent under-reporting is handled by $v\mapsto1-q+qv$; if unreported detections can remove individuals, this must be distinguished from reduced detection. Arbitrary noise and fixed-denominator prevalence do not follow from this criterion automatically.
+\section{Representation-size bounds (R20)}
+For a single exponential terminal likelihood, let $E$ count exact complementary occurrences, $y_j$ scheduled counts, $c_j$ cumulative counts and $P$ presence observations. In the core model,
+\[D\le E+\sum_j y_j+\sum_j c_j,\qquad B\le2^P,\qquad C=\sum_\ell(d_\ell+1)\le B(D+1).\]
+These bounds concern the expanded derivative representation, not arithmetic cost. Additional coarsenings can contribute further degree and base growth. Count constraints shared by several observation channels must be accounted for without duplicating events.
+\begin{proposition}The exponential base bound is attained for some records.\end{proposition}
+\begin{proof}For a static population and $P$ non-removing independent presence surveys, let $q_j=1-p_j\in(0,1)$. Then
+\[L_i=\prod_{j=1}^P(1-q_j^i)=\sum_{A\subseteq\{1,\ldots,P\}}(-1)^{|A|}\left(\prod_{j\in A}q_j\right)^i.\]
+For generic $q_j$ all subset products are distinct (for example choose $q_j=\exp(-2^{j-1})$). The ordinary generating function of this sequence has $2^P$ distinct simple poles. Each nonzero derivative basis base can contribute a pole only at its own reciprocal; finite-support terms contribute none. Therefore at least $2^P$ distinct bases are required.\end{proof}
+Identical detection probabilities in the static example reduce the number to $P+1$ by the binomial theorem. The unexpanded product has only $P$ factors, so the lower bound does not apply to arbitrary expression representations.
+\section{Impossibility of nonnegative derivative closure (R21)}
+\begin{proposition}For $0<p<1$, the likelihood $L_i=1-(1-p)^i$ cannot be expressed as a finite nonnegative combination of $\phi_j(i;u)$ with $u\in[0,1]$.\end{proposition}
+\begin{proof}As $i\to\infty$, components with $u<1$ vanish; those with $u=1,j>0$ diverge and cannot appear with positive coefficient. Since $L_i\to1$, the sum of coefficients of $u=1,j=0$ must equal one. This implies $L_i\ge1$ for every $i$, contradicting the given likelihood.\end{proof}
+Thus a signed expansion is not merely a poor choice of coefficients: a larger class is required for nonnegative finite closure.
+\section{Divided-difference basis and presence updates (R22)}
+Define the confluent divided difference
+\[\Phi_j(i;u_0,\ldots,u_j)=[u_0,\ldots,u_j]u^i
+=\sum_{m_0+\cdots+m_j=i-j}\prod_{\ell=0}^j u_\ell^{m_\ell},\]
+where the sum is zero for $i<j$. This is the complete homogeneous symmetric polynomial of degree $i-j$ and is nonnegative for nonnegative nodes. The formula is valid with repeated nodes and
+\[\Phi_j(i;u,\ldots,u)=\phi_j(i;u)/j!,\quad
+\Phi_j(i;0,\ldots,0)=\mathbf1_{i=j},\quad
+\sum_{i\ge0}\Phi_j(i;\mathbf u)x^i=\frac{x^j}{\prod_{\ell=0}^j(1-u_\ell x)}.\]
+For stable evaluation, use the generating-function recurrence for complete homogeneous polynomials: adding node $v$ gives $h_m(\mathbf u,v)=h_m(\mathbf u)+v h_{m-1}(\mathbf u,v)$, starting with $h_0=1$. This uses only addition and multiplication; scaling may still be required.
+\subsection{Positive presence operator}
+For detection probability $p$ and removal probability $r$, define
+\[A(u)=pr+(1-pr)u,\qquad B(u)=(1-p)u.\]
+On an exponential the backward presence update is $(1-pr)^k A(u)^i-(1-p)^k B(u)^i$. On a divided difference of order $j$, affine composition gives
+\[\U_{\rm pres}^{(k)}\Phi_j=C_A\Phi_j(i;\mathbf A)-C_B\Phi_j(i;\mathbf B),\quad C_A=(1-pr)^{k+j},\quad C_B=(1-p)^{k+j},\]
+where $A_\ell=A(u_\ell)$ and $B_\ell=B(u_\ell)$. Both $C_A\ge C_B$ and $A_\ell\ge B_\ell$. The node replacement identity is
+\[\Phi_j(i;\mathbf x,a)-\Phi_j(i;\mathbf x,b)=(a-b)\Phi_{j+1}(i;\mathbf x,a,b).\]
+Telescoping node replacements yields the positive update
+\begin{align}
+\U_{\rm pres}^{(k)}\Phi_j={}&(C_A-C_B)\Phi_j(i;\mathbf B)\notag\\
+&+C_A\sum_{\ell=0}^j(A_\ell-B_\ell)\Phi_{j+1}(i;A_0,\ldots,A_\ell,B_\ell,\ldots,B_j).
+\end{align}
+This has at most $j+2$ terms and raises order by at most one. Evaluate scalar differences without cancellation: $A-B=pr+p(1-r)u$, and $a^m-b^m=(a-b)\sum_{q=0}^{m-1}a^{m-1-q}b^q$ (zero for $m=0$), with $a-b=p(1-r)$ for $C_A-C_B$. In particular, $1-(1-p)^i=p\Phi_1(i;1,1-p)$.
+\section{Positive interval and observation closure (R23)}
+\subsection{Divided-difference calculus}
+Use the standard product and chain rules (confluent limits are understood):
+\begin{align*}
+[u_0,\ldots,u_j](fh)&=\sum_{m=0}^j[u_0,\ldots,u_m]f\,[u_m,\ldots,u_j]h,\\
+[u_0,\ldots,u_j](f\circ g)&=\sum_{m=1}^j\sum_{0=i_0<\cdots<i_m=j}
+[g(u_{i_0}),\ldots,g(u_{i_m})]f\\
+&\qquad\times\prod_{\ell=1}^m[u_{i_{\ell-1}},\ldots,u_{i_\ell}]g\qquad(j\ge1).
+\end{align*}
+For $j=0$ use function evaluation. A function with nonnegative power-series coefficients has nonnegative divided differences at nonnegative nodes within its convergence domain. These facts are classical (see Floater and Lyche, 2007); the proposed application to genealogy-compatible likelihoods is the research contribution under investigation.
+\subsection{Propagation}
+The backward interval action is $u^i\mapsto g'(u)^kg(u)^i$. Thus
+\[\Phi_j(i;\mathbf u)\mapsto [u_0,\ldots,u_j]\{g'(u)^kg(u)^i\}.\]
+The product rule followed by the chain rule expresses this as a finite nonnegative combination of divided differences of $u^i$ at transformed nodes $g(u_\ell)$. Every scalar coefficient is a product of nonnegative divided differences of $g$ and $g'^k$. The order never exceeds $j$. For a linear-fractional $g$, the scalar divided differences admit the particularly simple positive formula
+\[[u_0,\ldots,u_q]g=\frac{\beta\eta^{q-1}}{\prod_{\ell=0}^q(1-\eta u_\ell)},\qquad q\ge1.\]
+For $q=0$ use the PGF directly. This is valid at repeated nodes and at $\eta=0$ with the usual zero-power convention. The factor $g'^k$ can likewise be evaluated using repeated product rules and resolvents. Avoid expanding the chain rule blindly: the number of ordered partitions grows exponentially with order, so dynamic programming or a more compact formulation should be investigated.
+\subsection{Other updates and marked propagation}
+The genealogy node factors are $\lambda$, $\psi[r_\psi+(1-r_\psi)u]$ and $\psi(1-r_\psi)$. Multiplication by each preserves positivity by the product rule. An exact occurrence acts on an exponential as
+\[\omega k(1-r)u^i+\omega[r+(1-r)u]\,\partial_u u^i.\]
+For a divided difference, apply the product rule and the identity
+\[[u_0,\ldots,u_j]f'=\sum_{\ell=0}^j[u_0,\ldots,u_\ell,u_\ell,\ldots,u_j]f.\]
+Both identities follow by continuity from distinct nodes, or by differentiating a common translation of all nodes. This gives nonnegative terms of order at most $j+1$. Absence is affine scaling and multiplication by $(1-p)^k$.
+
+For scheduled count observations the marked action on $u^i$ is
+\[h_R(v)^k h_U(u,v)^i,\quad h_R(v)=1-p+p(1-r)v,\quad h_U(u,v)=(1-p)u+pv[r+(1-r)u].\]
+Apply the divided-difference product and composition rules with respect to $u$ and then extract $[v^y]$. The scalar coefficients and transformed nodes have nonnegative power series in $v$; differentiation of a basis function with respect to a node duplicates that node,
+\[\partial_{u_\ell}\Phi_j(i;\mathbf u)=\Phi_{j+1}(i;u_0,\ldots,u_\ell,u_\ell,\ldots,u_j).\]
+This follows directly by differentiating its ordinary generating function. Consequently finite coefficient extraction at zero introduces only nonnegative coefficients and increases order by at most $y$. The same reasoning applies to cumulative counts in marked propagation $G_u(u,\mathbf w)^kG(u,\mathbf w)^i$, using nonnegative joint PGF coefficients. For overlapping windows, apply the full marked operator composition before extracting counts. The argument requires that the scalar and node functions used in the positive representation have nonnegative marker series; if a presence operator occurs inside a marked window, its scalar differences must be expressed by the nonnegative factorizations in R22, rather than by subtracting two independently truncated series.
+\begin{theorem}[Positive divided-difference closure, core scope]
+For a terminal likelihood represented by a finite nonnegative sum $L_i=\sum_\ell c_\ell\Phi_{d_\ell}(i;\mathbf u_\ell)$, the core interval, genealogy, exact occurrence, scheduled count and presence--absence operators preserve the class, under the stated convergence and marker regularity assumptions. Finite cumulative-count extraction is included under the joint-marker construction above.
+\end{theorem}
+\begin{proof}Combine the preceding interval and event rules with the positive presence expansion and induct over the observation record. For finite count extraction use the node-duplication rule and finite product expansions.\end{proof}
+Terminal sampling and fixed endpoint constraints are in the class, respectively with order zero at $1-\rho$ and repeated zero nodes of order equal to the target hidden population size. General threshold and arbitrary noisy observations are not included in this positive theorem. Positivity does not imply a small number of components, nor immunity from underflow, overflow, or error in transformed node locations. A bound on overall arithmetic complexity, a direct ODE representation, and a practical compression policy remain open.
+\section{Positive factorised forward PGFs (R24)}
+Let $R_b(z)=(1-bz)^{-1}$, $0\le b<1$. Consider expressions built from nonnegative constants, $z$, resolvents and finite sums and products. Deterministic and standard birth--death initial PGFs belong to this class. This is a subset of rational PGFs, not the whole rational class.
+For $g(z)=\xi+\beta z/(1-\eta z)$ define $\tilde\eta=\eta+b\beta/(1-b\xi)$. Then
+\[R_b(g(z))=\frac{1}{1-b\xi}\left[1+\frac{b\beta}{1-b\xi}zR_{\tilde\eta}(z)\right].\]
+The formula is positive for admissible parameters with valid denominators. Multiplication by $g'^k=\beta^kR_\eta^{2k}$ preserves the class. For affine survey maps $A(z)=pr+(1-pr)z$ and $B(z)=(1-p)z$, rewrite
+\[c_A H(A)-c_B H(B)=(c_A-c_B)H(B)+c_A[H(A)-H(B)],\]
+with $c_A=(1-pr)^k$, $c_B=(1-p)^k$ and $A-B=pr+p(1-r)z$. Propagate the latter difference through the expression using
+\begin{align*}
+R_b(A)-R_b(B)&=b(A-B)R_b(A)R_b(B),\\
+f(A)h(A)-f(B)h(B)&=[f(A)-f(B)]h(A)+f(B)[h(A)-h(B)].
+\end{align*}
+Affine resolvent compositions can be renormalised to the same class when denominators are valid. Differentiation in $z$ preserves positivity since $R_b'=bR_b^2$, and exact count operators follow by finite derivatives and multiplication. An expression graph with common subexpression sharing is a candidate computational representation. Marked coefficient extraction needs a separately specified positive jet implementation; no efficient general forward implementation or complexity theorem is asserted here.
+\section{Smoothing and conditional simulation (R25)}
+For $L_i=\sum_\ell c_\ell\Phi_{d_\ell}(i;\mathbf u_\ell)$ and $M(z)=\sum_iM_i z^i$,
+\begin{align*}
+\mathcal L&=\sum_\ell c_\ell[\mathbf u_\ell]M(u),\\
+G_{N\mid\mathcal D}(z)&=z^k\frac{\sum_\ell c_\ell[\mathbf u_\ell]M(uz)}{\sum_\ell c_\ell[\mathbf u_\ell]M(u)}.
+\end{align*}
+These follow by interchanging the divided differences and the convergent coefficient sum. Repeated nodes recover the scaled derivative formula. In unresolved count windows sum over compatible allocations of the count budgets. The BFFS next-state PGF has the same expression with $M$ replaced by $F_n(z)=g'(z)^kg(z)^n$ and without the $z^k$ shift when sampling hidden rather than total population. The conditional event intensity and waiting-time formulas from the core specification remain unchanged, using the new backward evaluator. A nonnegative sum can be scaled or evaluated in log space; ordinary subtractive divided-difference tables are unsuitable for nearly coincident nodes. Evaluate forward expressions by positive divided-difference calculus, not naive subtraction.
+\section{Continuous cumulative counts versus scheduled surveys (R26)}
+Consider $n$ founders over duration $\Delta$ with constant birth, death and occurrence rates $\lambda,\mu,\omega$, and occurrence removal probability $r$. Write $a=\lambda-\mu$, $g=a-r\omega$. Model C has continuous occurrences, while Model S has only natural birth--death dynamics followed by a scheduled binomial detection and removal survey. For comparison choose $p=1-e^{-\omega\Delta}$ (a modelling choice, not the unique calibration). Their endpoint joint PGFs are respectively $G_C(z,w)^n$ and $G_{\rm BD}((1-p)z+pw[r+(1-r)z])^n$, with the marked generator for C given by
+\[Q_C=\lambda z^2-(\lambda+\mu+\omega)z+\mu+\omega w[r+(1-r)z].\]
+The exact first moments are
+\begin{align*}
+\E Y_C&=n\omega\frac{e^{g\Delta}-1}{g},&\E Y_S&=np e^{a\Delta},\\
+\E N_C&=ne^{g\Delta},&\E N_S&=ne^{a\Delta}(1-rp),
+\end{align*}
+with the continuous limit at $g=0$. Taylor expansion gives
+\begin{align*}
+\E Y_S-\E Y_C&=\frac{n\omega}{2}[a-(1-r)\omega]\Delta^2+O(\Delta^3),\\
+\E N_S-\E N_C&=\frac{nr(1-r)\omega^2}{2}\Delta^2+O(\Delta^3).
+\end{align*}
+Convexity gives $1-r+re^{-\omega\Delta}\ge e^{-r\omega\Delta}$, hence the endpoint mean discrepancy is nonnegative, with equality for $r=0,1$ (also trivial zero-rate or zero-duration cases). Distributional equality does not follow. A mean-matching choice $p=\omega e^{-a\Delta}(e^{g\Delta}-1)/g$ is feasible only if in $[0,1]$. For a static non-removing population, mean-matched C and S counts are Poisson$(n\omega\Delta)$ and Binomial$(n,\omega\Delta)$, giving variance difference $n\omega^2\Delta^2$. If there are no natural births or deaths and $r=1$, the endpoint joint laws coincide exactly under $p=1-e^{-\omega\Delta}$: $Y\sim\mathrm{Binomial}(n,p)$ and $N=n-Y$. The within-window paths do not coincide.
+\section{Coupling and conditional error bounds (R27)}
+\begin{proposition}For the constant-rate models above and $p=1-e^{-\omega\Delta}$, the endpoint joint laws satisfy
+\begin{align*}
+d_{\rm TV}(P_C,P_S)\le\min\bigg\{1,n\bigg[&\frac{(\omega\Delta)^2}{2}\\
+&+\omega\Delta(e^{\lambda\Delta}-e^{-(\lambda+\mu)\Delta})\bigg]\bigg\}.
+\end{align*}
+\end{proposition}
+\begin{proof}For each founder construct a potential natural birth--death tree over the interval, treating births as adding one individual while retaining the parent identity. For each identity assign an independent Poisson clock of rate $\omega$ over the entire interval (including times outside its natural lifetime), and independent Bernoulli removal marks of probability $r$. For C retain clock events within the identity's lifetime, removing individuals and pruning their potential later births on removal. For S use the existence of any clock event over the entire interval as the detection indicator for each natural survivor, with the first mark's removal outcome. Conditional on the natural history this yields the correct independent survey kernel. When no natural demographic event occurs for the founder and there is at most one clock mark, both endpoint states agree. If natural events occur but no potential identity is marked, the endpoints also agree. For the first bad event use $\Pr(\mathrm{Pois}(\omega\Delta)\ge2)\le(\omega\Delta)^2/2$. For the second let $J$ be the number of potential identities ever created and $D$ the event of at least one natural demographic event. Independence of clocks gives a bound $\omega\Delta\E[J\mathbf1_D]$. The pure-birth process dominates $J$, so $\E J\le e^{\lambda\Delta}$, while $J=1$ on $D^c$ with probability $e^{-(\lambda+\mu)\Delta}$. The union bound over independent founder histories and the coupling inequality give the result.\end{proof}
+The parent-retaining construction is legitimate for the untyped binary population process; it need not preserve the observed genealogy in both models. The bound concerns only the joint endpoint population and cumulative count law, not exact genealogical likelihoods. Its local expansion is
+\[d_{\rm TV}(P_C,P_S)\le n[\omega^2/2+\omega(2\lambda+\mu)]\Delta^2+O(\Delta^3).\]
+This is a fixed-$n$ local result, not a uniform approximation over large populations or a long observation horizon. If $d_{\rm TV}(P_C,P_S)\le\varepsilon$ and $P_C(Y=y),P_S(Y=y)>0$, then
+\[d_{\rm TV}(P_C(N\mid y),P_S(N\mid y))\le \min\{1,2\varepsilon/P_C(Y=y)\}.\]
+Indeed for any endpoint event $A$, write the difference between conditional probabilities with a common first denominator, and bound the joint-event discrepancy and the marginal-event discrepancy each by $\varepsilon$. Rare evidence can amplify errors. Conditioning on continuous exact event times or a dated tree requires a separate density-level analysis; this discrete conditional bound cannot be applied directly.
+\section{Validation and implementation plan (R28)}
+\begin{longtable}{p{.30\linewidth}p{.63\linewidth}}
+\toprule Target & Independent check \\\midrule\endhead
+Closure and complexity & Compare with explicit symbolic expansions; verify the static heterogeneous-presence lower bound and identical-survey simplification.\\
+Positive basis & Compare homogeneous-polynomial recurrence against exact monomial divided differences, including repeated and zero nodes.\\
+Presence update & Direct multinomial enumeration of compatible detection/removal outcomes for small $k,i$; cover $p,r=0,1$, small $p$, and repeated nodes.\\
+Interval propagation & Direct finite-state generator, high-precision derivative basis, and independent transition-coefficient summation.\\
+Marked counts & Compare with augmented count-state generator, including windows spanning genealogical nodes and presence surveys.\\
+Smoothing and paths & Compare both analytical backends and numerical reference; verify likelihood invariance at cuts, bridge endpoint constraints and simulation calibration.\\
+Numerical stability & Stress-test rare detection, many presence surveys, high derivative order, near-coincident nodes, large populations and perfect terminal sampling. Report error, memory, component count and runtime.\\
+Aggregation & Independently simulate Model C, fit/reconstruct using C and S. Compare likelihoods, parameter recovery, path errors, coverage, latent removal times and computational cost. Vary interval width, removal, growth and observation intensity.\\
+\bottomrule
+\end{longtable}
+The earlier discussion reported 1,728 exact arithmetic checks of the presence operator. The original script was unavailable, so a fresh check was performed using exact rational arithmetic: all 1,728 comparisons passed for $k,j=0,1,2,3$, $i=0,\ldots,11$, $p\in\{0,1/3,1\}$, $r\in\{0,2/5,1\}$ and distinct nodes $u_\ell=(\ell+1)/(j+2)$. The reference was direct binomial removal-kernel summation minus the absence contribution. Repeated-node propagation and other operators remain to be tested. No numerical superiority is claimed. The proposed aggregation experiment must separate model misspecification from numerical approximation and distinguish endpoint discrepancy from parameter-estimation bias. For exact genealogies use matched tree likelihood conventions and compare densities, not the discrete conditional bound in R27.
+\subsection{Revised computational phases}
+\begin{longtable}{lp{.76\linewidth}}
+\toprule Phase & Scope \\\midrule\endhead
+C1 & Unchanged: marked transition foundations.\\
+C2 & Unchanged: independent finite-state reference and observation semantics.\\
+C3 & Rational forward representation; consider positive factorised expressions as an optional later backend.\\
+C4a & Generalised Gupta--Manceau derivative basis, including fully removing regression reference.\\
+C4b & Positive divided-difference prototype. Implement stable basis evaluation and positive observation updates before expanding to full marked propagation. Compare against C2 and C4a.\\
+C5 & Smoothing for both backward representations with shared interface.\\
+C6 & Conditional trajectory simulation using a backend-independent backward likelihood evaluator.\\
+C7 & Integrated calibration, numerical stability and aggregation comparisons.\\
+\bottomrule
+\end{longtable}
+Do not delay the core computational implementation while investigating the positive representation. Introduce C4b only after C4a is validated, and retain an independently constructed state-space reference. No changes to the running Codex task are required.
+\section{Supplementary verification register}
+\begin{longtable}{lp{.49\linewidth}p{.32\linewidth}}
+\toprule ID & Result & Status \\\midrule\endhead
+R19 & General backward closure criterion & Proof recorded\\
+R20 & Representation-size bounds & Proof recorded\\
+R21 & Nonnegative derivative-basis impossibility & Proof recorded\\
+R22 & Positive divided-difference presence update & Proof recorded; arithmetic checks below\\
+R23 & Positive interval and observation closure & Proof developed; marked composition requires review\\
+R24 & Positive factorised rational forward PGFs & Partial; marked implementation open\\
+R25 & Divided-difference smoothing & Derived\\
+R26 & Observation-model moment discrepancy & Derived\\
+R27 & Coupling and conditional error bounds & Proof recorded\\
+R28 & Numerical and statistical comparison & Pending\\
+\bottomrule
+\end{longtable}
+All results remain subject to personal verification and independent mathematical review. In particular, exact finite representability does not imply bounded complexity, numerical superiority, or originality. The most important literature comparisons are Gupta et al. (2020), Manceau et al. (2021), Zarebski et al. (2022), classical divided-difference calculus (Floater and Lyche, 2007), and exact filtering and positive rational realization theory. A targeted novelty search for divided-difference likelihood filtering remains outstanding. This document records the conversation's Mathematical Development V, including expanded proofs and explicit numerical qualifications. It does not replace the core specification or the original manuscript.
+\end{document}

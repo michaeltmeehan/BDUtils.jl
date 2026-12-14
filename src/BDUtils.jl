@@ -23,6 +23,7 @@ include("generalized/finite_state.jl")
 include("generalized/observations.jl")
 include("generalized/filter_smoothing.jl")
 include("generalized/cumulative_counts.jl")
+include("generalized/treesim_schedule.jl")
 include("tree_statistics.jl")
 include("likelihood_constant.jl")
 include("fit_constant.jl")
@@ -225,6 +226,7 @@ export ConstantRateBDParameters,
        reparameterize_R0_delta_s
 
 export BranchingOutcome,
+       MechanismRole, GenealogicalSampling, ComplementarySampling, DemographicEvent,
        MarkedBranchingMechanism,
        GeneralizedBDModel,
        PiecewiseConstantRate,
@@ -242,6 +244,7 @@ export BranchingOutcome,
        compose_transitions,
        LikelihoodObservation,
        GenealogySchedule,
+       treesim_genealogy_schedule,
        population_generator,
        genealogy_generator,
        finite_state_propagator,
@@ -257,6 +260,7 @@ export BranchingOutcome,
        finite_state_interval_generator,
        finite_state_interval_propagator,
        conditional_population_summary,
-       truncation_diagnostics
+       truncation_diagnostics,
+       adaptive_finite_state_smooth
 
 end

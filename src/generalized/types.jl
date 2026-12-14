@@ -14,12 +14,16 @@ function BranchingOutcome(offspring::Integer, probability::Real, marks::Abstract
     return BranchingOutcome{T}(Int(offspring), p, Int.(marks))
 end
 
+"""Biological role of a mechanism, independent of observation/reporting status."""
+@enum MechanismRole GenealogicalSampling ComplementarySampling DemographicEvent
+
 """A per-capita event mechanism with deterministic time-varying rate."""
 struct MarkedBranchingMechanism{F,O<:AbstractVector{<:BranchingOutcome}}
     name::Symbol
     rate::F
     outcomes::O
-    function MarkedBranchingMechanism(name::Symbol, rate, outcomes::AbstractVector{<:BranchingOutcome})
+    role::MechanismRole
+    function MarkedBranchingMechanism(name::Symbol, rate, outcomes::AbstractVector{<:BranchingOutcome}; role::MechanismRole=ComplementarySampling)
         isempty(outcomes) && throw(ArgumentError("a mechanism needs at least one outcome."))
         T = promote_type(map(x -> typeof(x.probability), outcomes)...)
         isapprox(sum(x.probability for x in outcomes), one(T); rtol=0, atol=100eps(T)) ||
@@ -29,7 +33,7 @@ struct MarkedBranchingMechanism{F,O<:AbstractVector{<:BranchingOutcome}}
             throw(ArgumentError("all outcomes in a mechanism must have the same number of marks."))
         _validate_rate_value(rate isa Real ? rate : nothing)
         collected = collect(outcomes)
-        return new{typeof(rate),typeof(collected)}(name, rate, collected)
+        return new{typeof(rate),typeof(collected)}(name, rate, collected, role)
     end
 end
 
@@ -56,6 +60,9 @@ struct GeneralizedBDModel{M<:AbstractVector{<:MarkedBranchingMechanism}}
         new{typeof(collect(mechanisms))}(collect(mechanisms), Int(nmarks))
     end
 end
+
+_genealogy_role_names(model::GeneralizedBDModel, names) =
+    isempty(names) ? Symbol[m.name for m in model.mechanisms if m.role == GenealogicalSampling] : Symbol.(names)
 
 """Construct a right-continuous piecewise-constant scalar schedule."""
 struct PiecewiseConstantRate{T<:AbstractFloat}

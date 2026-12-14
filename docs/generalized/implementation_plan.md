@@ -281,3 +281,50 @@ identities; detailed evidence and remaining selector limits are in the
 verification register. The generator remains an independent finite reference,
 not a C1 marked-PGF construction.
 
+## C2d — Genealogy integration and likelihood reconciliation
+
+The initial C2d implementation adds `MechanismRole` with genealogical,
+complementary, and demographic values while retaining the legacy positional
+mechanism constructor. TreeSim conversion is provided by
+`treesim_genealogy_schedule`; its contract requires explicit origin, horizon,
+continuous rates and optional terminal mass-sampling probability. It returns
+a `GenealogySchedule`, `k0`, and event lineage-count bookkeeping.
+
+This phase remains **in progress**. [`genealogy_conventions.md`](genealogy_conventions.md)
+fixes an oriented, labelled, ranked stem-origin event-time measure and derives
+its no-sample PGF/subtree factors. C2d computational regressions now cover the
+elementary likelihood matrix, constant/piecewise/callable propagation identity,
+TreeSim-to-manual schedule equivalence, and mixed complementary observation
+integration with smoothing. The acceptance results and explicit tolerances are
+in the verification register. These checks do not establish general TreeSim
+shape-quotient equivalence or personal verification of the time-inhomogeneous
+PGF derivation. Separate those mathematical questions from computational
+status. C2e follows below; do not start C3–C5 as part of that work.
+
+## C2e — Adaptive truncation and integrated finite-state validation
+
+`truncation_diagnostics` compares full smoother outputs at successive
+population cutoffs. It reports absolute log-likelihood differences, zero-
+extended hidden and total PMF total-variation distances, absolute and relative
+mean/variance differences, requested quantile differences, and probability at
+the upper population state. Boundary and intermediate query times are included
+when present in both results. Impossible records are retained and cannot
+establish convergence. Exact cumulative-count supports remain bounded by
+their observed totals; only population support is approximate.
+
+`adaptive_finite_state_smooth` accepts a runner, initial and maximum cutoffs,
+factor or callable growth, consecutive successful comparisons, explicit
+metric tolerances, and state/matrix-entry limits. It reports every attempted
+cutoff, the largest successful result and a status such as `:converged`,
+`:max_cutoff_reached`, `:max_states_reached` or `:max_matrix_entries_reached`.
+Fixed-cutoff smoothers and the historical likelihood-only diagnostic runner
+remain available. Convergence is empirical; it is not a rigorous error bound.
+
+The reproducible C2e datasets are listed in
+[`C2E_REFERENCE_DATASETS.md`](../../test/generalized/C2E_REFERENCE_DATASETS.md)
+with model/record definitions, times, tolerances, log likelihoods and stored
+smoothed PMFs. They cover occurrences, count and presence surveys, partial
+removal, genealogy-only and combined genealogy records, overlapping counts,
+and callable/time-varying rates. C2e does not change the legacy genealogy
+likelihood or tree reference measure and does not begin analytical backends.
+

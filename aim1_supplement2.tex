@@ -1,0 +1,209 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm]{geometry}
+\setlength{\emergencystretch}{2em}
+\usepackage{amsmath,amssymb,amsthm,booktabs,longtable}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\Pcal}{\mathcal P}
+\newcommand{\one}{\mathbf 1}
+\title{Positive matrix-realisation likelihoods\ for partially observed branching processes}
+\author{Future Fellowship --- Aim 1\\Second supplementary mathematical specification (R29--R39)}
+\date{14 December 2026 --- Draft 0.1}
+\begin{document}
+\maketitle
+\begin{abstract}
+This second supplement records Mathematical Development VI and extends the core specification (R01--R18) and first supplement (R19--R28). It develops finite nonnegative matrix realisations of backward likelihoods, positive interval and observation closure, finite-state reporting, matrix smoothing, phase-type conditional sampling and representation-dimension bounds. The results are provisional analytical derivations, not established originality or computational performance claims. The conventional derivative-basis implementation remains the core computational priority.
+\end{abstract}
+\setcounter{tocdepth}{1}
+\tableofcontents
+\clearpage
+\section{Scope and conventions}
+As in the preceding specifications, $N=k+i$ is the total population, $k$ the known reconstructed lineage count and $i$ the hidden population. Without a genealogy, $k=0$ and unobserved sampling channels are marginalised rather than conditioned absent. The single-founder transition PGF is $g(z)=\xi+\beta z/(1-\eta z)$; genealogy-compatible interval weights satisfy
+\[\sum_{m\ge0}K_{im}^{(k)}(s,t)z^m=g'(z)^kg(z)^i.\]
+Here $k$ is constant on an open interval and exact observed events have their own instantaneous updates. For marked intervals use $G(z,\mathbf w)$ and the corresponding population derivative. Rates are deterministic, nonnegative and locally bounded, the original process is non-explosive, and the tree-density and founder-assignment conventions are inherited from the core specification. All matrix functions below are evaluated in their power-series convergence domain, including required derivatives. Exact event records contribute likelihood densities, not probabilities.
+
+Define the positive realisation class
+\[\Pcal=\{L_i=\mathbf a^\top T^i\mathbf b:\ T,\mathbf a,\mathbf b\ge0,\ \rho(T)\le1,\ \dim T<\infty\}.\]
+Inequalities are entrywise, $i$ ranges over nonnegative integers, $T^0=I$, and $\rho$ denotes spectral radius. The vectors are columns unless transposed. The matrix is an auxiliary representation, not a population generator or a stochastic transition matrix. The spectral bound permits polynomial growth at eigenvalue one. It does not imply boundedness or summability of $L_i$.
+
+A scalar $T=(u)$ represents $u^i$. A Jordan block with diagonal $u$ and unit superdiagonal represents $\binom ij u^{i-j}$ through its $(0,j)$ entry. For distinct or repeated nonnegative nodes, an upper-bidiagonal matrix with diagonal $u_0,\ldots,u_j$ and unit superdiagonal gives
+\[\Phi_j(i;\mathbf u)=(T^i)_{0j}=[u_0,\ldots,u_j]u^i.\]
+Indeed, a matrix-power path must take exactly $j$ upward steps; the remaining $i-j$ steps are distributed among the diagonal nodes. This proves the complete homogeneous polynomial identity of R22. Positive mixtures use block-diagonal matrices. Thus positive derivative and divided-difference representations are contained in $\Pcal$. This does not identify the signed derivative class with its positive cone. Arbitrary nonnegative matrices can have spectra outside the real nonnegative node class.
+\section{Positive coefficient extraction (R29)}
+For a formal matrix series $A(w)=\sum_{j\ge0}A_jw^j$, define the truncated block Toeplitz map
+\[\mathcal T_y(A)=\begin{pmatrix}A_0&A_1&\cdots&A_y\\0&A_0&\cdots&A_{y-1}\\\vdots&\ddots&\ddots&\vdots\\0&\cdots&0&A_0\end{pmatrix}.\]
+Block indices run from zero to $y$. This map is an algebra homomorphism for conformable matrix series, with multiplication truncated above degree $y$: block multiplication gives coefficient convolution in its original order, without requiring commuting coefficients. In particular,
+\[\boxed{[\mathcal T_y(A)^i]_{0y}=[w^y]A(w)^i.}\]
+\begin{theorem}Suppose an observation update has the form
+\[L_i^-=[w^y]\mathbf a^\top C(w)A(w)^i\mathbf b,\]
+where all coefficient matrices of $C,A$ are nonnegative and $A_j,C_j$ are $d\times d$. Then the updated sequence has a nonnegative realisation of dimension $(y+1)d$:
+\begin{align*}
+T^-&=\mathcal T_y(A),\\
+(\mathbf a^-)^\top&=(\mathbf a^\top C_0,\ldots,\mathbf a^\top C_y),\\
+\mathbf b^-&=\mathbf e_y\otimes\mathbf b.
+\end{align*}
+Moreover $\rho(T^-)=\rho(A_0)$.
+\end{theorem}
+\begin{proof}The row times the last block column of $(T^-)^i$ gives the convolution
+\[\sum_{j=0}^y\mathbf a^\top C_j[w^{y-j}]A(w)^i\mathbf b.\] The diagonal blocks are all $A_0$, proving the spectral claim.\end{proof}
+This construction is a standard truncated-series/block-matrix technique. Its application to the observation likelihoods is the subject of the following sections.
+\section{Interval propagation (R30)}
+Substituting $L_m(t)=\mathbf a^\top T^m\mathbf b$ into the backward propagation gives
+\begin{align*}
+L_i(s)&=\sum_m K_{im}^{(k)}(s,t)L_m(t)\\
+&=\mathbf a^\top g'(T)^kg(T)^i\mathbf b.
+\end{align*}
+The functions are all functions of the same matrix, so they commute. Set
+\[\boxed{T^-=g(T),\quad (\mathbf a^-)^\top=\mathbf a^\top g'(T)^k,\quad \mathbf b^-=\mathbf b.}\]
+For the linear-fractional transition PGF,
+\[g(T)=\xi I+\beta T(I-\eta T)^{-1},\qquad g'(T)^k=\beta^k(I-\eta T)^{-2k}.\]
+When $\eta\rho(T)<1$, the inverse has the nonnegative Neumann expansion $\sum_{j\ge0}\eta^jT^j$. For real markers in $[0,1]$, $g$ and its population derivative have nonnegative coefficients. Spectral mapping and the existence of a nonnegative Perron eigenvalue give $\rho(g(T))=g(\rho(T))\le g(1)\le1$. The first equality follows because every eigenvalue has modulus at most $\rho(T)$ and the power series has nonnegative coefficients. Propagation thus preserves $\Pcal$ without increasing dimension. Use linear solves rather than explicitly forming matrix inverses where practical; a positive exact inverse need not be computed with entrywise nonnegative rounding error.
+\section{Genealogical and complementary observation updates (R31)}
+The genealogical node updates have unchanged $T$ and dimension:
+\begin{center}\begin{tabular}{p{.22\linewidth}p{.32\linewidth}p{.36\linewidth}}\toprule Event&Backward likelihood&Realisation update\\\midrule
+Branch&$\lambda L_i$&$\mathbf a^- =\lambda\mathbf a$\\
+Tip&$\psi[r_\psi L_i+(1-r_\psi)L_{i+1}]$&$\mathbf b^-=\psi[r_\psi I+(1-r_\psi)T]\mathbf b$\\
+Sampled ancestor&$\psi(1-r_\psi)L_i$&$\mathbf a^-=\psi(1-r_\psi)\mathbf a$\\\bottomrule\end{tabular}\end{center}
+Vectors not specified in an update remain unchanged. The tip can leave a retained individual in the hidden population. The branch factor follows the core tree-density convention.
+\subsection{Boundary conditions}
+No terminal evidence uses $T=(1)$ and $a=b=1$. Imperfect terminal genealogical sampling uses $T=(1-\rho)$, $a=\rho^k$, $b=1$ (here $\rho$ is the sampling probability). Perfect sampling gives $T=(0)$ and $a=b=1$. A fixed hidden endpoint $m$ uses the nilpotent shift $J$ of dimension $m+1$ with unit superdiagonal, $\mathbf a=\mathbf e_0$, $\mathbf b=\mathbf e_m$, so $\mathbf a^\top J^i\mathbf b=\one_{i=m}$. These are pre-sampling boundary likelihoods; post-sampling removal outcomes are separate if needed.
+\subsection{Exact complementary occurrences}
+The occurrence operator with rate $\omega$ and removal probability $r$ is
+\[L_i^-=\omega(1-r)(k+i)L_i+\omega riL_{i-1}.\]
+Let $D=rI+(1-r)T$. Define
+\[T^-=\begin{pmatrix}T&D\\0&T\end{pmatrix},\quad
+(\mathbf a^-)^\top=\omega(\mathbf a^\top,k(1-r)\mathbf a^\top),\quad
+\mathbf b^-=\binom0{\mathbf b}.\]
+Since $D$ commutes with $T$, the off-diagonal block of $(T^-)^i$ is $iT^{i-1}D$ for $i\ge1$, and zero at $i=0$. Substitution proves the update with no negative-index evaluation. Known removal status can be implemented by retaining only the corresponding event terms. The dimension bound is $2d$ and the spectral radius is unchanged.
+\subsection{Scheduled binomial counts}
+For detection probability $p$ and conditional removal probability $r$, define
+\[h_R(v)=1-p+p(1-r)v,\qquad h_U(z,v)=(1-p)z+pv[r+(1-r)z].\]
+These are the compatible individual kernels for reconstructed and hidden individuals. Removal of a continuing reconstructed lineage is incompatible. Put
+\[A(v)=A_0+vA_1,\quad A_0=(1-p)T,\quad A_1=p[rI+(1-r)T].\]
+For an observed count $y$,
+\[L_i^-=[v^y]h_R(v)^k\mathbf a^\top A(v)^i\mathbf b.\]
+Theorem 2.1 gives a block upper-bidiagonal $T^-=\mathcal T_y(A)$ with $A_0$ on its diagonal and $A_1$ on its superdiagonal. Let $c_j=\binom kj(1-p)^{k-j}[p(1-r)]^j$ for $0\le j\le k$, and zero otherwise. Use $(\mathbf a^-)^\top=(c_0\mathbf a^\top,\ldots,c_y\mathbf a^\top)$ and $\mathbf b^-=\mathbf e_y\otimes\mathbf b$. Take $0^0=1$ in finite coefficient expressions. Dimension is $(y+1)d$ and $\rho(T^-)=(1-p)\rho(T)$. At $p=1$ the matrix is nilpotent, giving the correct finite-support likelihood. At $p=0$ positive observed counts have zero likelihood; $r=0$ and $r=1$ reduce $A_1$ to $pT$ and $pI$ respectively.
+\subsection{Absence and presence}
+Absence uses $T^-=(1-p)T$, $(\mathbf a^-)^\top=(1-p)^k\mathbf a^\top$. For presence define
+\[A=prI+(1-pr)T,\quad B=(1-p)T,\quad c_A=(1-pr)^k,\quad c_B=(1-p)^k.\]
+The signed expression $\mathbf a^\top(c_AA^i-c_BB^i)\mathbf b$ admits the positive realisation
+\[\boxed{T^-=\begin{pmatrix}A&D\\0&B\end{pmatrix},\quad D=prI+p(1-r)T,}\]
+\[(\mathbf a^-)^\top=(c_A\mathbf a^\top,(c_A-c_B)\mathbf a^\top),\qquad\mathbf b^-=\binom0{\mathbf b}.\]
+Here $D=A-B\ge0$ and $c_A\ge c_B$. The off-diagonal block is the telescoping sum $\sum_{j=0}^{i-1}A^{i-1-j}(A-B)B^j=A^i-B^i$ (also zero at $i=0$). To avoid numerical subtraction in the scalar factor use
+\[c_A-c_B=p(1-r)\sum_{j=0}^{k-1}(1-pr)^{k-1-j}(1-p)^j\]
+with an empty sum for $k=0$. Both diagonal blocks have spectral radii at most one. The dimension is $2d$.
+\section{Threshold and finite-state reporting (R32)}
+For a scheduled report $Y\ge q$, $q\ge1$, introduce a saturating count accumulator with states $0,\ldots,q$. For $j<q$, its block transition to $j$ is $A_0$ and to $j+1$ is $A_1$; from $q$ to $q$ the block is $A_0+A_1$. Thus
+\[T^-=\begin{pmatrix}A_0&A_1&0&\cdots&0\\0&A_0&A_1&\cdots&0\\\vdots&&\ddots&\ddots&\vdots\\0&\cdots&0&A_0&A_1\\0&\cdots&0&0&A_0+A_1\end{pmatrix}.\]
+Use $c_j=[v^j]h_R(v)^k$ for $j<q$, $c_q=\sum_{j=q}^k[v^j]h_R(v)^k$, $(\mathbf a^-)^\top=(c_0\mathbf a^\top,\ldots,c_q\mathbf a^\top)$ and $\mathbf b^-=\mathbf e_q\otimes\mathbf b$. Multiplying one block transition for each hidden individual advances the accumulator exactly as required. The last block accepts all counts at least $q$. All coefficients are nonnegative and the dimension is $(q+1)d$. The spectral radius is at most one because the diagonal blocks are $A_0$ or $A_0+A_1=prI+(1-pr)T$. The case $q=1$ is presence; $q=0$ is unconditional compatible survey propagation. Finite count intervals use an unsaturated accumulator up to the upper endpoint and accept the appropriate terminal range.
+\subsection{General finite-state reporting}
+Let $S_0,S_1$ be nonnegative $h\times h$ reporting-state transition matrices for an undetected and a detected individual, respectively. Let $\boldsymbol\alpha$ and $\boldsymbol\tau$ be nonnegative reporting initial and acceptance vectors. For an ordinary stochastic reporting mechanism, $\boldsymbol\alpha$ is an initial probability vector, $S_0,S_1$ are row-stochastic (or substochastic for killed reports), and $0\le\boldsymbol\tau\le\one$. Define
+\[B_R=(1-p)S_0+p(1-r)S_1,\qquad T^-=S_0\otimes A_0+S_1\otimes A_1,\]
+\[(\mathbf a^-)^\top=(\boldsymbol\alpha^\top B_R^k)\otimes\mathbf a^\top,\qquad\mathbf b^-=\boldsymbol\tau\otimes\mathbf b.\]
+The reconstructed individuals are processed first, then the hidden individuals. This models reporting from that ordering; if reporting is intended to depend only on an unordered count, its acceptance weight must be invariant to the ordering (commuting $S_0,S_1$ is sufficient). Expanding the Kronecker product gives exactly the sum over detection strings and compatible population outcomes. It includes exact counts, count intervals, saturating thresholds, parity and finite-state stochastic reports. Arbitrary reporting errors need not admit a finite-state representation.
+
+For substochastic $S_0,S_1$, the spectral constraint is preserved. For any $\epsilon>0$, take $\mathbf x=((1+\epsilon)I-T)^{-1}\one>0$, so $T\mathbf x\le(1+\epsilon)\mathbf x$. Then
+\[T^-(\one\otimes\mathbf x)\le\one\otimes(A_0+A_1)\mathbf x\le [1+(1-pr)\epsilon](\one\otimes\mathbf x).\]
+The positive-vector spectral-radius bound followed by $\epsilon\downarrow0$ proves $\rho(T^-)\le1$. This fills in the spectral qualification in Development VI. No assertion is made for unrestricted nonnegative reporting matrices.
+\section{Cumulative continuous counts (R29, R33)}
+For a marked interval the backward kernel has generating function $G_z(z,w)^kG(z,w)^i$. Conditioning on count $y$ gives
+\[L_i^-=[w^y]\mathbf a^\top G_z(T,w)^kG(T,w)^i\mathbf b.\]
+Since $G(z,w)=\sum_{m,j}g_{mj}z^mw^j$ with $g_{mj}\ge0$, the matrix coefficients $[w^j]G(T,w)=\sum_m g_{mj}T^m$ are nonnegative. Population differentiation and the power $k$ also preserve nonnegative coefficients. Apply the coefficient-extraction theorem with $A(w)=G(T,w)$, $C(w)=G_z(T,w)^k$. The dimension increases by at most a factor $y+1$, and the spectral radius is $G(\rho(T),0)\le1$.
+\subsection{Overlapping windows and intervening observations}
+For active count constraints $\mathbf y=(y_1,\ldots,y_m)$, work over the truncated multivariate algebra in which $w_j^{y_j+1}=0$. The block index set is $\prod_j\{0,\ldots,y_j\}$. The block from $\mathbf c$ to $\mathbf d$ is the coefficient of $\mathbf w^{\mathbf d-\mathbf c}$ when $\mathbf d\ge\mathbf c$ componentwise, and zero otherwise. The coefficient map remains multiplicative by multivariate convolution. Its dimension multiplier is $\prod_j(y_j+1)$.
+
+For a window spanning fixed observations, do not extract counts separately on each subinterval. Carry $T(\mathbf w),\mathbf a(\mathbf w),\mathbf b(\mathbf w)$ as formal truncated series across the full backward recursion, introducing each marker at the late boundary and extracting it at the early boundary. All positive block and vector constructions can be applied coefficientwise; the presence/threshold construction uses nonnegative differences expressed explicitly as positive polynomials, not subtraction of arbitrary series. Mark fixed events jointly when they consume a count budget. For a final realisation with series-valued vectors on both ends, coefficient extraction uses convolution of both vectors with the block matrix powers (or a finite positive sum over their endpoint degrees). Equivalently retain the remaining-count budget as an auxiliary state throughout. The grid multiplier describes a single lifting of a given base realisation; other observation updates may also increase its base dimension. It is not a global bound independent of the number of intervening events.
+
+The algebraic construction is a route to closure; full schedule compilation, shared marks, and boundary order for overlapping windows still require independent verification. Avoid treating this as an already validated general implementation.
+\section{General positive closure theorem (R33)}
+\begin{theorem}Under the core model assumptions and the stated convergence conditions, a terminal likelihood in $\Pcal$ remains in $\Pcal$ under a finite sequence of unmarked or observation-killed genealogy-compatible intervals, genealogical nodes, exact complementary occurrences with partial removal, scheduled independent-detection surveys with exact counts, presence--absence, finite count ranges or lower thresholds, and finite cumulative counts on individual marked intervals. Finite-state scheduled reporting with substochastic transitions also preserves the class.
+\end{theorem}
+\begin{proof}Interval propagation uses nonnegative matrix functions without changing dimension. Genealogical nodes use nonnegative scalar or matrix-polynomial factors. Exact occurrences and scheduled surveys use the nonnegative block constructions. Cumulative counts use finite coefficient extraction. Each step has spectral radius at most one by the preceding arguments. Finite induction establishes closure.\end{proof}
+The overlapping-window extension uses the multivariate construction above and is recorded as a provisional extension of the theorem, pending detailed verification of all admissible combinations of marked fixed-event operators. No claim is made for arbitrary observation kernels, fixed-denominator prevalence, or unbounded reporting state spaces. Positive closure is a representability result, not a uniform bound on dimension or floating-point error.
+\section{Matrix Riccati propagation (R34)}
+Let $a$ denote backward time and write $Q(z)=\theta_2 z^2+\theta_1z+\theta_0$. For fully observed continuous mechanisms, $\theta_2=\lambda$, $\theta_1=-\gamma$, $\theta_0=\mu$, where $\gamma$ includes the sampling hazards. More generally use the appropriate zero, one or fixed real marker in the quadratic. For $L_i(a)=\mathbf a(a)^\top T(a)^i\mathbf b$ choose
+\[\boxed{\dot T=Q(T),\qquad \dot{\mathbf a}^\top=k\mathbf a^\top Q'(T),\qquad \dot{\mathbf b}=0.}\]
+Because $T$ commutes with $Q(T)$, differentiation gives $\frac{d}{da}T^i=iT^{i-1}Q(T)$ for $i\ge1$, with zero derivative for $i=0$. The vector equation supplies the genealogy term $kQ'(T)$, so the resulting sequence solves the genealogy-compatible backward equation. In the fully observed model,
+\[\dot T=\lambda T^2-\gamma T+\mu I,\qquad\dot{\mathbf a}^\top=k\mathbf a^\top(2\lambda T-\gamma I).\]
+At any zero entry of a nonnegative $T$, the right-hand side is nonnegative, and the row-vector equation is a positive linear system because its coefficient matrix is Metzler. With the usual existence and uniqueness assumptions these ODEs preserve nonnegativity. The fractional-linear matrix formula is the preferred initial propagation method because it reuses C1; the matrix ODE is an independent comparison route. The marked version requires a series algebra or an appropriate block lifting, not scalar-marker evaluation alone.
+\section{Analytical smoothing (R35)}
+Let $M(z)=\sum_iM_i z^i$ be the unnormalised forward hidden-population PGF, with $M_i\ge0$. When the required matrix series converge,
+\[\boxed{\mathcal L=\mathbf a^\top M(T)\mathbf b,\qquad G_{N\mid\mathcal D}(z)=z^k\frac{\mathbf a^\top M(zT)\mathbf b}{\mathbf a^\top M(T)\mathbf b}.}\]
+These follow by direct substitution into $\sum_i M_iL_i$ and $\sum_i M_iL_i z^{k+i}$. For positive finite normalising likelihood and existing moments,
+\[\mathbb E[(I)_j\mid\mathcal D]=\frac{\mathbf a^\top T^jM^{(j)}(T)\mathbf b}{\mathbf a^\top M(T)\mathbf b}.\]
+In particular $\mathbb E[N\mid\mathcal D]=k+\mathbb E[I\mid\mathcal D]$. For a divided-difference realisation, the off-diagonal matrix element recovers the divided difference of $M$ and for a Jordan block it recovers the scaled derivative. Thus R15 and R25 are special cases. Unresolved count constraints require matching past and future budgets before normalisation; the scalar smoothing formula cannot simply ignore them.
+\section{Conditional sampling by phase-type realisations (R36)}
+Suppose the forward coefficients and backward likelihood both admit nonnegative realisations $M_i=\mathbf c^\top S^i\mathbf d$, $L_i=\mathbf a^\top T^i\mathbf b$. Then
+\[M_iL_i=\mathbf f^\top R^i\mathbf g,\quad R=S\otimes T,\quad\mathbf f=\mathbf c\otimes\mathbf a,\quad\mathbf g=\mathbf d\otimes\mathbf b.\]
+This is the Kronecker representation of a pointwise product. For $\rho(R)<1$ and $\mathbf f^\top(I-R)^{-1}\mathbf g>0$, put $\mathbf v=(I-R)^{-1}\mathbf g$. The conditional mass function is
+\[\Pr(I=i\mid\mathcal D)=\frac{\mathbf f^\top R^i\mathbf g}{\mathbf f^\top\mathbf v}.\]
+Since $\mathbf v=R\mathbf v+\mathbf g$, for phases with $v_j>0$ define
+\[P_{j\ell}=R_{j\ell}\frac{v_\ell}{v_j},\qquad q_j=\frac{g_j}{v_j},\qquad \pi_j=\frac{f_jv_j}{\mathbf f^\top\mathbf v}.\]
+Drop zero-$v_j$ phases; they cannot contribute to absorption. Each row of $P$ plus its absorption probability sums to one. Initialise the phase from $\boldsymbol\pi$; at each step either absorb with probability $q_j$, or move to a transient phase with the corresponding probability $P_{j\ell}$. Return the number of transient-to-transient transitions before absorption (immediate absorption returns zero). Indeed $\boldsymbol\pi^\top P^i\mathbf q=\mathbf f^\top R^i\mathbf g/(\mathbf f^\top\mathbf v)$ by cancellation of diagonal scaling factors. The total mass is one by the resolvent identity.
+
+This is an established discrete phase-type sampling construction applied to our conditional weights. The sufficient spectral condition may require trimming unproductive phases; a summable scalar sequence need not imply a subcritical unreduced matrix. A positive realisation of the forward coefficients is an additional assumption, not a consequence of rationality alone. The positive rational expression class in R24 offers a possible construction using finite sums, products and geometric series, but efficient conversion is outstanding. The same sampling construction applies to FFBS/BFFS weights only once a positive realisation of the relevant conditional weight sequence has been obtained. It does not itself simulate continuous-time paths. Its computational value must be measured against sequential coefficient sampling and other backends, especially when Kronecker dimensions or sampled populations are large.
+\section{Representation dimension and lower bounds (R37--R38)}
+\begin{center}\begin{tabular}{ll}\toprule Operation & Dimension bound from dimension $d$\\\midrule
+Interval propagation; genealogical node & $d$\\
+Exact complementary occurrence & $2d$\\
+Scheduled absence & $d$\\
+Scheduled presence & $2d$\\
+Scheduled count $y$; cumulative count $y$ & $(y+1)d$\\
+Finite count range $[a,b]$ & $(b+1)d$\\
+Lower threshold $q$ & $(q+1)d$\\
+Finite-state reporting with $h$ states & $hd$\\\bottomrule\end{tabular}\end{center}
+Starting with a scalar terminal likelihood and using the core operators with separately resolved count windows, a naive upper bound is
+\[d\le2^{E+P}\prod_j(1+y_j)\prod_\ell(1+c_\ell),\]
+where $E,P$ count exact complementary occurrences and presence reports, and $y_j,c_\ell$ are scheduled and cumulative counts. Include further multipliers for other reporting mechanisms. These are construction bounds, not minimal positive-realisation dimensions or arithmetic complexity bounds. In a single-base count-only regime the conventional positive scaled derivative basis requires at most $D+1$ coefficients, where $D=E+\sum_j y_j+\sum_\ell c_\ell$. It can be encoded in one Jordan block of dimension $D+1$ with an appropriate vector of coefficients. For 100 exact occurrences the naive matrix expansion gives $2^{100}$ versus at most 101 in the derivative representation. Compression and specialised updates are essential.
+\begin{proposition}There exist $P$ presence reports for which every exact finite linear matrix realisation, whether positive or signed, has dimension at least $2^P$.
+\end{proposition}
+\begin{proof}For a static population and independent non-removing presence surveys, let $q_j=1-p_j\in(0,1)$. The likelihood is $L_i=\prod_{j=1}^P(1-q_j^i)$. Expand this product as $\sum_A(-1)^{|A|}(\prod_{j\in A}q_j)^i$ over all subsets $A$. Choose probabilities with distinct subset products, for example $q_j=\exp(-2^{j-1})$. The generating function has $2^P$ distinct simple poles at the reciprocal subset products: each residue is nonzero and no other summand has a pole there. For a realisation of dimension $d$, the generating function is $\mathbf a^\top(I-xT)^{-1}\mathbf b$, with denominator dividing $\det(I-xT)$, of degree at most $d$. Therefore $d\ge2^P$.\end{proof}
+The bound is attained in this example by the repeated two-block positive presence construction. Identical detection probabilities reduce the number of distinct poles to $P+1$. The unexpanded product still has only $P$ factors, so the lower bound does not apply to nonlinear or factorised expression graphs. Positive realisation theory also distinguishes minimal unrestricted dimension from minimal nonnegative dimension; these need not coincide.
+\subsection{Hybrid representation strategy}
+\begin{longtable}{p{.39\linewidth}p{.54\linewidth}}\toprule Regime&Candidate implementation\\\midrule\endhead
+Single-base occurrences and counts & Scaled derivative basis; exploit triangular propagation and repeated nodes.\\
+Sparse presence reports & Positive divided differences; compare stable homogeneous-polynomial evaluation.\\
+General finite-state reporting & Nonnegative block matrices and structured matrix functions.\\
+Repeated structured observations & Compressed or factorised expressions; exploit identical states and common subexpressions.\\
+Large or ill-conditioned realisations & Independently validated state-space or approximate backend with explicit diagnostics.\\\bottomrule\end{longtable}
+A common reconstruction interface should expose $L_i(t)$, $\log L_i(t)$ and the ratios $L_{i\pm1}(t)/L_i(t)$ on the conditional support; with unresolved counts, include the remaining-count vector and general marked transition ratios. Keep message scaling factors consistent for waiting-time inversion and absolute likelihoods. Repeated matrix powers, overflow, near-unit eigenvalues, nonnormality, matrix-function conditioning, and memory growth remain practical issues. Nonnegative algebra eliminates signed-component cancellation but does not guarantee stable floating-point computation. Compression must preserve likelihoods and positivity if advertised as exact; arbitrary similarity transforms need not preserve either entrywise positivity or numerical conditioning.
+\section{Validation and implementation (R39)}
+\begin{longtable}{p{.31\linewidth}p{.62\linewidth}}\toprule Target & Independent reference and checks\\\midrule\endhead
+Block coefficient map & Direct finite polynomial multiplication including noncommuting matrices, zero counts and multivariate coefficients.\\
+Interval propagation & Direct state-space kernel sums, scalar and Jordan special cases, independent matrix Riccati integration, critical and zero-rate regimes.\\
+Occurrence and survey updates & Direct enumeration of compatible outcomes, arbitrary nonnegative test matrices, $p,r=0,1$, $k=0$ and positive $k$, known removal status.\\
+Threshold and reporting & Direct sums of exact count probabilities, saturation, parity and substochastic reporting; order invariance where intended.\\
+Marked windows & Independently constructed augmented-state generator; overlapping windows and shared marks, intervening genealogical nodes and surveys.\\
+Smoothing & Direct forward--backward coefficient summation, derivative/divided-difference references, moment agreement and invariance of likelihood across cuts.\\
+Phase-type sampler & Compare exact mass functions and empirical draws, immediate absorption, zero-potential phases and large populations.\\
+Dimension and stability & Static presence lower bound, repeated-node compression, near-critical resolvents, scaling and high-order counts; compare memory, runtime and error across backends.\\
+Conditional paths & Common C6 interface; compare bridge and direct path simulation, exact count budgets, endpoint constraints and uncertainty calibration.\\\bottomrule\end{longtable}
+No computational checks of R29--R39 were reported in Mathematical Development VI. The tests above are requirements, not completed experiments. The earlier R22 arithmetic verification concerns the divided-difference presence formula only. Validation should include an independent finite-state reference, not merely compare two equivalent forms of the same matrix expression.
+\subsection{Implementation sequencing}
+\begin{longtable}{lp{.77\linewidth}}\toprule Phase & Scope\\\midrule\endhead
+C1--C2 & Unchanged: marked PGFs and independent state-space reference.\\
+C3 & Conventional rational forward filtering.\\
+C4a & Generalised Gupta--Manceau derivative basis, with regression benchmarks.\\
+C4b & Optional positive divided-difference prototype; compare against C2 and C4a.\\
+C5--C6 & Smoothing and conditional simulation through common interfaces; do not block on positive matrix development.\\
+C7 & Core integrated validation and the three-way aggregation comparison: exact event times, true cumulative counts, scheduled approximation.\\
+Extension & Positive matrix realisations, finite-state reporting, structured compression and phase-type sampling; benchmark once core reference is available.\\\bottomrule\end{longtable}
+The three-way aggregation experiment distinguishes information lost through aggregation from misspecification of the scheduled observation model. It refines R28 in light of TimTam's existing aggregation experiments. No changes to the running Codex task are required.
+\section{Research register and novelty positioning}
+\begin{longtable}{lp{.46\linewidth}p{.35\linewidth}}\toprule ID & Result & Derivation status\\\midrule\endhead
+R29 & Positive matrix coefficient extraction & Proof recorded; standard algebra\\
+R30 & Positive matrix interval propagation & Derived\\
+R31 & Positive event and survey updates & Derived\\
+R32 & Finite-state reporting and thresholds & Derived; spectral condition explicit\\
+R33 & General positive matrix closure & Proof recorded for stated class; overlapping-window extension provisional\\
+R34 & Matrix Riccati and vector ODEs & Derived\\
+R35 & Matrix analytical smoothing & Derived\\
+R36 & Phase-type conditional population sampling & Derived under additional forward realisation assumption\\
+R37 & Matrix dimension lower bound & Proof recorded\\
+R38 & Compression and hybrid algorithms & Outstanding\\
+R39 & Comparative computational validation & Outstanding\\\bottomrule\end{longtable}
+The matrix basis, block Toeplitz coefficient algebra, positive realisation theory, phase-type distributions and Doob-transform sampling are established mathematical ingredients. The candidate research contribution is the explicit closure of positive likelihood representations under genealogy-compatible propagation and diverse complementary observations, together with model-specific complexity limitations and a practical reconstruction framework. The finite-state reporting construction provides a more general sufficient criterion than a list of survey formulas. No claim of priority or superiority is established.
+\paragraph{Literature comparison targets.} Retain Gupta et al. (2020), Manceau et al. (2021), Zarebski et al. (2022, 2025), and King, Lin and Ionides (2026) as the principal phylodynamic comparisons. The extended review also identified Floater and Lyche (2007) on divided-difference chain rules; Papaspiliopoulos and Ruggiero (2014) on exact filtering; Mathias (1996) on matrix-function block methods; Soittola (1976) on positive rational sequences; and Benvenuti (2022) on minimal positive realisations. These are comparison targets inherited from the conversation, not a newly verified bibliography. A further targeted comparison with weighted automata and finite-state reporting, positive realisation and exact filtering literature is required before asserting originality of the general theorem.
+\paragraph{Provenance and qualifications.} This document records Mathematical Development VI. In consolidating it, we made the finite-state reporting vectors and spectral assumptions explicit, supplied a subtraction-free scalar presence coefficient, clarified the count-grid dimension bound and phase-type sampling assumptions, and separated the proved single-window closure from the provisional overlapping-window extension. These are mathematical clarifications, not independent verification. The original specification and first supplement are unchanged. No repository code or tests have been modified, and R29--R39 must not be treated as prerequisites for completing the original core implementation.
+\end{document}

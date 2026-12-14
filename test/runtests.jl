@@ -2,7 +2,237 @@ using Test
 using BDUtils
 using Random
 using LinearAlgebra
+using TreeSim
 
+@testset "C2d mechanism roles and TreeSim schedule conversion" begin
+    birth=MarkedBranchingMechanism(:birth,0.4,[BranchingOutcome(2,1.0)];role=DemographicEvent)
+    fossil=MarkedBranchingMechanism(:fossil,0.2,[BranchingOutcome(1,1.0)];role=GenealogicalSampling)
+    report=MarkedBranchingMechanism(:report,0.1,[BranchingOutcome(1,1.0)];role=ComplementarySampling)
+    model=GeneralizedBDModel([birth,fossil,report],0)
+    @test [m.role for m in model.mechanisms] == [DemographicEvent,GenealogicalSampling,ComplementarySampling]
+    @test BDUtils._genealogy_role_names(model,Symbol[]) == [:fossil]
+    @test Matrix(finite_state_interval_generator(model,0.2,2;k=1,genealogy=true)) ≈
+          Matrix(finite_state_interval_generator(model,0.2,2;k=1,genealogy=true,genealogy_mechanisms=[:fossil]))
+    # A root, a reconstructed binary split, an ancestor sample and two tips.
+    tree=TreeSim.Tree([0.0,0.4,0.7,0.8,0.9],
+        [2,3,4,0,0],[0,5,0,0,0],[0,1,2,3,2],
+        [TreeSim.Root,TreeSim.Binary,TreeSim.SampledUnary,TreeSim.SampledLeaf,TreeSim.SampledLeaf],
+        [1,1,1,1,1],[0,0,0,1,1])
+    converted=treesim_genealogy_schedule(tree;origin=0.0,horizon=1.2,
+        branching_rate=0.4,sampling_rate=0.2,removal_probability=0.5,
+        terminal_sampling_probability=0.8)
+    @test converted.k0 == 1
+    @test converted.horizon == 1.2
+    @test count(e->e.kind==:branching,converted.schedule.events)==1
+    @test count(e->e.kind==:ancestor,converted.schedule.events)==1
+    @test count(e->e.kind==:tip,converted.schedule.events)==2
+    @test last(converted.schedule.events).kind == :terminal
+    @test [(x.kind,x.k_pre,x.k_post) for x in converted.lineage_trajectory[1:4]] ==
+          [(:branching,1,2),(:ancestor,2,2),(:tip,2,1),(:tip,1,0)]
+    manual=GenealogySchedule([
+        LikelihoodObservation(0.4,:branching;branching_rate=0.4),
+        LikelihoodObservation(0.7,:ancestor;sampling_rate=0.2,removal_probability=0.5),
+        LikelihoodObservation(0.8,:tip;sampling_rate=0.2,removal_probability=0.5,removal=:unknown),
+        LikelihoodObservation(0.9,:tip;sampling_rate=0.2,removal_probability=0.5,removal=:unknown),
+        LikelihoodObservation(1.2,:terminal;sampling_probability=0.8)])
+    @test [(e.time,e.kind,e.options) for e in converted.schedule.events] ==
+          [(e.time,e.kind,e.options) for e in manual.events]
+    @test converted.origin == 0.0 && converted.horizon == 1.2
+    no_mass=treesim_genealogy_schedule(tree;origin=0.0,horizon=1.2,
+        branching_rate=0.4,sampling_rate=0.2,removal_probability=0.5)
+    @test count(e->e.kind==:terminal,no_mass.schedule.events)==0
+    @test_throws ArgumentError treesim_genealogy_schedule(tree;origin=0.1,horizon=1.2,
+        branching_rate=0.4,sampling_rate=0.2,removal_probability=0.5)
+    @test_throws ArgumentError treesim_genealogy_schedule(tree;origin=0.0,horizon=0.85,
+        branching_rate=0.4,sampling_rate=0.2,removal_probability=0.5)
+    @test_throws ArgumentError treesim_genealogy_schedule(tree;origin=0.0,horizon=1.2,
+        branching_rate=0.4,sampling_rate=0.2,removal_probability=0.5,
+        terminal_sampling_probability=1.1)
+    unsupported=TreeSim.Tree([0.0,0.3,0.6],[2,3,0],[0,0,0],[0,1,2],
+        [TreeSim.Root,TreeSim.UnsampledUnary,TreeSim.SampledLeaf],[0,0,0],[0,0,0])
+    @test_throws ArgumentError treesim_genealogy_schedule(unsupported;origin=0.0,horizon=1.0,
+        branching_rate=0.4,sampling_rate=0.2,removal_probability=0.5)
+end
+
+@testset "C2d converted genealogy with complementary observations" begin
+    tree=TreeSim.Tree([0.0,0.2,0.8,0.9,1.0],
+        [2,3,0,5,0],[0,4,0,0,0],[0,1,2,2,4],
+        [TreeSim.Root,TreeSim.Binary,TreeSim.SampledLeaf,TreeSim.SampledUnary,TreeSim.SampledLeaf],
+        zeros(Int,5),zeros(Int,5))
+    auto=treesim_genealogy_schedule(tree;origin=0.0,horizon=1.2,
+        branching_rate=0.12,sampling_rate=0.18,removal_probability=0.35,
+        terminal_sampling_probability=0.7)
+    manual=GenealogySchedule([
+        LikelihoodObservation(0.2,:branching;branching_rate=0.12),
+        LikelihoodObservation(0.8,:tip;sampling_rate=0.18,removal_probability=0.35,removal=:unknown),
+        LikelihoodObservation(0.9,:ancestor;sampling_rate=0.18,removal_probability=0.35),
+        LikelihoodObservation(1.0,:tip;sampling_rate=0.18,removal_probability=0.35,removal=:unknown),
+        LikelihoodObservation(1.2,:terminal;sampling_probability=0.7)])
+    report=MarkedBranchingMechanism(:report,0.16,[BranchingOutcome(1,1.0,[1])];
+        role=ComplementarySampling)
+    model=GeneralizedBDModel([
+        MarkedBranchingMechanism(:birth,0.12,[BranchingOutcome(2,1.0,[0])];role=DemographicEvent),
+        MarkedBranchingMechanism(:sample,0.18,[BranchingOutcome(0,0.35,[0]),BranchingOutcome(1,0.65,[0])];
+            role=GenealogicalSampling), report],1)
+    observations=[
+        LikelihoodObservation(0.3,:occurrence;mechanism=:report,source=:hidden,mark_index=1),
+        LikelihoodObservation(0.45,:count;value=2,detection=0.65,
+            removal_probability=0.3,removal=:unknown),
+        LikelihoodObservation(0.55,:presence;value=true,detection=0.7,
+            removal_probability=0.25),
+        LikelihoodObservation(0.7,:absence;value=nothing,detection=0.6,
+            removal_probability=0.2)]
+    initial=[1.0,zeros(8)...]; qs=[0.25,0.65,0.95]
+    for gs in (auto.schedule,manual)
+        simple=finite_state_smooth(model,initial,observations,auto.horizon,8;
+            origin=auto.origin,k0=auto.k0,genealogy=gs,genealogy_mechanisms=[:sample],query_times=qs)
+        @test isfinite(simple.loglik)
+        @test all(t->isapprox(sum(simple.smoothed[t].post.hidden_pmf),1.0;atol=2e-12),qs)
+    end
+    simple_auto=finite_state_smooth(model,initial,observations,auto.horizon,8;
+        origin=auto.origin,k0=auto.k0,genealogy=auto.schedule,genealogy_mechanisms=[:sample],query_times=qs)
+    simple_manual=finite_state_smooth(model,initial,observations,auto.horizon,8;
+        origin=auto.origin,k0=auto.k0,genealogy=manual,genealogy_mechanisms=[:sample],query_times=qs)
+    @test simple_auto.loglik ≈ simple_manual.loglik atol=2e-11
+    for t in qs
+        @test simple_auto.smoothed[t].post.hidden_pmf ≈ simple_manual.smoothed[t].post.hidden_pmf atol=2e-11
+    end
+    windows=[CumulativeCountObservation(:report,0.05,0.83,2),
+             CumulativeCountObservation(:report,0.1,1.1,2)]
+    ca=finite_state_cumulative_smooth(model,initial,observations,windows,auto.horizon,8;
+        origin=auto.origin,k0=auto.k0,genealogy=auto.schedule,genealogy_mechanisms=[:sample],query_times=qs)
+    cm=finite_state_cumulative_smooth(model,initial,observations,windows,auto.horizon,8;
+        origin=auto.origin,k0=auto.k0,genealogy=manual,genealogy_mechanisms=[:sample],query_times=qs)
+    @test isfinite(ca.loglik)
+    @test ca.loglik ≈ cm.loglik atol=2e-11
+    for t in qs
+        @test ca.smoothed[t].post.joint ≈ cm.smoothed[t].post.joint atol=2e-11
+    end
+end
+
+@testset "C2d elementary genealogy likelihood oracles" begin
+    ψ=0.6; T=1.3; u=0.4; v=0.9; ρ=0.35
+    sampling=GeneralizedBDModel([MarkedBranchingMechanism(:sample,ψ,
+        [BranchingOutcome(0,1.0)];role=GenealogicalSampling)],0)
+    # The reference measure is oriented, labelled, ranked and stem-origin.
+    # In this sampling-only regime p(0)=exp(-ψT): an empty genealogy has no
+    # continuous events on its one founder lineage.
+    empty=finite_state_smooth(sampling,[0.0,1.0],LikelihoodObservation[],T,1;
+        k0=0,genealogy=GenealogySchedule(LikelihoodObservation[]),genealogy_mechanisms=[:sample])
+    @test empty.loglik ≈ -ψ*T atol=2e-11
+    # Removing tip at u: exp(-ψu) ψr. Removal ends this reconstructed lineage,
+    # so extending the surveillance horizon adds no post-tip factor.
+    tip=LikelihoodObservation(u,:tip;sampling_rate=ψ,removal_probability=1.0,removal=:removed)
+    one_tip=finite_state_smooth(sampling,[1.0,0.0],LikelihoodObservation[],T,1;
+        k0=1,genealogy=GenealogySchedule([tip]),genealogy_mechanisms=[:sample])
+    @test one_tip.loglik ≈ log(ψ)-ψ*u atol=2e-11
+    shorter=finite_state_smooth(sampling,[1.0,0.0],LikelihoodObservation[],0.8,1;
+        k0=1,genealogy=GenealogySchedule([tip]),genealogy_mechanisms=[:sample])
+    @test shorter.loglik ≈ one_tip.loglik atol=2e-11
+    # Non-removing sample at u continues the lineage through T.
+    ancestor=LikelihoodObservation(u,:ancestor;sampling_rate=ψ,removal_probability=0.0)
+    one_ancestor=finite_state_smooth(sampling,[1.0,0.0],LikelihoodObservation[],T,1;
+        k0=1,genealogy=GenealogySchedule([ancestor]),genealogy_mechanisms=[:sample])
+    @test one_ancestor.loglik ≈ log(ψ)-ψ*T atol=2e-11
+    mixed_mass=finite_state_smooth(sampling,[1.0,0.0],LikelihoodObservation[],T,1;
+        k0=1,genealogy=GenealogySchedule([ancestor,
+            LikelihoodObservation(T,:terminal;sampling_probability=ρ)]),
+        genealogy_mechanisms=[:sample])
+    @test mixed_mass.loglik ≈ log(ψ)+log(ρ)-ψ*T atol=2e-11
+    # Sampled ancestor at u then removing sampled tip at v: ψ² exp(-ψv).
+    lasttip=LikelihoodObservation(v,:tip;sampling_rate=ψ,removal_probability=1.0,removal=:removed)
+    ancestor_tip=finite_state_smooth(sampling,[1.0,0.0],LikelihoodObservation[],T,1;
+        k0=1,genealogy=GenealogySchedule([ancestor,lasttip]),genealogy_mechanisms=[:sample])
+    @test ancestor_tip.loglik ≈ 2log(ψ)-ψ*v atol=2e-11
+    # Terminal mass sample uses counting measure and contributes rho per
+    # sampled reconstructed tip, independently of continuous sampling.
+    mass=finite_state_smooth(sampling,[1.0,0.0],LikelihoodObservation[],T,1;
+        k0=1,genealogy=GenealogySchedule([LikelihoodObservation(T,:terminal;
+            sampling_probability=ρ)]),genealogy_mechanisms=[:sample])
+    @test mass.loglik ≈ log(ρ)-ψ*T atol=2e-11
+
+    # One specified ordered binary split and two labelled terminal samples.
+    # Under pure birth, F_a(z)=z*e^(-λa)/(1-z(1-e^(-λa))) and
+    # F'_a(z)=e^(-λa)/(1-z(1-e^(-λa)))^2. Recursion gives
+    # D(0,b)*λ*(rho*D(b,T))^2 under the fixed oriented tree measure.
+    λ=0.45; b=0.5; T2=1.2; rho=0.3
+    yule=GeneralizedBDModel([MarkedBranchingMechanism(:birth,λ,
+        [BranchingOutcome(2,1.0)];role=DemographicEvent)],0)
+    pgf(x,z)=z*exp(-λ*x)/(1-z*(1-exp(-λ*x)))
+    dpgf(x,z)=exp(-λ*x)/(1-z*(1-exp(-λ*x)))^2
+    pb=pgf(T2-b,1-rho)
+    tree_density=dpgf(b,pb)*λ*(rho*dpgf(T2-b,1-rho))^2
+    branch=LikelihoodObservation(b,:branching;branching_rate=λ)
+    branch_mass=LikelihoodObservation(T2,:terminal;sampling_probability=rho)
+    shared=finite_state_smooth(yule,[1.0,zeros(40)...],LikelihoodObservation[],T2,40;
+        k0=1,genealogy=GenealogySchedule([branch,branch_mass]))
+    @test exp(shared.loglik) ≈ tree_density rtol=2e-8 atol=2e-12
+
+    # Independent closed form for one pure-birth population with no event: the
+    # finite-state genealogy-conditioned kernel includes its competing hazard.
+    purebirth=GeneralizedBDModel([MarkedBranchingMechanism(:birth,0.7,
+        [BranchingOutcome(2,1.0)])],0)
+    K=finite_state_interval_propagator(purebirth,0.0,T,1;k=0,genealogy=true)
+    @test K[1,1] ≈ 1.0 atol=2e-12
+    @test K[2,2] ≈ exp(-0.7*T) atol=2e-12
+end
+
+@testset "C2d PGF and finite-state propagation identity" begin
+    # RK4 is used for both the forward PGF and the independently integrated
+    # linearized equation. The only shared input is the rate schedule.
+    ratesets = [
+        (0.35, 0.12, 0.18),
+        (PiecewiseConstantRate([0.37,0.81],[0.2,0.5,0.3]),
+         PiecewiseConstantRate([0.55],[0.1,0.25]),
+         PiecewiseConstantRate([0.62],[0.15,0.28])),
+        (t->0.25+0.12t, t->0.08+0.04t, t->0.16+0.03sin(t)),
+    ]
+    function rk4(f,y0,a,b,n)
+        h=(b-a)/n; y=y0; x=a
+        for _ in 1:n
+            k1=f(x,y); k2=f(x+h/2,y+h*k1/2)
+            k3=f(x+h/2,y+h*k2/2); k4=f(x+h,y+h*k3)
+            y += h*(k1+2k2+2k3+k4)/6; x += h
+        end
+        y
+    end
+    for (λ,μ,ψ) in ratesets
+        λf=λ isa Real ? (_->λ) : λ; μf=μ isa Real ? (_->μ) : μ; ψf=ψ isa Real ? (_->ψ) : ψ
+        T=1.1; n=6000; γ(t)=λf(t)+μf(t)+ψf(t)
+        # p(t) uses the no-future-sample terminal boundary p(T)=1.
+        h=T/n; pgrid=zeros(n+1); pgrid[end]=1.0
+        fp=(x,p)->γ(x)*p-λf(x)*p^2-μf(x)
+        for j in n:-1:1
+            x=(j-1)*h; y=pgrid[j+1]; q=-h
+            k1=fp(x+h,y); k2=fp(x+h+q/2,y+q*k1/2)
+            k3=fp(x+h+q/2,y+q*k2/2); k4=fp(x,y+q*k3)
+            pgrid[j]=y+q*(k1+2k2+2k3+k4)/6
+        end
+        # Backward integral of 2λp-γ, using high resolution Simpson quadrature.
+        integ=0.0
+        for j in 0:n
+            v=j*h; w=(j==0||j==n) ? 1 : isodd(j) ? 4 : 2
+            integ += w*(2λf(v)*pgrid[j+1]-γ(v))
+        end
+        D=exp(integ*h/3)
+        # The terminal-argument PGF is propagated backward from t to s:
+        # ∂s g=γ(s)g-λ(s)g²-μ(s). Its terminal derivative is independent of
+        # the integral above and is estimated by a symmetric difference.
+        G(z)=rk4((x,g)->γ(x)*g-λf(x)*g^2-μf(x),z,T,0.0,n)
+        ϵ=1e-5; dpgf=(G(1+ϵ)-G(1-ϵ))/(2ϵ)
+        model=GeneralizedBDModel([
+            MarkedBranchingMechanism(:birth,λ,[BranchingOutcome(2,1.0)];role=DemographicEvent),
+            MarkedBranchingMechanism(:death,μ,[BranchingOutcome(0,1.0)];role=DemographicEvent),
+            MarkedBranchingMechanism(:sample,ψ,[BranchingOutcome(0,1.0)];role=GenealogicalSampling)],0)
+        for k in (1,2,3), cutoff in (20,40)
+            K=finite_state_interval_propagator(model,0.0,T,cutoff;k,genealogy=true)
+            e0=zeros(cutoff+1); e0[1]=1.0
+            finite=sum(K*e0) # terminal p(T)^i=1
+            @test finite ≈ D^k rtol=1e-4 atol=2e-7
+            @test dpgf ≈ D rtol=3e-5 atol=2e-7
+        end
+    end
+end
 @testset "C2c cumulative-count augmentation" begin
     # Independent Poisson special case: population stays fixed at one and
     # mechanism events form a rate-λ Poisson process.
@@ -309,6 +539,81 @@ end
     @test isempty(GenealogySchedule(LikelihoodObservation[]).events)
     diag=truncation_diagnostics(n -> (loglik=-1/n,),[10,20,40];tol=0.06)
     @test diag.success && !diag.rigorous_bound
+end
+
+@testset "C2e adaptive cutoff diagnostics" begin
+    model=GeneralizedBDModel([MarkedBranchingMechanism(:birth,0.7,
+        [BranchingOutcome(2,1.0)])],0)
+    makeinit(n)=vcat(zeros(n),1.0)
+    runner=(n; kw...)->finite_state_smooth(model,makeinit(n),LikelihoodObservation[],1.0,n;
+        query_times=[0.5],kw...)
+    a=runner(6); b=runner(12); c=runner(24)
+    d=truncation_diagnostics([a,b,c];loglik_atol=1e-8,pmf_tv_tol=1e-8,
+        mean_atol=1e-8,mean_rtol=1e-8,variance_atol=1e-8,variance_rtol=1e-8,
+        quantile_atol=0,boundary_tol=1e-8)
+    @test d.cutoffs == [6,12,24]
+    @test length(d.pairs)==2
+    @test haskey(d.pairs[1].summaries,(0.5,:post))
+    @test haskey(d.pairs[1].summaries[(0.5,:post)].metrics,:hidden_pmf)
+    @test !d.rigorous_bound
+
+    # Likelihood stabilizes to machine precision while the conditional tail
+    # and moments remain sensitive to cutoff.
+    fake(n,pmf)=(loglik=-0.123456789, population_cutoff=n,
+        smoothed=Dict(0.0=>(pre=conditional_population_summary(pmf),
+                            post=conditional_population_summary(pmf))))
+    f=truncation_diagnostics([fake(4,[0.0,0.6,0.4,0,0]),
+                              fake(8,[0.0,0.6,0.2,0,0,0,0,0.2,0])];
+        loglik_atol=1e-10,pmf_tv_tol=0.01,mean_atol=0.01,mean_rtol=0.01,
+        variance_atol=0.01,variance_rtol=0.01,quantile_atol=0,boundary_tol=0.01)
+    @test f.pairs[1].loglik_difference == 0
+    @test !f.success
+
+    impossible_runner=(n; kw...)->finite_state_smooth(model,makeinit(n),
+        [LikelihoodObservation(0.2,:count;value=n+2)],0.5,n;kw...)
+    impossible=truncation_diagnostics(impossible_runner,[2,4])
+    @test impossible.pairs[1].impossible_lower
+    @test !impossible.success
+
+    adapt=adaptive_finite_state_smooth(runner;initial_cutoff=2,max_cutoff=32,
+        growth=2.0,consecutive=1,loglik_atol=10.0,pmf_tv_tol=10.0,
+        mean_atol=10.0,mean_rtol=10.0,variance_atol=10.0,variance_rtol=10.0,
+        quantile_atol=10.0,boundary_tol=10.0)
+    @test adapt.status == :converged
+    @test adapt.cutoffs == [2,4]
+    limited=adaptive_finite_state_smooth(runner;initial_cutoff=2,max_cutoff=20,
+        max_states=5,growth=2.0,consecutive=1)
+    @test limited.status == :max_states_reached
+    @test !limited.converged && limited.result.population_cutoff==4
+    countwin=CumulativeCountObservation(:birth,0.0,1.0,1)
+    counter_runner=(n;kw...)->finite_state_cumulative_smooth(model,makeinit(n),
+        LikelihoodObservation[],[countwin],1.0,n;query_times=[0.5],kw...)
+    counter=adaptive_finite_state_smooth(counter_runner;initial_cutoff=1,max_cutoff=2,
+        max_states=100,max_matrix_entries=100_000,consecutive=1)
+    @test first(counter.cutoffs)==1
+    @test counter.result.population_cutoff==last(counter.cutoffs)
+    matrix_limited=adaptive_finite_state_smooth(counter_runner;initial_cutoff=2,max_cutoff=20,
+        max_states=100,max_matrix_entries=1,consecutive=1)
+    @test matrix_limited.status==:max_matrix_entries_reached
+    @test isempty(matrix_limited.cutoffs) && matrix_limited.result===nothing
+
+    # Exact small-state checks exercise pure death, critical and supercritical
+    # dynamics; the broader pure-birth/death suite remains independently covered.
+    for (λ,μ) in ((0.0,0.3),(0.3,0.3),(0.7,0.2))
+        dyn=GeneralizedBDModel([
+            MarkedBranchingMechanism(:birth,λ,[BranchingOutcome(2,1.0)]),
+            MarkedBranchingMechanism(:death,μ,[BranchingOutcome(0,1.0)])],0)
+        initdyn=vcat(zeros(24),1.0)
+        exact=finite_state_smooth(dyn,initdyn,LikelihoodObservation[],0.5,24;query_times=[0.5])
+        @test isapprox(sum(exact.smoothed[0.5].post.hidden_pmf),1.0;atol=1e-12)
+        comparison=truncation_diagnostics([exact,exact];cutoffs=[24,48])
+        @test comparison.pairs[1].loglik_difference==0
+    end
+    death=GeneralizedBDModel([MarkedBranchingMechanism(:death,0.3,
+        [BranchingOutcome(0,1.0)])],0)
+    death_result=finite_state_smooth(death,[0.0,1.0],LikelihoodObservation[],0.5,1;
+        query_times=[0.5])
+    @test death_result.smoothed[0.5].post.hidden_pmf ≈ [1-exp(-0.15),exp(-0.15)] atol=1e-11
 end
 
 @testset "C2a direct observation operators" begin

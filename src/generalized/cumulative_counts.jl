@@ -112,7 +112,7 @@ function cumulative_count_generator(model::GeneralizedBDModel, t::Real,
     all(c -> isfinite(c.start) && c.start < c.stop, active) ||
         throw(ArgumentError("invalid active cumulative interval."))
     _cc_check_mechanisms(model, active)
-    genea = Set(Symbol.(genealogy_mechanisms))
+    genea = Set(_genealogy_role_names(model,genealogy_mechanisms))
     all(x -> count(m -> m.name == x, model.mechanisms)==1, genea) ||
         throw(ArgumentError("genealogy_mechanisms contains an unknown or ambiguous mechanism."))
     bounds = _cc_bounds(active)
@@ -366,6 +366,7 @@ function finite_state_cumulative_smooth(model::GeneralizedBDModel,initial::Abstr
     length(unique((c.mechanism,c.start,c.stop,Tuple(something(c.outcomes,Int[])),Tuple(something(c.outcome_indices,Int[]))) for c in counts))==length(counts) ||
         throw(ArgumentError("duplicate cumulative count interval for one mechanism is ambiguous."))
     _cc_check_mechanisms(model,counts)
+    genealogy_mechanisms=_genealogy_role_names(model,genealogy_mechanisms)
     genea_names=Set(Symbol.(genealogy_mechanisms))
     all(x->count(m->m.name==x,model.mechanisms)==1,genea_names) ||
         throw(ArgumentError("genealogy_mechanisms contains an unknown or ambiguous mechanism."))
