@@ -9,6 +9,6 @@ Both `analytical_ffbs_trajectory_sample` and `analytical_bffs_trajectory_sample`
 - A sampled-tip FFBS path checks pre/post total at the tip, origin, and horizon while `k` changes from one to zero.
 - 400 seeded BFFS sampled-tip paths check the total invariant for every returned state and the existing removal-frequency oracle.
 - `julia --project=. test/generalized/conditional_sampling.jl`: **3,128/3,128 passed** in 3m29.8s.
-- Full `Pkg.test()` remains to be run after this change.
+- Full `Pkg.test()` passed with exit code 0; the 62 suite summaries total **21,850 assertions**, including **3,128/3,128** conditional-sampling checks.
 
 This is diagnostic output only; hidden-state transition and observation kernels are unchanged.
