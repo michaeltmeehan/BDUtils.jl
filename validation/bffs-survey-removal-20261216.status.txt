@@ -12,6 +12,6 @@
 - Draw 600 BFFS trajectories with deterministic seeds, `max_population=8`, `max_next=8`, `tail_tolerance=1e-10`, and explicit bounded-tail approximation opt-in.
 - Every path satisfies the recorded count and terminal population constraints. The empirical hidden-removal proportion is checked against the independent probability with absolute tolerance 0.07; the test passes.
 - `julia --project=. test/generalized/conditional_sampling.jl`: **3,121/3,121 passed** in 3m27.0s.
-- Full `Pkg.test()` remains to be run after this validation addition.
+- Full `Pkg.test()` passed with exit code 0; the 62 suite summaries total **21,843 assertions**, including **3,121/3,121** conditional-sampling checks.
 
 The finite-state oracle and its independent enumeration script are preserved in [`latent-removal-enumeration.jl`](latent-removal-enumeration.jl).
