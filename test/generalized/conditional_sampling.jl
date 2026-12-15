@@ -1,6 +1,15 @@
 using Test, BDUtils, Random, LinearAlgebra
 
 @testset "analytical conditional transition sampling" begin
+    exact_yule=yule_endpoint_bridge_sample(MersenneTwister(1),0.5,1.0,4)
+    @test length(exact_yule.event_times)==3
+    @test issorted(exact_yule.event_times)
+    @test all(t->0<=t<=1,exact_yule.event_times)
+    @test exact_yule.states[end].population==4
+    @test yule_endpoint_bridge_sample(MersenneTwister(1),0.0,1.0,1).event_times==Float64[]
+    @test_throws ArgumentError yule_endpoint_bridge_sample(MersenneTwister(1),0.0,1.0,2)
+    @test_throws ArgumentError yule_endpoint_bridge_sample(MersenneTwister(1),0.5,0.0,2)
+
     # Pure birth over a short interval. Finite-state coefficients are an
     # independent oracle for both conditional directions.
     tr=LFTransition(0.0,0.35,0.35)

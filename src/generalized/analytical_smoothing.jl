@@ -11,6 +11,39 @@ function _analytical_degree(f::PositiveProduct)
     any(isnothing,degrees) ? nothing : sum(degrees;init=0)
 end
 
+"""Sample the exact Yule-process path conditioned on its terminal population.
+
+For a process starting with one individual and per-capita birth rate `rate`,
+conditioned on population `m` at `horizon`, its `m-1` birth times are the order
+statistics of iid draws with CDF `(exp(rate*t)-1)/(exp(rate*horizon)-1)`.
+This implements the pure-birth R17 bridge without time discretization.
+"""
+function yule_endpoint_bridge_sample(rng::AbstractRNG,rate::Real,horizon::Real,
+        terminal_population::Integer)
+    isfinite(rate) && rate>=0 || throw(ArgumentError("rate must be finite and nonnegative"))
+    isfinite(horizon) && horizon>=0 || throw(ArgumentError("horizon must be finite and nonnegative"))
+    terminal_population>=1 || throw(ArgumentError("terminal population must be at least one"))
+    T64=Float64(horizon)
+    isfinite(T64) || throw(ArgumentError("horizon is outside Float64 time resolution"))
+    x=BigFloat(rate)*BigFloat(horizon)
+    terminal_population==1 && return (event_times=Float64[],
+        states=[(time=0.0,population=1),(time=T64,population=1)],
+        terminal_population=1)
+    (rate>0 && horizon>0) || throw(ArgumentError("conditioned terminal population is impossible at zero birth rate or horizon"))
+    x<BigFloat(700) || throw(ArgumentError("rate times horizon is too large for stable Float64 birth-time inversion"))
+    r64=Float64(rate); x64=Float64(x)
+    all(isfinite,(r64,T64,x64)) && r64>0 && T64>0 && x64>0 ||
+        throw(ArgumentError("rate and horizon are outside Float64 birth-time resolution"))
+    ex=expm1(x64)
+    times=sort!([log1p(rand(rng)*ex)/r64 for _ in 1:terminal_population-1])
+    states=NamedTuple[(time=0.0,population=1)]
+    for (j,t) in enumerate(times)
+        push!(states,(time=t,population=j+1))
+    end
+    push!(states,(time=T64,population=Int(terminal_population)))
+    (event_times=times,states=states,terminal_population=Int(terminal_population))
+end
+
 """Pair analytical forward and backward messages without truncating the population.
 
 The returned probability and quantile functions extract individual coefficients;
