@@ -1,0 +1,17 @@
+Programme: Aim 1 Package C / cumulative genealogy point operators
+Date: 2026-12-16 Australia/Brisbane
+
+Changes:
+- `positive_cumulative_forward_filter` accepts an optional `GenealogySchedule` and carries the initial lineage count (`genealogy_k`) through the schedule.
+- Branching, tip, ancestor and terminal point operators apply coefficientwise. Branching increments the lineage count; tip decrements it. Tip removal and retention outcomes are split, with marker increments applied according to offspring selectors when the point event's mechanism matches an active window.
+- Continuous intervals and exact complementary occurrence operators receive the current lineage count. Scheduled survey operators receive the same count.
+- The driver validates observation mechanisms and rejects simultaneous ambiguous point/removing records. Point events on cumulative window boundaries remain rejected under `[start,stop)` semantics.
+
+Independent validation:
+- A cumulative sample-count schedule with one genealogy branching event and one sampled tip matches `finite_state_cumulative_smooth` for likelihood and final hidden-population PMF within `2e-8` at cutoff 30.
+- Direct branching marker test checks event mass `0.3` appears only at count index 1. Direct tip marker tests check removed/retained hidden-population coefficients `0.2*0.3` and `0.2*0.7`, with total point-event mass `0.2` at count index 1.
+- Unknown point-event mechanisms and simultaneous point records are rejected.
+- `julia --project=. test/generalized/marker_recovery.jl`: 353/353 passed, including the 42-check fixed/lineage-changing genealogy testset.
+- `julia --project=. -e 'using Pkg; Pkg.test()'`: 18,573/18,573 passed after the final direct-helper bounds and schedule validation changes. Package precompilation/loading passed through the run.
+
+Limits: cumulative backward recursion and smoothing remain unimplemented. Broader distribution validation for ancestor/terminal point events and non-complementary occurrence records remains open.

@@ -98,6 +98,53 @@ end
     end
     @test_throws ArgumentError positive_cumulative_forward_filter(model,initial,
         LikelihoodObservation[],windows,1.0;genealogy_k=-1)
+
+    mixed_model=GeneralizedBDModel([
+        MarkedBranchingMechanism(:birth,0.2,[BranchingOutcome(2,1.0,[0])];
+            role=DemographicEvent),
+        MarkedBranchingMechanism(:sample,0.15,
+            [BranchingOutcome(0,0.4,[1]),BranchingOutcome(1,0.6,[1])];
+            role=GenealogicalSampling)],1)
+    genealogy=GenealogySchedule([
+        LikelihoodObservation(0.35,:branching;branching_rate=0.3),
+        LikelihoodObservation(0.7,:tip;sampling_rate=0.2,removal_probability=0.3)])
+    mixed_initial=positive_forward(positive_monomial(1.0,1))
+    mixed_result=positive_cumulative_forward_filter(mixed_model,mixed_initial,
+        LikelihoodObservation[],windows,1.0;genealogy,genealogy_k=1)
+    mixed_reference=finite_state_cumulative_smooth(mixed_model,initial_finite,
+        LikelihoodObservation[],windows,1.0,cutoff;k0=1,genealogy,query_times=[1.0])
+    @test mixed_result.loglik ≈ mixed_reference.loglik atol=2e-8
+    mixed_mass=mixed_result.likelihood
+    for n in 0:15
+        @test positive_marker_population_value(mixed_result.message,n,(1,))/mixed_mass ≈
+            mixed_reference.smoothed[1.0].post.hidden_pmf[n+1] atol=2e-8
+    end
+
+    point_message=positive_marker_message(
+        positive_forward(positive_monomial(1.0,1)),(1,))
+    point_window=[CumulativeCountObservation(:sample,0.0,1.0,1)]
+    branch_point=LikelihoodObservation(0.5,:branching;branching_rate=0.3,
+        mechanism=:sample)
+    branch_marked=positive_marker_apply_genealogy_observation(point_message,
+        mixed_model,branch_point,point_window;active=[true],k=1)
+    @test positive_marker_value(branch_marked,1,(1,))≈0.3
+    @test positive_marker_value(branch_marked,1,(0,))==0
+    tip_point=LikelihoodObservation(0.5,:tip;sampling_rate=0.2,
+        removal_probability=0.3,mechanism=:sample)
+    tip_marked=positive_marker_apply_genealogy_observation(point_message,
+        mixed_model,tip_point,point_window;active=[true],k=1)
+    @test positive_marker_population_value(tip_marked,1,(1,))≈0.2*0.3
+    @test positive_marker_population_value(tip_marked,2,(1,))≈0.2*0.7
+    @test positive_marker_value(tip_marked,1,(1,))≈0.2
+    @test_throws ArgumentError positive_cumulative_forward_filter(mixed_model,
+        mixed_initial,LikelihoodObservation[],windows,1.0;genealogy_k=1,
+        genealogy=GenealogySchedule([LikelihoodObservation(0.35,:branching;
+            branching_rate=0.3,mechanism=:unknown)]))
+    @test_throws ArgumentError positive_cumulative_forward_filter(mixed_model,
+        mixed_initial,LikelihoodObservation[],windows,1.0;genealogy_k=1,
+        genealogy=GenealogySchedule([
+            LikelihoodObservation(0.35,:branching;branching_rate=0.3),
+            LikelihoodObservation(0.35,:tip;sampling_rate=0.2)]))
 end
 
 @testset "overlapping cumulative windows against augmented reference" begin

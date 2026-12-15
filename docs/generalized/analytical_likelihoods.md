@@ -49,10 +49,13 @@ overlapping windows and scheduled count/presence/absence/survey records. It
 keeps all window coordinates for the schedule and imposes each reported count
 at closure, without population truncation. Piecewise-rate breakpoints split
 the marker LF ODE automatically; callable rates use the adaptive ODE solver.
-The driver can also propagate a fixed reconstructed-lineage count through all
-continuous intervals using the existing genealogy derivative factor. This
-does not model lineage-changing point events; genealogy point records remain
-unsupported.
+The driver can also propagate a reconstructed-lineage count through all
+continuous intervals using the existing genealogy derivative factor. It
+applies scheduled branching, tip, ancestor and terminal genealogy point
+operators coefficientwise, updating the lineage count at branching and tip
+events; matching active mechanism windows receive the corresponding point
+event count. Marker support remains exact and the population PGF remains
+untruncated.
 The supported driver handles complementary occurrence records with
 offspring-0 removal and offspring-1 retention outcomes, incrementing every
 matching active marker once per realized outcome. It rejects genealogy point

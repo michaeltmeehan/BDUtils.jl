@@ -727,6 +727,68 @@ function positive_marker_apply_observation(message::PositiveMarkerMessage,
     PositiveMarkerMessage(coefficients,message.bounds,message.logscale)
 end
 
+function _positive_marker_genealogy_increment(obs,offspring,windows,active)
+    ntuple(j->begin
+        c=windows[j]
+        if !active[j] || c.mechanism!=obs.mechanism
+            0
+        else
+            c.outcome_indices===nothing || throw(ArgumentError(
+                "outcome_indices are not defined for genealogy point outcomes"))
+            c.outcomes===nothing || offspring in c.outcomes ? 1 : 0
+        end
+    end,length(windows))
+end
+
+"""Apply a genealogy point event coefficientwise and increment matching windows."""
+function positive_marker_apply_genealogy_observation(message::PositiveMarkerMessage,
+        model::GeneralizedBDModel,obs::LikelihoodObservation,windows::AbstractVector;
+        active=trues(length(windows)),k::Integer=0)
+    obs.kind in (:branching,:tip,:ancestor,:terminal) ||
+        throw(ArgumentError("a genealogy point observation is required"))
+    length(windows)==length(message.bounds)==length(active) ||
+        throw(DimensionMismatch("one window and active flag are required per marker"))
+    all(c->c isa CumulativeCountObservation,windows) ||
+        throw(ArgumentError("windows must contain CumulativeCountObservation records"))
+    _cc_check_mechanisms(model,windows)
+    all(j->windows[j].count<=message.bounds[j],eachindex(windows)) ||
+        throw(ArgumentError("marker bounds must cover each reported cumulative total"))
+    all(x->x isa Bool,active) || throw(ArgumentError("active flags must be Boolean"))
+    k>=0 || throw(ArgumentError("lineage count must be nonnegative"))
+    coefficients=Dict{Tuple,PositiveForwardLikelihood}()
+    if obs.kind==:tip
+        k>0 || throw(ArgumentError("genealogical tip occurs with k=0"))
+        raw=get(obs.options,:sampling_rate,NaN)
+        ψ=raw isa Real ? Float64(raw) : applicable(raw,obs.time) ? Float64(raw(obs.time)) : NaN
+        r=Float64(get(obs.options,:removal_probability,0.0))
+        status=get(obs.options,:removal,:unknown)
+        isfinite(ψ)&&ψ>=0&&0<=r<=1 || throw(ArgumentError("invalid tip rate or removal probability"))
+        status in (:unknown,:removed,:retained) || throw(ArgumentError("invalid tip removal status"))
+        for (index,f) in message.coefficients, (offspring,q) in ((0,r),(1,1-r))
+            _matches_removal(status,offspring==0) || continue
+            delta=_positive_marker_genealogy_increment(obs,offspring,windows,active)
+            target=_marker_add(index,delta,message.bounds); target===nothing && continue
+            expression=positive_product(positive_constant(ψ*q),f.expression)
+            offspring==1 && (expression=positive_product(positive_monomial(1.0,1),expression))
+            term=PositiveForwardLikelihood(expression;logscale=f.logscale)
+            coefficients[target]=haskey(coefficients,target) ?
+                _marker_scaled_sum(coefficients[target],term) : term
+        end
+    else
+        offspring=obs.kind==:branching ? 2 : obs.kind==:ancestor ? 1 : 0
+        delta=obs.kind==:terminal ? ntuple(_->0,length(windows)) :
+            _positive_marker_genealogy_increment(obs,offspring,windows,active)
+        for (index,f) in message.coefficients
+            target=_marker_add(index,delta,message.bounds); target===nothing && continue
+            applied=positive_apply_observation(f,model,obs;k)
+            term=PositiveForwardLikelihood(applied.expression;logscale=applied.logscale)
+            coefficients[target]=haskey(coefficients,target) ?
+                _marker_scaled_sum(coefficients[target],term) : term
+        end
+    end
+    PositiveMarkerMessage(coefficients,message.bounds,message.logscale)
+end
+
 "Apply an exact complementary occurrence and increment every matching active window."
 function positive_marker_apply_occurrence(message::PositiveMarkerMessage,
         model::GeneralizedBDModel,obs::LikelihoodObservation,windows::AbstractVector;
@@ -832,15 +894,15 @@ end
 
 Continuous mechanism outcomes are counted exactly by finite marker support;
 complementary occurrence point records increment every matching active window,
-and scheduled count/presence/absence/survey records apply coefficientwise. A
-fixed `genealogy_k` applies the fixed-lineage derivative factor over all
-intervals; lineage-changing genealogy point records remain unsupported.
+and scheduled count/presence/absence/survey records apply coefficientwise.
+Genealogy point operators update the lineage count, and a fixed `genealogy_k`
+sets the initial count before the schedule starts.
 """
 function positive_cumulative_forward_filter(model::GeneralizedBDModel,
         initial::PositiveForwardLikelihood,
         observations::AbstractVector{<:LikelihoodObservation},
         windows::AbstractVector,horizon::Real;
-        origin::Real=0.0,genealogy_k::Integer=0,
+        origin::Real=0.0,genealogy_k::Integer=0,genealogy=nothing,
         reltol=1e-10,abstol=1e-12,kwargs...)
     isfinite(origin)&&isfinite(horizon)&&origin<=horizon ||
         throw(ArgumentError("require finite origin ≤ horizon"))
@@ -851,31 +913,55 @@ function positive_cumulative_forward_filter(model::GeneralizedBDModel,
     all(c->origin<=c.start<c.stop<=horizon,windows) ||
         throw(ArgumentError("cumulative window outside process interval"))
     _cc_check_mechanisms(model,windows)
-    all(o->o isa LikelihoodObservation && origin<=o.time<=horizon,observations) ||
+    genealogy_events=genealogy===nothing ? LikelihoodObservation[] :
+        genealogy isa GenealogySchedule ? genealogy.events :
+            throw(ArgumentError("genealogy must be nothing or a GenealogySchedule"))
+    events=vcat(collect(observations),collect(genealogy_events))
+    all(o->o isa LikelihoodObservation && origin<=o.time<=horizon,events) ||
         throw(ArgumentError("scheduled observation outside process interval"))
-    all(o->o.kind in (:count,:presence,:absence,:survey,:unrecorded_survey,:occurrence),observations) ||
-        throw(ArgumentError("cumulative forward driver supports scheduled surveys and complementary occurrence records"))
-    any(o->o.kind!=:occurrence && any(c->o.time==c.start||o.time==c.stop,windows),observations) &&
+    all(o->o.kind in (:count,:presence,:absence,:survey,:unrecorded_survey,:occurrence,
+            :branching,:tip,:ancestor,:terminal),events) ||
+        throw(ArgumentError("unsupported scheduled event in cumulative forward driver"))
+    for obs in events
+        obs.mechanism===nothing && continue
+        count(m->m.name==obs.mechanism,model.mechanisms)==1 ||
+            throw(ArgumentError("observation mechanism $(obs.mechanism) is unknown or ambiguous"))
+    end
+    any(o->o.kind!=:occurrence && any(c->o.time==c.start||o.time==c.stop,windows),events) &&
         throw(ArgumentError("scheduled observation tied to a cumulative boundary is ambiguous under [start, stop)"))
+    for t in unique(o.time for o in events)
+        same=[o for o in events if o.time==t]
+        length(same)<=1 && continue
+        point=any(o->o.kind in (:occurrence,:branching,:tip,:ancestor,:terminal),same)
+        removing=any(o->Float64(get(o.options,:removal_probability,0.0))>0,same)
+        (point||removing) && throw(ArgumentError(
+            "coincident point events or removing observations have ambiguous order at t=$t"))
+    end
     bounds=Tuple(c.count for c in windows)
     message=positive_marker_message(initial,bounds)
     times=sort!(unique!(vcat(Float64(origin),Float64(horizon),
-        [c.start for c in windows],[c.stop for c in windows],[o.time for o in observations])))
+        [c.start for c in windows],[c.stop for c in windows],[o.time for o in events])))
     history=Dict{Float64,PositiveMarkerMessage}(Float64(origin)=>message)
-    current=Float64(origin)
+    current=Float64(origin); k=Int(genealogy_k)
     for t in times
         t>current && begin
             active=Bool[c.start<=current && t<=c.stop for c in windows]
             message=positive_marker_apply_interval(message,model,current,t,windows;
-                active,genealogy_k,reltol,abstol,kwargs...)
+                active,genealogy_k=k,reltol,abstol,kwargs...)
         end
-        for obs in observations
+        for obs in events
             obs.time==t || continue
             if obs.kind==:occurrence
                 active=Bool[c.start<=t<c.stop for c in windows]
-                message=positive_marker_apply_occurrence(message,model,obs,windows;active)
+                message=positive_marker_apply_occurrence(message,model,obs,windows;active,k)
+            elseif obs.kind in (:branching,:tip,:ancestor,:terminal)
+                active=Bool[c.start<=t<c.stop for c in windows]
+                message=positive_marker_apply_genealogy_observation(message,model,obs,windows;active,k)
+                obs.kind==:branching && (k+=1)
+                obs.kind==:tip && (k-=1)
+                k>=0 || throw(ArgumentError("genealogy produces a negative lineage count"))
             else
-                message=positive_marker_apply_observation(message,model,obs)
+                message=positive_marker_apply_observation(message,model,obs;k)
             end
         end
         for j in eachindex(windows)

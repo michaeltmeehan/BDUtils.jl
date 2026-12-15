@@ -750,16 +750,18 @@ mechanism/outcome selectors to active marker increments, and
 `positive_cumulative_forward_filter` composes intervals, exact count selection
 at window closures, and coefficientwise scheduled survey operators. Marker
 support is exact; population PGFs have no artificial cutoff. The driver
-supports complementary exact occurrences whose mechanism outcomes encode
-removal as offspring 0 and retention as offspring 1, incrementing matching
-active windows per outcome. It also propagates a fixed `genealogy_k` through
-every continuous interval by applying the marker-valued `g'(z)^k` factor. An
-independent augmented finite-state comparison for a one-lineage genealogical
-sampling mechanism with a cumulative exact count passes for the likelihood
-and final hidden-population PMF (18 focused checks; tolerance `2e-8`). The
-driver still rejects lineage-changing genealogy point records and
-non-complementary occurrence variants; cumulative backward messages and
-smoothing are not implemented.
+supports scheduled branching, tip, ancestor and terminal genealogy point
+operators and updates the lineage count after branching/tip events. Point
+events tied to active mechanism windows increment those markers according to
+the realized offspring outcome. It also supports complementary exact
+occurrences whose mechanism outcomes encode removal as offspring 0 and
+retention as offspring 1, incrementing matching active windows per outcome.
+A lineage-changing schedule with branching and a sampled tip was compared to
+an independent augmented finite-state smoother; its likelihood and final
+hidden-population PMF pass within `2e-8`. Point-transition marker identities
+and schedule validation are included in the 42-check genealogy testset and
+the 353-check marker suite. Cumulative backward messages and smoothing, and
+non-complementary exact occurrence variants, are not implemented.
 
 Independent augmented finite-state checks compare the overlapping sample and
 birth count fixture's log likelihood and final hidden-population PMF within
