@@ -727,6 +727,59 @@ function positive_marker_apply_observation(message::PositiveMarkerMessage,
     PositiveMarkerMessage(coefficients,message.bounds,message.logscale)
 end
 
+"Apply an exact complementary occurrence and increment every matching active window."
+function positive_marker_apply_occurrence(message::PositiveMarkerMessage,
+        model::GeneralizedBDModel,obs::LikelihoodObservation,windows::AbstractVector;
+        active=nothing,k::Integer=0)
+    obs.kind==:occurrence || throw(ArgumentError("an occurrence observation is required"))
+    length(windows)==length(message.bounds) ||
+        throw(DimensionMismatch("one marker bound is required per cumulative window"))
+    all(c->c isa CumulativeCountObservation,windows) ||
+        throw(ArgumentError("windows must contain CumulativeCountObservation records"))
+    _cc_check_mechanisms(model,windows)
+    all(j->windows[j].count<=message.bounds[j],eachindex(windows)) ||
+        throw(ArgumentError("marker bounds must cover each reported cumulative total"))
+    active===nothing && (active=Bool[c.start<=obs.time<c.stop for c in windows])
+    length(active)==length(windows) ||
+        throw(DimensionMismatch("one active flag is required per cumulative window"))
+    all(x->x isa Bool,active) || throw(ArgumentError("active flags must be Boolean"))
+    k>=0 || throw(ArgumentError("lineage count must be nonnegative"))
+    mech=_observation_mechanism(model,obs)
+    source=get(obs.options,:source,:both)
+    source in (:both,:hidden,:reconstructed) || throw(ArgumentError("unsupported occurrence source"))
+    status=get(obs.options,:removal,:unknown)
+    status in (:unknown,:removed,:retained) || throw(ArgumentError("invalid removal status"))
+    mark=get(obs.options,:mark_index,model.nmarks==0 ? nothing : 1)
+    mark===nothing || (mark isa Integer && 1<=mark<=model.nmarks) || throw(ArgumentError("invalid mark index"))
+    all(o->mark===nothing || length(o.marks)>=mark,mech.outcomes) ||
+        throw(ArgumentError("mechanism lacks selected mark"))
+    rate=Float64(mechanism_rate(mech,obs.time))
+    coefficients=Dict{Tuple,PositiveForwardLikelihood}()
+    for (index,f) in message.coefficients, (oi,outcome) in enumerate(mech.outcomes)
+        (mark===nothing || outcome.marks[mark]>0) || continue
+        outcome.offspring in (0,1) ||
+            throw(ArgumentError("complementary occurrence requires offspring-0 removal and offspring-1 retention outcomes"))
+        removed=outcome.offspring==0
+        _matches_removal(status,removed) || continue
+        increment=_cc_increment(mech.name,outcome.offspring,windows,oi)
+        target=_marker_add(index,ntuple(j->active[j] ? increment[j] : 0,length(windows)),message.bounds)
+        target===nothing && continue
+        expression=positive_constant(0.0)
+        if source in (:both,:hidden)
+            expression=positive_differentiate(f.expression)
+            outcome.offspring==1 && (expression=positive_product(positive_monomial(1.0,1),expression))
+            expression=positive_product(positive_constant(rate*outcome.probability),expression)
+        end
+        if source in (:both,:reconstructed) && !removed && k>0
+            reconstructed=positive_product(positive_constant(k*rate*outcome.probability),f.expression)
+            expression=positive_sum(expression,reconstructed)
+        end
+        term=PositiveForwardLikelihood(expression;logscale=f.logscale)
+        coefficients[target]=haskey(coefficients,target) ? _marker_scaled_sum(coefficients[target],term) : term
+    end
+    PositiveMarkerMessage(coefficients,message.bounds,message.logscale)
+end
+
 """Propagate a marker PGF over an interval with selected cumulative windows active.
 
 `windows` fixes marker-coordinate order for the full calculation. `active[j]`
@@ -775,9 +828,9 @@ end
 """Run a positive analytical forward filter for cumulative windows and surveys.
 
 Continuous mechanism outcomes are counted exactly by finite marker support;
-scheduled count/presence/absence/survey records apply coefficientwise. The
-current driver rejects exact event and genealogy records because their point
-operators must increment outcome-specific active counters.
+complementary occurrence point records increment every matching active window,
+and scheduled count/presence/absence/survey records apply coefficientwise. The
+current driver rejects genealogy point records.
 """
 function positive_cumulative_forward_filter(model::GeneralizedBDModel,
         initial::PositiveForwardLikelihood,
@@ -794,9 +847,9 @@ function positive_cumulative_forward_filter(model::GeneralizedBDModel,
     _cc_check_mechanisms(model,windows)
     all(o->o isa LikelihoodObservation && origin<=o.time<=horizon,observations) ||
         throw(ArgumentError("scheduled observation outside process interval"))
-    all(o->o.kind in (:count,:presence,:absence,:survey,:unrecorded_survey),observations) ||
-        throw(ArgumentError("cumulative forward driver currently supports scheduled survey observations only"))
-    any(o->any(c->o.time==c.start||o.time==c.stop,windows),observations) &&
+    all(o->o.kind in (:count,:presence,:absence,:survey,:unrecorded_survey,:occurrence),observations) ||
+        throw(ArgumentError("cumulative forward driver supports scheduled surveys and complementary occurrence records"))
+    any(o->o.kind!=:occurrence && any(c->o.time==c.start||o.time==c.stop,windows),observations) &&
         throw(ArgumentError("scheduled observation tied to a cumulative boundary is ambiguous under [start, stop)"))
     bounds=Tuple(c.count for c in windows)
     message=positive_marker_message(initial,bounds)
@@ -812,7 +865,12 @@ function positive_cumulative_forward_filter(model::GeneralizedBDModel,
         end
         for obs in observations
             obs.time==t || continue
-            message=positive_marker_apply_observation(message,model,obs)
+            if obs.kind==:occurrence
+                active=Bool[c.start<=t<c.stop for c in windows]
+                message=positive_marker_apply_occurrence(message,model,obs,windows;active)
+            else
+                message=positive_marker_apply_observation(message,model,obs)
+            end
         end
         for j in eachindex(windows)
             windows[j].stop==t || continue

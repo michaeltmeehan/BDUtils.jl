@@ -49,9 +49,11 @@ overlapping windows and scheduled count/presence/absence/survey records. It
 keeps all window coordinates for the schedule and imposes each reported count
 at closure, without population truncation. Piecewise-rate breakpoints split
 the marker LF ODE automatically; callable rates use the adaptive ODE solver.
-The supported driver rejects event-density and genealogy records, whose exact
-point operators need outcome-resolved marker increments. Cumulative backward
-recursion and smoothing remain unimplemented.
+The supported driver handles complementary occurrence records with
+offspring-0 removal and offspring-1 retention outcomes, incrementing every
+matching active marker once per realized outcome. It rejects genealogy point
+records and occurrence mechanisms outside that two-outcome convention.
+Cumulative backward recursion and smoothing remain unimplemented.
 No approximate simplification or pole merging is performed. Diagnostics are
 available through `positive_size`; broader cost estimates and automatic growth
 limits remain future work.

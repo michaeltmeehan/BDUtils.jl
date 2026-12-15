@@ -740,13 +740,17 @@ mechanism/outcome selectors to active marker increments, and
 `positive_cumulative_forward_filter` composes intervals, exact count selection
 at window closures, and coefficientwise scheduled survey operators. Marker
 support is exact; population PGFs have no artificial cutoff. The driver
-currently rejects exact occurrence and genealogy point observations and does
-not implement cumulative backward messages or smoothing.
+supports complementary exact occurrences whose mechanism outcomes encode
+removal as offspring 0 and retention as offspring 1, incrementing matching
+active windows per outcome. It rejects genealogy point records and
+non-complementary occurrence variants; cumulative backward messages and
+smoothing are not implemented.
 
 Independent augmented finite-state checks compare the overlapping sample and
 birth count fixture's log likelihood and final hidden-population PMF within
-`3e-8`, and the callable-sampling/piecewise-birth cumulative fixture with an
-intervening presence survey within `2e-7`. One- and two-marker interval
+`3e-8`, the callable-sampling/piecewise-birth cumulative fixture with an
+intervening presence survey within `2e-7`, and an exact complementary
+occurrence likelihood and final PMF within `2e-9`. One- and two-marker interval
 coefficients, resolvent source messages, pre-existing marker offsets,
 genealogy derivative factors, and automatic piecewise-rate splitting also
 have focused tests. See the overnight development progress register for the

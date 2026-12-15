@@ -136,12 +136,31 @@ end
         @test positive_marker_population_value(message,n,(1,))/mass ≈
             reference.smoothed[1.0].post.hidden_pmf[n+1] atol=2e-7
     end
-    @test_throws ArgumentError positive_cumulative_forward_filter(model,
+    @test !positive_cumulative_forward_filter(model,
         positive_forward(positive_monomial(1.0,1)),
-        [LikelihoodObservation(0.7,:occurrence;mechanism=:sample)],window,1.0)
+        [LikelihoodObservation(0.7,:occurrence;mechanism=:sample)],window,1.0).impossible
     @test_throws ArgumentError positive_cumulative_forward_filter(model,
         positive_forward(positive_monomial(1.0,1)),
         [LikelihoodObservation(1.0,:presence;value=true)],window,1.0)
+end
+
+@testset "exact occurrence increments cumulative counters" begin
+    model=GeneralizedBDModel([MarkedBranchingMechanism(:sample,0.18,
+        [BranchingOutcome(0,0.35),BranchingOutcome(1,0.65)])],0)
+    window=[CumulativeCountObservation(:sample,0.0,1.0,1)]
+    occurrence=LikelihoodObservation(0.5,:occurrence;mechanism=:sample,removal=:unknown)
+    result=positive_cumulative_forward_filter(model,
+        positive_forward(positive_monomial(1.0,1)),[occurrence],window,1.0)
+    initial=zeros(31); initial[2]=1.0
+    reference=finite_state_cumulative_smooth(model,initial,[occurrence],window,1.0,30;
+        query_times=[1.0])
+    mass=sum(positive_marker_value(result.message,1.0,(1,)))
+    @test log(mass) ≈ reference.loglik atol=2e-9
+    @test result.loglik ≈ reference.loglik atol=2e-9
+    for n in 0:20
+        @test positive_marker_population_value(result.message,n,(1,))/mass ≈
+            reference.smoothed[1.0].post.hidden_pmf[n+1] atol=2e-9
+    end
 end
 
 

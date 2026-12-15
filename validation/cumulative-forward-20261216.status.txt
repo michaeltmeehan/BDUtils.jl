@@ -1,0 +1,29 @@
+Aim 1 cumulative analytical forward validation
+Date: 2026-12-16
+Branch: feature/generalised-sampling
+
+Focused command:
+  julia --project=. test/generalized/marker_recovery.jl
+Result: all focused marker testsets passed, 311 assertions total.
+
+Full regression command:
+  julia --project=. -e 'using Pkg; Pkg.test()'
+Result: BDUtils tests passed, 18,525 assertions total.
+
+Package load command:
+  julia --project=. -e 'using Pkg; Pkg.precompile(); using BDUtils; println("BDUtils loaded")'
+Result: precompile succeeded and printed BDUtils loaded.
+
+Whitespace check:
+  git diff --check
+Result: passed.
+
+Independent cumulative references:
+  - overlapping sample/birth windows: likelihood and final hidden-population PMF within 3e-8;
+  - callable sample and piecewise birth rates with an intervening presence survey: likelihood and final PMF within 2e-7;
+  - exact complementary occurrence within a counted window: likelihood and final PMF within 2e-9.
+
+Scope limit: the analytical cumulative implementation remains forward-only.
+Genealogy point records and non-complementary event records are unsupported;
+backward cumulative messages, smoothing, sampling, and resource benchmarks
+remain outstanding.

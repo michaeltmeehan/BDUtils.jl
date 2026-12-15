@@ -386,7 +386,9 @@ observations. It supports multiple overlapping windows, outcome and
 outcome-index selectors, exact count selection at each window's stop, and
 piecewise/callable rates. Marker count truncation is exact; the population PGF
 is untruncated. This is forward-only and keeps all window coordinates over the
-full schedule. Exact occurrence/genealogy point records, marker activation and
-extraction adjoints, cumulative backward messages and smoothing are not yet
-implemented. Independent evidence and tolerances are recorded in the
-overnight development progress register.
+full schedule. Complementary exact occurrences are supported when the
+mechanism outcomes encode removal as offspring 0 and retention as offspring
+1. Genealogy point records, other event classes, marker activation/extraction
+adjoints, cumulative backward messages and smoothing are not yet implemented.
+Independent evidence and tolerances are recorded in the overnight development
+progress register.
