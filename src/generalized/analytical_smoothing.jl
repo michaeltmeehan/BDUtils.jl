@@ -244,13 +244,14 @@ and exact continuous-occurrence records are not included.
 """
 function analytical_birth_death_trajectory_sample(rng::AbstractRNG,birth_rate,
         death_rate,initial_population::Integer,observations::AbstractVector{<:LikelihoodObservation},
-        horizon::Real;origin::Real=0.0,query_times=Float64[],
+        horizon::Real;origin::Real=0.0,initial_lineages::Integer=0,query_times=Float64[],
         terminal_likelihood::BackwardLikelihood=backward_basis(1.0,0),
         max_next::Integer=10000,tail_tolerance::Real=1e-10,
         allow_approximation::Bool=false,time_tolerance::Real=1e-10,
         max_bisections::Integer=128,max_events::Integer=100000)
     isfinite(origin)&&isfinite(horizon)&&origin<=horizon || throw(ArgumentError("invalid trajectory interval"))
     0<=initial_population<=typemax(Int) || throw(ArgumentError("initial population must fit nonnegative Int"))
+    0<=initial_lineages<=typemax(Int) || throw(ArgumentError("initial lineage count must fit nonnegative Int"))
     supported=(:count,:survey,:unrecorded_survey,:presence,:absence,:threshold)
     all(o->o.kind in supported,observations) ||
         throw(ArgumentError("continuous birth-death trajectories support scheduled survey observations only"))
@@ -258,20 +259,23 @@ function analytical_birth_death_trajectory_sample(rng::AbstractRNG,birth_rate,
         MarkedBranchingMechanism(:birth,birth_rate,[BranchingOutcome(2,1.0)];role=DemographicEvent),
         MarkedBranchingMechanism(:death,death_rate,[BranchingOutcome(0,1.0)];role=DemographicEvent)],0)
     initial=positive_forward(positive_monomial(1.0,initial_population))
-    result=analytical_smooth(model,initial,observations,horizon;origin,query_times,terminal_likelihood)
+    result=analytical_smooth(model,initial,observations,horizon;origin,query_times,initial_lineages,
+        terminal_likelihood)
     result.impossible && throw(ArgumentError("cannot sample a path for an impossible record"))
-    hidden=Int(initial_population); times=result.times; states=NamedTuple[]; latent=NamedTuple[]; diagnostics=NamedTuple[]
-    push!(states,(time=Float64(origin),hidden=hidden,event=:initial))
+    hidden=Int(initial_population); k=Int(initial_lineages)
+    times=result.times; states=NamedTuple[]; latent=NamedTuple[]; diagnostics=NamedTuple[]
     function sample_observations_at!(t)
         for e in filter(x->x.event.time==t,result.history)
             obs=e.event.observation
-            outcome=analytical_sample_observation_outcome(rng,model,obs,hidden,0,e.backward_post)
+            outcome=analytical_sample_observation_outcome(rng,model,obs,hidden,k,e.backward_post)
             hidden=outcome.post_hidden
+            k=hasproperty(outcome,:k_post) ? outcome.k_post : k
             push!(latent,(time=t,observation=obs,outcome=outcome))
-            push!(states,(time=t,hidden=hidden,event=:observation))
+            push!(states,(time=t,hidden=hidden,k=k,total=hidden+k,event=:observation))
         end
         nothing
     end
+    push!(states,(time=Float64(origin),hidden=hidden,k=k,total=hidden+k,event=:initial))
     sample_observations_at!(Float64(origin))
     for j in 2:length(times)
         left=times[j-1]; right=times[j]
@@ -284,13 +288,15 @@ function analytical_birth_death_trajectory_sample(rng::AbstractRNG,birth_rate,
         bridge=birth_death_endpoint_bridge_sample(rng,local_birth,local_death,right-left,
             hidden,endpoint.value;time_tolerance,max_bisections,max_events)
         for state in bridge.states[2:end]
-            push!(states,(time=left+state.time,hidden=state.population,event=state.event))
+            push!(states,(time=left+state.time,hidden=state.population,k=k,
+                total=state.population+k,event=state.event))
         end
         push!(diagnostics,(start=left,stop=right,endpoint_tail_bound=endpoint.tail_bound,
             endpoint_approximate=endpoint.approximate,bridge=bridge.diagnostics))
         hidden=endpoint.value
         sample_observations_at!(right)
     end
+    push!(states,(time=Float64(horizon),hidden=hidden,k=k,total=hidden+k,event=:terminal))
     (states=states,latent_outcomes=latent,diagnostics=diagnostics,loglik=result.loglik,
         approximate=any(x->x.endpoint_approximate,diagnostics),
         max_tail_bound=maximum((x.endpoint_tail_bound for x in diagnostics);init=0.0),

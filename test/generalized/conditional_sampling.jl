@@ -114,6 +114,20 @@ using Test, BDUtils, Random, LinearAlgebra
         post.hidden==pre.hidden-only(path.latent_outcomes).outcome.hidden_removed
     end,scheduled_paths)
 
+    # The continuous API can also carry a fixed reconstructed-lineage count.
+    # Total population remains hidden plus lineages through survey removals.
+    lineage_survey=[LikelihoodObservation(0.5,:count;value=1,detection=0.7,
+        removal_probability=0.4)]
+    lineage_paths=[analytical_birth_death_trajectory_sample(MersenneTwister(7100+i),
+        0.0,0.0,2,lineage_survey,1.0;initial_lineages=1,
+        terminal_likelihood=backward_fixed_endpoint(3;k=1),max_next=30,
+        tail_tolerance=1e-8,allow_approximation=true) for i in 1:50]
+    @test all(path->first(path.states).hidden==2 && first(path.states).k==1 &&
+        first(path.states).total==3 && last(path.states).hidden==2 &&
+        last(path.states).k==1 && last(path.states).total==3,lineage_paths)
+    @test all(path->all(s->s.total==s.hidden+s.k,path.states),lineage_paths)
+    @test all(path->only(path.latent_outcomes).outcome.recorded_count==1,lineage_paths)
+
     # Distribution-level validation of the continuous path law conditioned
     # on a scheduled count survey and a fixed terminal population. The
     # finite-state smoother is an independent oracle at both query times.

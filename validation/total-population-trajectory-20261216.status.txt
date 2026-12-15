@@ -1,0 +1,12 @@
+# Total-population continuous trajectory states — 2026-12-16
+
+## Change
+
+`analytical_birth_death_trajectory_sample` accepts `initial_lineages` and emits `hidden`, `k`, and `total=hidden+k` on every state. It applies origin-time observations before emitting the `:initial` boundary and emits a `:terminal` boundary after horizon-time observations. This API continues to support scheduled survey observations only; genealogy point events use the general analytical FFBS/BFFS samplers.
+
+## Validation
+
+- With a neutral process, one reconstructed lineage, hidden population 2, a scheduled count observation, and a fixed total-population endpoint of 3, 50 seeded paths preserve `total == hidden + k` at every state and satisfy the record and terminal constraint.
+- `julia --project=. test/generalized/conditional_sampling.jl`: **3,116/3,116 passed** in 3m12.2s.
+- The suite includes a previous scheduled-survey trajectory distribution check using 200 paths at query times before and after the survey, finite-state CDF cutoffs 35/55, cutoff difference below `1e-8`, and empirical CDF distance below 0.13. Its BFFS omitted-tail bound is at most `1e-8`.
+- Full regression remains to be run for this implementation change.
