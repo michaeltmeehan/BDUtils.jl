@@ -32,12 +32,8 @@ binomial inputs are compared against the finite-state kernel at cutoffs 40,
 80 and 160, including total likelihood and normalized output coefficients.
 
 This resolves the occurrence discrepancy within that documented outcome
-domain; it does not complete C3b. Scheduled count closure is limited, presence
-closure currently accepts a single resolvent and present outcome, genealogical
-observations remain unsupported in this adapter, and absence/lower-threshold
-positive closure remains unresolved. Existing finite-state operators remain
-the independent reference. See the final recovery verification at the end of
-the register; C3b remains incomplete.
+domain; it does not complete C3b. The finite-state operators remain the
+independent reference.
 
 Status snapshot for Phase C3a, 15 December 2026. The mathematical sources are
 [`aim1_specification.tex`](../../aim1_specification.tex) (draft 0.1). The
@@ -645,3 +641,44 @@ agreement, and geometric/negative-binomial cutoff comparisons at 40/80/160.
 `Pkg.precompile()` and `using BDUtils` succeeded, and `git diff --check`
 passed. This verifies the complementary occurrence discrepancy only; it does
 not mark C3b complete.
+
+## C3b.2–C3b.5 interval and observation progress
+
+`positive_apply_interval(f, model, s, t; ...)` obtains population LF
+transitions from `transition_piecewise`. With `genealogy=true`, it constructs
+the compatible quadratic using the same convention as
+`finite_state_interval_generator`: total per-capita hazard enters `γ`, selected
+genealogy mechanisms supply no compatible hidden transitions, and unselected
+offspring-2/offspring-0 outcomes supply hidden birth/death rates. An invalid or
+nonzero `genealogy_k` with `genealogy=false` is rejected. `genealogy=true,k=0`
+covers observed empty genealogy; false covers missing genealogy and marginalizes
+all mechanisms.
+
+The interval testset compares constant-rate LF values, piecewise chronological
+composition, callable-rate transition ODEs, and finite-state interval
+propagators. It covers zero rates and duration, pure birth, pure death,
+critical/near-critical rates, `k=0,1,2,5`, point-mass, geometric and
+negative-binomial inputs, log-scale preservation, and missing versus
+observed-empty genealogy. Tolerances are `2e-10`/`2e-12` for constant-rate
+scalar identities, `2e-9` for composition, `3e-9` for callable scalar
+evaluation, and `3e-5`/`2e-8` for finite-state coefficient comparison at
+cutoff 45/60. The latter is an empirical comparison, not a bound.
+
+Scheduled exact count/range, imperfect detection, removal outcomes, absence,
+presence and unconditional surveys now use derivative/positive affine
+constructions. Genealogical branching, tips, ancestors and terminal sampling
+are integrated in the positive adapter. The focused scheduled testset passes
+543/543 comparisons and the genealogical point testset passes 12/12. The
+finite-state matrices use independent event enumeration. For terminal
+sampling, the reference kernel is diagonal/backward, so the check sums its
+diagonal likelihood against the positive terminal evaluation.
+
+The persistent full verification command
+`julia --project -e 'using Pkg; Pkg.precompile(); using BDUtils; include("test/runtests.jl")'`
+completed with exit code 0 and **10,772/10,772** tests. Log:
+[`c3b-core-20261215-132204.log`](../../validation/c3b-core-20261215-132204.log);
+status/exit record:
+[`c3b-core-20261215-132204.status.txt`](../../validation/c3b-core-20261215-132204.status.txt).
+`git diff --check` passed. This is milestone evidence only. Lower-threshold
+positive closure, cumulative marker propagation and integrated analytical
+filtering remain incomplete; C3 is not complete.

@@ -1,0 +1,22 @@
+Test Summary:                      | Pass  Total  Time
+C3a rational likelihood primitives |   20     20  2.9s
+Test Summary:                                           | Pass  Total  Time
+C3a positive resolvent prototype independent identities |   33     33  1.1s
+
+C3c rational marker algebra and C3d analytical filter: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\runtests.jl:81
+  Expression: positive_marker_value(positive_marker_extract(a, 1, 0), 1.0, ()) ≈ 0.5
+   Evaluated: 0.0 ≈ 0.5
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\runtests.jl:76
+   [2] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [3] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\runtests.jl:81 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:758 [inlined]
+Test Summary:                                         | Pass  Fail  Total  Time
+C3c rational marker algebra and C3d analytical filter |    5     1      6  6.3s
+RNG of the outermost testset: Xoshiro(0xd2e8d4f5593baa68, 0x0729bb761c5a43b4, 0x0c9fb00ae051c448, 0xff6bc8df9d86930b, 0x2376f5ab5e915039)
+ERROR: LoadError: Some tests did not pass: 5 passed, 1 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\jc213439\Documents\BDUtils.jl\test\runtests.jl:75

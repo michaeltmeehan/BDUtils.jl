@@ -12,18 +12,33 @@ versus marginalized transitions: callers must supply the appropriate LF
 transition. Constant, piecewise, and callable rates can use existing
 `transition_piecewise`/`transition_ode` machinery to construct that transition.
 
+The model interval overload implements population propagation through the
+existing LF transition API and fixed-lineage genealogy-compatible propagation
+through `Q(z)=λz²-γz+μ`. For genealogy-compatible intervals, every mechanism
+contributes to `γ`; only mechanisms outside the explicitly selected genealogy
+set contribute compatible hidden births/deaths. `genealogy=false,k=0` means
+genealogy is missing and sampling is marginalized; `genealogy=true,k=0` means
+an observed empty genealogy. Tests cover constant, piecewise-constant and
+callable rates, zero duration, pure birth/death, critical and near-critical
+rates, several `k` values, missing/empty genealogy, and finite-state checks.
+
 The forward observation adapter implements the standard complementary
 occurrence update for mechanisms whose marked event outcomes encode removal as
 offspring 0 and retention as offspring 1. Its hidden term is
 `ω[r+(1-r)z]M′(z)`; its reconstructed term is `kω(1-r)M(z)`. The independent
 finite-state kernel comparison and elementary polynomial oracle pass for this
 domain. Offspring-2 outcomes are demographic branching events and are rejected
-by this complementary occurrence adapter.
-Scheduled positive closure is limited and rejects unsupported combinations;
-presence has the R24 subtraction-free resolvent identity in its established
-domain. General absence, lower-threshold, arbitrary survey, and genealogical
-forward closures are not established by this adapter. Use the independent
-finite-state operators or signed `RationalLikelihood` backend for those cases.
+by this complementary occurrence adapter. Exact scheduled count/range updates
+use positive derivatives and polynomial factors for imperfect detection and
+known/unknown removal; unconditional unrecorded surveys use affine composition.
+Presence uses a subtraction-free positive affine-difference identity on the
+positive expression grammar, and absence uses affine composition. Branching,
+tip, ancestor and terminal genealogical point operators are available with the
+documented fixed-lineage conventions. Lower-threshold observations remain
+unsupported in this positive adapter; no signed fallback is claimed.
+Validation against finite-state kernels covers these operators and the listed
+input PGFs. Cumulative marker propagation and a unified forward filtering API
+remain unimplemented.
 No approximate simplification or pole merging is performed. Diagnostics are
 available through `positive_size`; broader cost estimates and automatic growth
 limits remain future work.

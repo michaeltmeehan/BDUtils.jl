@@ -1,0 +1,53 @@
+WARNING: Method definition positive_marker_activate(BDUtils.PositiveForwardLikelihood, Tuple) in module BDUtils at C:\Users\jc213439\Documents\BDUtils.jl\src\generalized\positive_likelihood.jl:447 overwritten at C:\Users\jc213439\Documents\BDUtils.jl\src\generalized\positive_likelihood.jl:491.
+ERROR: Method overwriting is not permitted during Module precompilation. Use `__precompile__(false)` to opt-out of precompilation.
+
+  1 dependency had output during precompilation:
+┌ BDUtils
+│  [Output was shown above]
+└  
+┌ Warning: Replacing docs for `BDUtils.positive_marker_resolvent :: Tuple{BDUtils.PositiveMarkerMessage}` in module `BDUtils`
+└ @ Base.Docs docs\Docs.jl:253
+Test Summary:                      | Pass  Total   Time
+C3a rational likelihood primitives |   20     20  11.7s
+Test Summary:                                           | Pass  Total  Time
+C3a positive resolvent prototype independent identities |   33     33  4.4s
+Test Summary:                                         | Pass  Total   Time
+C3c rational marker algebra and C3d analytical filter |    8      8  18.5s
+Test Summary:                                | Pass  Total   Time
+C3b positive forward interval and occurrence |  272    272  14.1s
+Test Summary:                  | Pass  Total   Time
+C3b model interval propagation |  106    106  16.0s
+Test Summary:                                 | Pass  Total     Time
+C3b positive scheduled observation identities |  543    543  1m38.8s
+Test Summary:                             | Pass  Total  Time
+C3b positive genealogical point operators |   12     12  2.9s
+Test Summary:                                  | Pass  Total  Time
+C3a negative-binomial independent coefficients |   72     72  0.2s
+Test Summary:                        | Pass  Total  Time
+C3a surveillance generator semantics |    5      5  1.7s
+Test Summary:                    | Pass  Total  Time
+C3a LF coefficient admissibility |    6      6  0.4s
+Test Summary:                                       | Pass  Total  Time
+C2d mechanism roles and TreeSim schedule conversion |   17     17  3.8s
+Test Summary:                                           | Pass  Total   Time
+C2d converted genealogy with complementary observations |   13     13  22.0s
+Test Summary:                               | Pass  Total  Time
+C2d elementary genealogy likelihood oracles |   10     10  1.7s
+Test Summary:                                 | Pass  Total  Time
+C2d PGF and finite-state propagation identity |   36     36  5.2s
+Test Summary:                     | Pass  Total     Time
+C2c cumulative-count augmentation |   64     64  1m07.7s
+Test Summary:                                    | Pass  Total  Time
+C2 independent finite-state reference foundation |   20     20  5.1s
+Test Summary:                   | Pass  Total  Time
+C2e adaptive cutoff diagnostics |   24     24  4.8s
+Test Summary:                    | Pass  Total  Time
+C2a direct observation operators |   38     38  3.8s
+Test Summary:                            | Pass  Total   Time
+C2b finite-state filtering and smoothing |   32     32  14.5s
+Test Summary:                                            | Pass  Total  Time
+C1 repeated-root and near-critical transition regression |   64     64  0.8s
+Test Summary:                         | Pass  Total  Time
+C1 generalized marked transition laws |   48     48  9.7s
+Test Summary:              | Pass  Total   Time
+BDUtils constant-rate core | 9337   9337  58.1s

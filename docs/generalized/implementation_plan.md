@@ -256,6 +256,19 @@ incomplete; unsupported cases raise explicit errors. Focused interval and
 complementary-occurrence identity checks are included. Full C3b acceptance and
 numerical/performance reporting remain pending.
 
+## C3b.2–C3b.5 progress (partial)
+
+The model/time interval overload now builds marginalized population LF
+transitions or genealogy-compatible transitions with explicit competing
+hazards and compatible birth/death terms. It accepts constant, piecewise and
+callable rates, distinguishes missing genealogy from an observed empty
+schedule, and carries accumulated message scales. Positive scheduled exact
+count/range, presence, absence, unrecorded survey, and genealogical branching,
+tip, ancestor and terminal operators have been added. C3b.2 elementary
+validation and C3b scheduled/genealogical operator checks are recorded in the
+verification register. Threshold fallback, cumulative markers and integrated
+analytical filtering remain outstanding; this does not complete C3.
+
 ## C2a — Finite-state observation operators
 
 `finite_state.jl` and `observations.jl` provide the independent truncated

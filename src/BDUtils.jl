@@ -19,9 +19,10 @@ include("pgf.jl")
 include("generalized/types.jl")
 include("generalized/transitions.jl")
 include("generalized/rational_likelihood.jl")
-include("generalized/positive_likelihood.jl")
 include("generalized/marker_series.jl")
 include("generalized/finite_state.jl")
+include("generalized/positive_likelihood.jl")
+include("generalized/backward_likelihood.jl")
 include("generalized/observations.jl")
 include("generalized/filter_smoothing.jl")
 include("generalized/cumulative_counts.jl")
@@ -244,6 +245,12 @@ export BranchingOutcome,
        positive_lf_derivative_power, positive_presence_update, positive_size,
        PositiveForwardLikelihood, positive_forward, positive_rescale, positive_apply_interval,
        positive_apply_observation,
+       positive_diagnostics,
+       BackwardLikelihood, backward_basis, backward_value, backward_logvalue,
+       backward_diagnostics,
+       PositiveMarkerMessage, positive_marker_message, positive_marker_convolve,
+       positive_marker_extract, positive_marker_value,
+       positive_forward_filter, positive_filter_observation,
        transition_coefficient,
        transition_marker_series,
        marked_transition_coefficient,

@@ -1,0 +1,3 @@
+exit_code=0
+completed_at=2026-12-15T13:23:57.6088642+10:00
+log=C:\Users\jc213439\Documents\BDUtils.jl\validation\c3b-core-20261215-132204.log

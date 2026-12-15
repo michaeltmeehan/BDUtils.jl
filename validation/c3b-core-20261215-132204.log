@@ -1,0 +1,42 @@
+Test Summary:                      | Pass  Total  Time
+C3a rational likelihood primitives |   20     20  2.7s
+Test Summary:                                           | Pass  Total  Time
+C3a positive resolvent prototype independent identities |   33     33  1.1s
+Test Summary:                                | Pass  Total  Time
+C3b positive forward interval and occurrence |  272    272  3.7s
+Test Summary:                  | Pass  Total  Time
+C3b model interval propagation |  106    106  6.9s
+Test Summary:                                 | Pass  Total   Time
+C3b positive scheduled observation identities |  543    543  25.6s
+Test Summary:                             | Pass  Total  Time
+C3b positive genealogical point operators |   12     12  0.9s
+Test Summary:                                  | Pass  Total  Time
+C3a negative-binomial independent coefficients |   72     72  0.0s
+Test Summary:                        | Pass  Total  Time
+C3a surveillance generator semantics |    5      5  0.5s
+Test Summary:                    | Pass  Total  Time
+C3a LF coefficient admissibility |    6      6  0.1s
+Test Summary:                                       | Pass  Total  Time
+C2d mechanism roles and TreeSim schedule conversion |   17     17  1.1s
+Test Summary:                                           | Pass  Total  Time
+C2d converted genealogy with complementary observations |   13     13  7.1s
+Test Summary:                               | Pass  Total  Time
+C2d elementary genealogy likelihood oracles |   10     10  0.7s
+Test Summary:                                 | Pass  Total  Time
+C2d PGF and finite-state propagation identity |   36     36  1.7s
+Test Summary:                     | Pass  Total   Time
+C2c cumulative-count augmentation |   64     64  17.7s
+Test Summary:                                    | Pass  Total  Time
+C2 independent finite-state reference foundation |   20     20  1.5s
+Test Summary:                   | Pass  Total  Time
+C2e adaptive cutoff diagnostics |   24     24  1.7s
+Test Summary:                    | Pass  Total  Time
+C2a direct observation operators |   38     38  1.0s
+Test Summary:                            | Pass  Total  Time
+C2b finite-state filtering and smoothing |   32     32  3.9s
+Test Summary:                                            | Pass  Total  Time
+C1 repeated-root and near-critical transition regression |   64     64  0.2s
+Test Summary:                         | Pass  Total  Time
+C1 generalized marked transition laws |   48     48  2.6s
+Test Summary:              | Pass  Total   Time
+BDUtils constant-rate core | 9337   9337  16.4s

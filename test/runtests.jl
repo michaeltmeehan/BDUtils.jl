@@ -72,6 +72,25 @@ end
     @test positive_size(H)==5
 end
 
+@testset "C3c rational marker algebra and C3d analytical filter" begin
+    f=positive_forward(positive_constant(0.5))
+    a=positive_marker_message(f,(2,1)); b=positive_marker_message(positive_forward(positive_constant(0.25)),(2,1))
+    c=positive_marker_convolve(a,b)
+    @test positive_marker_value(c,1.0,(0,0)) ≈ 0.125
+    @test positive_marker_value(c,1.0,(1,0)) == 0
+    extracted=positive_marker_extract(a,1,0)
+    @test extracted.bounds==(1,)
+    @test positive_marker_value(extracted,1.0,(0,)) ≈ 0.5
+    @test positive_marker_value(positive_marker_extract(positive_marker_message(f,(0,0)),2,0),1.0,(0,)) ≈ 0.5
+    model=GeneralizedBDModel([MarkedBranchingMechanism(:birth,0.2,[BranchingOutcome(2,1.0)])],0)
+    initial=positive_forward(positive_monomial(1.0,1))
+    af=positive_forward_filter(model,initial,LikelihoodObservation[],0.5;evaluation_times=[0.2])
+    @test positive_value(af.message,1.0) ≈ 1.0 atol=1e-10
+    ref=finite_state_filter(model,[zeros(30);1.0],LikelihoodObservation[],0.5,30;record_history=false)
+    @test sum(positive_coefficient(af.message,n) for n in 0:10) ≈ sum(ref.filter) atol=1e-8
+    @test positive_diagnostics(af.message).expression_nodes>0
+end
+
 @testset "C3b positive forward interval and occurrence" begin
     f=positive_forward(positive_resolvent(1.0,0.2);normalized=true)
     tr=LFTransition(0.1,0.8,0.1)
@@ -143,6 +162,127 @@ end
             end
         end
     end
+end
+
+@testset "C3b model interval propagation" begin
+    for (λ,μ) in ((0.0,0.0),(0.4,0.0),(0.0,0.4),(0.4,0.4),(0.40000001,0.4))
+        model=GeneralizedBDModel([
+            MarkedBranchingMechanism(:birth,λ,[BranchingOutcome(2,1.0)];role=DemographicEvent),
+            MarkedBranchingMechanism(:death,μ,[BranchingOutcome(0,1.0)];role=DemographicEvent)],0)
+        for init in (positive_monomial(1.0,3),positive_product(positive_constant(0.4),positive_resolvent(0.6)),
+                     positive_product(positive_constant(0.25),positive_resolvent(0.5),positive_resolvent(0.5)))
+            f=positive_forward(init;normalized=true)
+            g=transition_matrix(model,0.0,0.7)
+            out=positive_apply_interval(f,model,0.0,0.7)
+            for z in (0.0,0.2,0.8,1.0)
+                @test positive_value(out,z) ≈ positive_value(init,evaluate(g,z)) rtol=2e-10 atol=2e-12
+            end
+            @test positive_value(out,1.0) ≈ positive_value(init,1.0) rtol=2e-10 atol=2e-12
+        end
+        @test positive_value(positive_apply_interval(positive_forward(positive_monomial(1.0,2)),model,0.3,0.3),0.6)==0.36
+    end
+    birth=GeneralizedBDModel([MarkedBranchingMechanism(:birth,0.5,[BranchingOutcome(2,1.0)];role=DemographicEvent)],0)
+    f=positive_forward(positive_monomial(1.0,2))
+    for k in (0,1,2,5)
+        out=positive_apply_interval(f,birth,0.0,0.4;genealogy=true,genealogy_k=k)
+        tr=transition_matrix(birth,0.0,0.4)
+        for z in (0.1,0.5,0.9)
+            @test positive_value(out,z) ≈ derivative_z(tr,z)^k*positive_value(f.expression,evaluate(tr,z)) rtol=2e-9 atol=2e-11
+        end
+        K=finite_state_interval_propagator(birth,0.0,0.4,60;k,genealogy=true)
+        coeffin=[positive_coefficient(f.expression,n) for n in 0:60]
+        ref=K*coeffin
+        @test [positive_coefficient(out,n) for n in 0:12] ≈ ref[1:13] rtol=2e-5 atol=2e-8
+    end
+    callable=GeneralizedBDModel([MarkedBranchingMechanism(:birth,t->0.2+0.1t,
+        [BranchingOutcome(2,1.0)];role=DemographicEvent)],0)
+    cg=transition_ode(callable,0.0,0.8;reltol=1e-12,abstol=1e-14)
+    cm=positive_apply_interval(positive_forward(positive_monomial(1.0,1)),callable,0.0,0.8)
+    @test positive_value(cm,0.37) ≈ evaluate(cg,0.37) rtol=3e-9
+    CK=finite_state_interval_propagator(callable,0.0,0.8,45;reltol=1e-12,abstol=1e-14)
+    cref=CK*[0.0,1.0,zeros(44)...]
+    @test [positive_coefficient(cm,n) for n in 0:10] ≈ cref[1:11] rtol=3e-5 atol=2e-8
+    pw=PiecewiseConstantRate([0.35],[0.2,0.55])
+    piece=GeneralizedBDModel([MarkedBranchingMechanism(:birth,pw,[BranchingOutcome(2,1.0)];role=DemographicEvent)],0)
+    split=compose_transitions(transition_piecewise(piece,0.0,0.35),transition_piecewise(piece,0.35,0.8))
+    seq=positive_apply_interval(positive_apply_interval(positive_forward(positive_monomial(1.0,1)),piece,0.0,0.35),piece,0.35,0.8)
+    direct=positive_apply_interval(positive_forward(positive_monomial(1.0,1)),piece,0.0,0.8)
+    @test positive_value(seq,0.4) ≈ positive_value(direct,0.4) rtol=2e-9
+    @test evaluate(split,0.4) ≈ evaluate(transition_piecewise(piece,0.0,0.8),0.4) rtol=2e-9
+    @test_throws ArgumentError positive_apply_interval(f,birth,0.0,1.0;genealogy_k=1)
+    scaled=positive_rescale(positive_forward(positive_monomial(1.0,1)),1e-100)
+    scaled_out=positive_apply_interval(scaled,birth,0.0,0.2)
+    plain_out=positive_apply_interval(positive_forward(positive_monomial(1.0,1)),birth,0.0,0.2)
+    @test positive_value(scaled_out,0.7) ≈ 1e-100*positive_value(plain_out,0.7) rtol=1e-12
+    d=positive_diagnostics(scaled_out)
+    @test d.logscale ≈ log(1e-100)
+    @test d.expression_nodes==positive_size(scaled_out.expression)
+    sampler=GeneralizedBDModel([MarkedBranchingMechanism(:sample,0.3,[BranchingOutcome(1,1.0)];role=GenealogicalSampling)],0)
+    missing=positive_apply_interval(positive_forward(positive_monomial(1.0,1)),sampler,0.0,1.0)
+    observed_empty=positive_apply_interval(positive_forward(positive_monomial(1.0,1)),sampler,0.0,1.0;genealogy=true)
+    @test positive_value(missing,1.0) ≈ 1.0
+    @test positive_value(observed_empty,1.0) ≈ exp(-0.3)
+end
+
+@testset "C3b positive scheduled observation identities" begin
+    model=GeneralizedBDModel([MarkedBranchingMechanism(:birth,0.0,[BranchingOutcome(2,1.0)];role=DemographicEvent)],0)
+    for input in (positive_monomial(1.0,3),positive_resolvent(0.5),
+                  positive_product(positive_constant(0.25),positive_resolvent(0.5),positive_resolvent(0.5)))
+        f=positive_forward(input)
+        for k in (0,2), p in (0.0,0.4,1.0), r in (0.0,0.35,1.0)
+            for kind in (:count,:presence,:absence,:survey,:unrecorded_survey)
+                obs= if kind==:count
+                    LikelihoodObservation(0.0,kind;value=2,detection=p,removal_probability=r)
+                elseif kind in (:presence,:absence)
+                    LikelihoodObservation(0.0,kind;value=(kind==:presence),detection=p,removal_probability=r)
+                else
+                    LikelihoodObservation(0.0,kind;detection=p,removal_probability=r)
+                end
+                out=positive_apply_observation(f,model,obs;k)
+                U=observation_operator(model,obs,40;k)
+                coeffin=[positive_coefficient(input,n) for n in 0:40]
+                ref=U*coeffin
+                @test [positive_coefficient(out,n) for n in 0:10] ≈ ref[1:11] atol=2e-11 rtol=2e-11
+                @test positive_value(out,1.0) ≈ sum(ref) atol=2e-10 rtol=2e-10
+            end
+        end
+    end
+    for d in (0,1,2)
+        obs=LikelihoodObservation(0.0,:count;value=2,detection=0.8,removal_probability=0.3,
+            removal=:known,removed_count=d)
+        f=positive_forward(positive_monomial(1.0,4))
+        out=positive_apply_observation(f,model,obs)
+        ref=observation_operator(model,obs,8)*[0.,0.,0.,0.,1.,0.,0.,0.,0.]
+        @test [positive_coefficient(out,n) for n in 0:8] ≈ ref atol=2e-12
+    end
+end
+
+@testset "C3b positive genealogical point operators" begin
+    model=GeneralizedBDModel(MarkedBranchingMechanism[],0)
+    M=positive_product(positive_constant(0.3),positive_resolvent(0.4),positive_resolvent(0.4))
+    for (kind,options,k) in ((:branching,(branching_rate=0.7,),2),
+        (:tip,(sampling_rate=0.5,removal_probability=0.3),1),
+        (:ancestor,(sampling_rate=0.5,removal_probability=0.3),2),
+        (:terminal,(sampling_probability=0.8,),2))
+        statuses=kind==:tip ? (:unknown,:removed,:retained) : (:unknown,)
+        for status in statuses
+            kw=kind==:tip ? merge(options,(removal=status,)) : options
+            obs=LikelihoodObservation(0.4,kind;kw...)
+            out=positive_apply_observation(positive_forward(M),model,obs;k)
+            U=observation_operator(model,obs,60;k)
+            coeffin=[positive_coefficient(M,n) for n in 0:60]
+            if kind==:terminal
+                ref=sum(U[n+1,n+1]*coeffin[n+1] for n in 0:60)
+                @test positive_value(out,1.0) ≈ ref atol=2e-11
+            else
+                ref=U*coeffin
+                @test [positive_coefficient(out,n) for n in 0:10] ≈ ref[1:11] atol=2e-12
+                @test positive_value(out,1.0) ≈ sum(ref) atol=2e-11
+            end
+        end
+    end
+    branch=LikelihoodObservation(0.4,:branching;branching_rate=0.7)
+    @test positive_value(positive_apply_observation(positive_forward(M),model,branch;k=0),1.0)==0
 end
 
 _test_resolvent_power(x,n)=positive_product((x for _ in 1:n)...)
