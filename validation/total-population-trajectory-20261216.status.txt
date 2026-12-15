@@ -9,4 +9,4 @@
 - With a neutral process, one reconstructed lineage, hidden population 2, a scheduled count observation, and a fixed total-population endpoint of 3, 50 seeded paths preserve `total == hidden + k` at every state and satisfy the record and terminal constraint.
 - `julia --project=. test/generalized/conditional_sampling.jl`: **3,116/3,116 passed** in 3m12.2s.
 - The suite includes a previous scheduled-survey trajectory distribution check using 200 paths at query times before and after the survey, finite-state CDF cutoffs 35/55, cutoff difference below `1e-8`, and empirical CDF distance below 0.13. Its BFFS omitted-tail bound is at most `1e-8`.
-- Full regression remains to be run for this implementation change.
+- Full `Pkg.test()` regression passed with exit code 0; the 62 suite summaries total **21,838 assertions**, including **3,116/3,116** conditional-sampling checks.
