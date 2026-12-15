@@ -26,7 +26,13 @@ These are acceptance settings for comparisons, not guaranteed error bounds.
 | `time_varying_rates` | Birth rate changes 0.2→0.45 at 0.5, callable sample rate `0.1+0.1t`, presence at 0.6, one sample in `[0,1)`; query 0.25, 0.5, 0.6, 0.8, 1.0 | -2.274042195 |
 
 The complete model, mechanism outcome probabilities, removal semantics and
-observation record are defined in the Julia fixture file. The PMF artifact
+observation record are defined in the Julia fixture file. All seven fixtures
+are exercised by `analytical_c2e.jl`: the five non-cumulative fixtures compare
+the analytical backend with the independent finite-state reference, while the
+two cumulative fixtures check the independent reference likelihood anchors and
+smoothed PMF convergence across population cutoffs 20, 40 and 80. The latter
+checks do not substitute for an analytical cumulative backend comparison.
+The PMF artifact
 stores `Dict{Symbol,Dict{Float64,Vector{Float64}}}` keyed by dataset and
 evaluation time. Likelihood snapshots were generated on Julia 1.13.3 in
 Float64; compare with approximately `2e-8` absolute likelihood tolerance and

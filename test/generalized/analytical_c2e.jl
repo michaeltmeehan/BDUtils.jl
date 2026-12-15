@@ -49,3 +49,24 @@ include("c2e_reference_datasets.jl")
         end
     end
 end
+
+@testset "C2e cumulative reference fixtures" begin
+    cases=c2e_reference_cases()[6:7]
+    for case in cases
+        @testset "$(case.name)" begin
+            ref20=c2e_evaluate_reference_case(case;cutoff=20)
+            ref40=c2e_evaluate_reference_case(case;cutoff=40)
+            ref80=c2e_evaluate_reference_case(case;cutoff=80)
+            @test ref20.loglik ≈ C2E_REFERENCE_LOG_LIKELIHOODS[case.name] atol=2e-8
+            @test ref40.loglik ≈ C2E_REFERENCE_LOG_LIKELIHOODS[case.name] atol=2e-8
+            @test ref80.loglik ≈ C2E_REFERENCE_LOG_LIKELIHOODS[case.name] atol=2e-8
+            @test ref20.loglik ≈ ref80.loglik atol=2e-8
+            for t in filter(t->!any(c->t==c.start||t==c.stop,case.counts),case.times)
+                pmf40=ref40.smoothed[t].post.hidden_pmf
+                pmf80=ref80.smoothed[t].post.hidden_pmf
+                @test sum(abs.(pmf40 .- pmf80[1:length(pmf40)])) < 2e-7
+                @test sum(pmf80[length(pmf40)+1:end]) < 2e-7
+            end
+        end
+    end
+end
