@@ -1,0 +1,30 @@
+# Scheduled-survey continuous trajectory validation — 2026-12-16
+
+## Scope
+
+Distribution-level validation of `analytical_birth_death_trajectory_sample` for linear birth-death paths conditioned on a scheduled count survey and a fixed terminal hidden population.
+
+## Scenario
+
+- Per-capita birth rate: 0.6; death rate: 0.3.
+- Initial hidden population: 2; terminal hidden population at time 1: 2.
+- At time 0.5, observe count 1 with detection probability 0.8 and unknown removal probability 0.25.
+- Compare hidden population at query times 0.25 (before the survey) and 0.75 (after the survey).
+
+## Independent reference and sampling
+
+- For each query time, compute smoothed hidden-population CDFs with `finite_state_smooth`, using fixed terminal likelihood at population 2 and population cutoffs 35 and 55.
+- Require the two cutoff CDFs to agree within `1e-8` at both query times.
+- Draw 200 trajectories with seed `0x5eed_2026`, `max_next=60`, `tail_tolerance=1e-8`, and explicit `allow_approximation=true`.
+- Require each path to reproduce the recorded count and terminal population. Require each result to report approximation and an omitted BFFS tail no larger than `1e-8`.
+- Compare both empirical query-time CDFs against the cutoff-55 reference with a simultaneous 95% DKW envelope. For two query times and 200 samples, the DKW threshold is approximately 0.105; the test uses a conservative acceptance band of 0.13.
+
+## Results
+
+- Focused command `julia --project=. test/generalized/conditional_sampling.jl`: **3,113/3,113 passed** (3m05.0s direct focused run; the isolated Pkg test reported 2m52.4s for this suite).
+- Full regression command `julia --project=. -e 'using Pkg; Pkg.test()'`: **passed, exit code 0**. The test harness reports 62 suite summaries rather than a single aggregate; summing their totals gives **21,835 assertions**. The conditional suite contributed 3,113 and the independent non-cumulative C2e suite 4,138.
+- No empirical CDF distance exceeded the 0.13 band; the tests passed at both query times.
+
+## Limitations
+
+This validates one constant-rate birth-death model with one scheduled count survey and fixed initial/terminal population. Broader survey mixtures, callable-rate distribution laws, random initial populations, genealogy records, and continuous exact-occurrence constraints remain open. The test opts into a bounded, explicitly reported BFFS tail; it does not claim exact finite truncation.

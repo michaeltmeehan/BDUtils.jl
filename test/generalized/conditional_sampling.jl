@@ -114,6 +114,41 @@ using Test, BDUtils, Random, LinearAlgebra
         post.hidden==pre.hidden-only(path.latent_outcomes).outcome.hidden_removed
     end,scheduled_paths)
 
+    # Distribution-level validation of the continuous path law conditioned
+    # on a scheduled count survey and a fixed terminal population. The
+    # finite-state smoother is an independent oracle at both query times.
+    scheduled_queries=[0.25,0.75]
+    function scheduled_bridge_reference(cutoff)
+        initial=zeros(cutoff+1); initial[3]=1.0
+        endpoint=zeros(cutoff+1); endpoint[3]=1.0
+        finite_state_smooth(bd_model,initial,scheduled_record,1.0,cutoff;
+            query_times=scheduled_queries,terminal_likelihood=endpoint)
+    end
+    scheduled_ref_lo=scheduled_bridge_reference(35)
+    scheduled_ref_hi=scheduled_bridge_reference(55)
+    scheduled_ref_cdf=Dict(t=>cumsum(scheduled_ref_hi.smoothed[t].post.hidden_pmf)
+        for t in scheduled_queries)
+    cutoff_cdf_error=maximum(maximum(abs.(
+        cumsum(scheduled_ref_lo.smoothed[t].post.hidden_pmf).-scheduled_ref_cdf[t][1:36]))
+        for t in scheduled_queries)
+    @test cutoff_cdf_error<1e-8
+    scheduled_bridge_paths=[analytical_birth_death_trajectory_sample(MersenneTwister(7200+i),
+        0.6,0.3,2,scheduled_record,1.0;query_times=scheduled_queries,
+        terminal_likelihood=backward_fixed_endpoint(2),max_next=60,tail_tolerance=1e-8,
+        allow_approximation=true)
+        for i in 1:200]
+    @test all(path->path.approximate && path.max_tail_bound<=1e-8 &&
+        last(path.states).hidden==2 &&
+        only(path.latent_outcomes).outcome.recorded_count==1,scheduled_bridge_paths)
+    schedule_cdf_error=maximum(begin
+        values=[last(filter(s->s.time<=t,path.states)).hidden for path in scheduled_bridge_paths]
+        empirical=[count(<=(n),values)/length(values) for n in 0:55]
+        maximum(abs.(empirical.-scheduled_ref_cdf[t]))
+    end for t in scheduled_queries)
+    # Simultaneous 95% DKW bound for two query-time CDFs at n=200 is 0.105;
+    # the 0.13 band includes finite-state cutoff error and Monte Carlo margin.
+    @test schedule_cdf_error<0.13
+
     # Pure birth over a short interval. Finite-state coefficients are an
     # independent oracle for both conditional directions.
     tr=LFTransition(0.0,0.35,0.35)
