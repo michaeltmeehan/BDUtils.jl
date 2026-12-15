@@ -785,6 +785,25 @@ latest full-suite and focused counts. These tests validate the implemented
 forward domain only; they do not establish cumulative backward/smoothing
 correctness or a computational speed advantage.
 
+## Cumulative exact demographic occurrence outcomes
+
+The positive cumulative point operator now accepts hidden-source occurrences
+with offspring classes 0, 1 and 2, applying `M′(z)`, `zM′(z)` and
+`z²M′(z)` respectively before multiplying by the outcome rate. Removal status
+filters offspring 0 separately from retained classes; active count windows
+use the exact outcome index for each increment. Reconstructed offspring-2
+births add one hidden individual and use the ordered `2k` side-branch rate,
+with the corresponding independent augmented finite-state operator updated
+to the same convention.
+
+Birth and death schedule fixtures condition on one point event and one exact
+cumulative count. Log likelihood and the full final hidden-population PMF
+agree with `finite_state_cumulative_smooth` within `2e-9` for both event
+classes. A direct reconstructed side-branch birth operator agrees with the
+independent finite-state point matrix to `1e-14`. The focused additions
+contribute 47 assertions. Other occurrence source/outcome combinations and
+cumulative backward recursion/smoothing remain unsupported.
+
 ## C3c exact backward likelihood for state-preserving counts
 
 `backward_linear_event_count(rate, duration, count)` evaluates the exact

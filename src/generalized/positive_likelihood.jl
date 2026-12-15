@@ -789,7 +789,7 @@ function positive_marker_apply_genealogy_observation(message::PositiveMarkerMess
     PositiveMarkerMessage(coefficients,message.bounds,message.logscale)
 end
 
-"Apply an exact complementary occurrence and increment every matching active window."
+"Apply an exact occurrence and increment every matching active count window."
 function positive_marker_apply_occurrence(message::PositiveMarkerMessage,
         model::GeneralizedBDModel,obs::LikelihoodObservation,windows::AbstractVector;
         active=nothing,k::Integer=0)
@@ -819,8 +819,6 @@ function positive_marker_apply_occurrence(message::PositiveMarkerMessage,
     coefficients=Dict{Tuple,PositiveForwardLikelihood}()
     for (index,f) in message.coefficients, (oi,outcome) in enumerate(mech.outcomes)
         (mark===nothing || outcome.marks[mark]>0) || continue
-        outcome.offspring in (0,1) ||
-            throw(ArgumentError("complementary occurrence requires offspring-0 removal and offspring-1 retention outcomes"))
         removed=outcome.offspring==0
         _matches_removal(status,removed) || continue
         increment=_cc_increment(mech.name,outcome.offspring,windows,oi)
@@ -829,11 +827,17 @@ function positive_marker_apply_occurrence(message::PositiveMarkerMessage,
         expression=positive_constant(0.0)
         if source in (:both,:hidden)
             expression=positive_differentiate(f.expression)
-            outcome.offspring==1 && (expression=positive_product(positive_monomial(1.0,1),expression))
+            outcome.offspring>0 && (expression=positive_product(
+                positive_monomial(1.0,outcome.offspring),expression))
             expression=positive_product(positive_constant(rate*outcome.probability),expression)
         end
         if source in (:both,:reconstructed) && !removed && k>0
-            reconstructed=positive_product(positive_constant(k*rate*outcome.probability),f.expression)
+            # A retained offspring-1 event leaves the reconstructed lineage
+            # unchanged. A birth on a reconstructed lineage has two ordered
+            # side-branch assignments and adds one hidden individual.
+            sidebranches=outcome.offspring==2 ? 2k : k
+            reconstructed=positive_product(positive_constant(sidebranches*rate*outcome.probability),
+                outcome.offspring==2 ? positive_product(positive_monomial(1.0,1),f.expression) : f.expression)
             expression=positive_sum(expression,reconstructed)
         end
         term=PositiveForwardLikelihood(expression;logscale=f.logscale)
@@ -893,8 +897,9 @@ end
 """Run a positive analytical forward filter for cumulative windows and surveys.
 
 Continuous mechanism outcomes are counted exactly by finite marker support;
-complementary occurrence point records increment every matching active window,
-and scheduled count/presence/absence/survey records apply coefficientwise.
+recorded occurrence outcomes 0/1/2 increment matching active windows and use
+the corresponding hidden-population shift, and scheduled
+count/presence/absence/survey records apply coefficientwise.
 Genealogy point operators update the lineage count, and a fixed `genealogy_k`
 sets the initial count before the schedule starts.
 """

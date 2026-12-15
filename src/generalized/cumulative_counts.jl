@@ -254,7 +254,8 @@ function _cc_occurrence_components(model,o,nmax,k)
         if source in (:both,:reconstructed) && !removed && _matches_removal(status,false)
             for i in 0:nmax
                 dest=i+out.offspring-1
-                dest<=nmax && (M[dest+1,i+1]+=k*rate*Float64(out.probability))
+                sidebranches=out.offspring==2 ? 2k : k
+                dest<=nmax && (M[dest+1,i+1]+=sidebranches*rate*Float64(out.probability))
             end
         end
         push!(terms,(oi,out.offspring,M))

@@ -386,15 +386,18 @@ observations. It supports multiple overlapping windows, outcome and
 outcome-index selectors, exact count selection at each window's stop, and
 piecewise/callable rates. Marker count truncation is exact; the population PGF
 is untruncated. This is forward-only and keeps all window coordinates over the
-full schedule. Complementary exact occurrences are supported when the
-mechanism outcomes encode removal as offspring 0 and retention as offspring
-1. The reconstructed-lineage count propagates through continuous intervals
-using the existing genealogy derivative factor. Scheduled branching, tip,
-ancestor and terminal point operators apply coefficientwise; branching and tip
-events update the lineage count, and matching active mechanism windows receive
-the point-event marker increment. Other event classes, marker
-activation/extraction adjoints, cumulative backward messages and smoothing are
-not yet implemented.
+full schedule. Exact occurrence records on hidden individuals support
+offspring-0 removal, offspring-1 retained events and offspring-2 births, with
+the appropriate hidden-population shift and outcome-specific count increments.
+Reconstructed offspring-1 occurrences use the existing `k` factor;
+offspring-2 side-branch births use the ordered `2k` convention and add one
+hidden individual. The reconstructed-lineage count propagates through
+continuous intervals using the existing genealogy derivative factor.
+Scheduled branching, tip, ancestor and terminal point operators apply
+coefficientwise; branching and tip events update the lineage count, and
+matching active mechanism windows receive the point-event marker increment.
+Other occurrence source/outcome combinations, marker activation/extraction
+adjoints, cumulative backward messages and smoothing are not yet implemented.
 Independent evidence and tolerances are recorded in the overnight development
 progress register.
 

@@ -56,11 +56,17 @@ operators coefficientwise, updating the lineage count at branching and tip
 events; matching active mechanism windows receive the corresponding point
 event count. Marker support remains exact and the population PGF remains
 untruncated.
-The supported driver handles complementary occurrence records with
-offspring-0 removal and offspring-1 retention outcomes, incrementing every
-matching active marker once per realized outcome. It rejects genealogy point
-records and occurrence mechanisms outside that two-outcome convention.
-Cumulative backward recursion and smoothing remain unimplemented.
+For a recorded occurrence on a hidden individual, the cumulative driver now
+supports offspring 0, 1 and 2. The population PGF update is proportional to
+`z^offspring * M′(z)`, the removal filter treats only offspring 0 as removing,
+and each active matching marker increments according to the realized outcome
+index. Reconstructed offspring-1 occurrences retain their existing `kω`
+factor; a reconstructed offspring-2 birth contributes `2kω z M(z)` under the
+documented ordered side-branch convention. Exact hidden birth/death schedules
+match the independent augmented finite-state likelihood and final PMF within
+`2e-9`, and the reconstructed side-branch point operator matches its
+independent finite-state operator. Cumulative backward recursion and
+smoothing remain unimplemented.
 No approximate simplification or pole merging is performed. Diagnostics are
 available through `positive_size`; broader cost estimates and automatic growth
 limits remain future work.

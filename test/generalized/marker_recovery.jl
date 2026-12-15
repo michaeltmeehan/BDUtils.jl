@@ -255,6 +255,45 @@ end
     end
 end
 
+@testset "cumulative exact demographic births and deaths" begin
+    cases=[
+        (name=:birth,offspring=2,initial_population=1,removal=:retained,rate=0.22),
+        (name=:death,offspring=0,initial_population=2,removal=:removed,rate=0.31)]
+    for case in cases
+        model=GeneralizedBDModel([MarkedBranchingMechanism(case.name,case.rate,
+            [BranchingOutcome(case.offspring,1.0,[1])];role=DemographicEvent)],1)
+        window=[CumulativeCountObservation(case.name,0.0,1.0,1;outcome_indices=[1])]
+        occurrence=LikelihoodObservation(0.5,:occurrence;mechanism=case.name,
+            source=:hidden,removal=case.removal,mark_index=1)
+        result=positive_cumulative_forward_filter(model,
+            positive_forward(positive_monomial(1.0,case.initial_population)),
+            [occurrence],window,1.0)
+        initial=zeros(31); initial[case.initial_population+1]=1.0
+        reference=finite_state_cumulative_smooth(model,initial,[occurrence],window,1.0,30;
+            query_times=[1.0])
+        mass=sum(positive_marker_value(result.message,1.0,(1,)))
+        @test result.loglik ≈ reference.loglik atol=2e-9
+        @test log(mass) ≈ reference.loglik atol=2e-9
+        for n in 0:20
+            @test positive_marker_population_value(result.message,n,(1,))/mass ≈
+                reference.smoothed[1.0].post.hidden_pmf[n+1] atol=2e-9
+        end
+    end
+    sidebranch_model=GeneralizedBDModel([MarkedBranchingMechanism(:birth,0.22,
+        [BranchingOutcome(2,1.0,[1])];role=GenealogicalSampling)],1)
+    sidebranch_window=[CumulativeCountObservation(:birth,0.0,1.0,1;outcome_indices=[1])]
+    sidebranch=LikelihoodObservation(0.5,:occurrence;mechanism=:birth,
+        source=:reconstructed,removal=:retained,mark_index=1)
+    message=positive_marker_message(positive_forward(positive_monomial(1.0,1)),(1,))
+    propagated=positive_marker_apply_occurrence(message,sidebranch_model,sidebranch,
+        sidebranch_window;active=[true],k=1)
+    nmax=4
+    point_operator=B._cc_lift_occurrence(sidebranch_model,sidebranch,nmax,1,sidebranch_window)
+    source=B._cc_state_index(1,(0,),nmax,(1,))
+    target=B._cc_state_index(2,(1,),nmax,(1,))
+    @test positive_marker_population_value(propagated,2,(1,)) ≈ point_operator[target,source] atol=1e-14
+end
+
 
 @testset "multivariate marked resolvent" begin
     f(c,s=0.0) = B.PositiveForwardLikelihood(B.positive_constant(c); logscale=s)

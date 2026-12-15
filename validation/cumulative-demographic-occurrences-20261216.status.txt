@@ -1,0 +1,39 @@
+Aim 1 Package C / cumulative exact demographic occurrences
+Date: 2026-12-16
+Branch: feature/generalised-sampling
+
+Implementation:
+  The positive cumulative exact-occurrence operator now handles outcomes
+  offspring 0, 1 and 2 for hidden-source events. It applies the matching
+  population shift z^offspring*M'(z), filters offspring 0 as removal, and
+  increments every active matching count window using the realized outcome
+  index. Reconstructed offspring-1 events retain rate k*ω; reconstructed
+  offspring-2 side-branch births use the ordered 2k*ω convention and add one
+  hidden individual. The independent augmented finite-state point operator
+  now uses the same 2k factor for that birth class.
+
+Focused command:
+  julia --project=. test/generalized/marker_recovery.jl
+Result: all testsets passed, 471 assertions total. The 47 new assertions
+include exact cumulative hidden birth and death schedules and a direct
+reconstructed side-branch point-operator comparison.
+
+Independent comparisons:
+  A hidden offspring-2 birth and a hidden offspring-0 death are each observed
+  at t=0.5 and constrained by an exact matching cumulative count of one over
+  [0,1). For both cases, analytical log likelihood and the final hidden
+  population PMF agree with finite_state_cumulative_smooth within 2e-9 for
+  populations 0–20 (the reference cutoff is 30). The reconstructed birth
+  operator from hidden population 1 with k=1 agrees with the independently
+  enumerated augmented finite-state point matrix within 1e-14.
+
+Full regression command:
+  julia --project=. -e 'using Pkg; Pkg.test()'
+Result: BDUtils tests passed, 18,705 assertions total. This adds 47 checks to
+the prior 18,658-test suite and includes the 4,138 non-cumulative and 22
+cumulative C2e reference checks.
+
+Scope limit:
+  Other occurrence source/outcome combinations, population-changing
+  cumulative backward intervals, marker activation/extraction adjoints and
+  cumulative smoothing remain open.
