@@ -51,4 +51,14 @@ end
     end
     coeffs=positive_marker_population_coefficient(propagated,2)
     @test positive_marker_value(coeffs,0.3,(1,)) ≈ positive_marker_population_value(propagated,2,(1,))
+    k=2
+    gprop=positive_marker_lf_compose(initial,tr;genealogy_k=k)
+    base=positive_marker_lf_compose(initial,tr)
+    dpg=positive_lf_derivative_power(positive_monomial(1.0,0),tr,k)
+    dcoeff=[positive_coefficient(dpg,j) for j in 0:8]
+    for n in 0:8
+        a=positive_marker_population_value(gprop,n,(0,))
+        direct=sum(dcoeff[j+1]*positive_marker_population_value(base,n-j,(0,)) for j in 0:n)
+        @test a ≈ direct rtol=2e-9 atol=1e-12
+    end
 end
