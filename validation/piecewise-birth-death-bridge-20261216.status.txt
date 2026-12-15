@@ -1,0 +1,33 @@
+Aim 1 Package B / R17 piecewise birth-death bridge validation
+Date: 2026-12-16
+Branch: feature/generalised-sampling
+
+Focused command:
+  julia --project=. test/generalized/conditional_sampling.jl
+Result: passed, 3,110 assertions total (2m17.7s).
+
+Independent distributional oracle:
+  Birth and death rates are piecewise constant with a shared horizon of 1:
+  birth 0.55 before t=0.45 and 0.85 afterwards; death 0.25 before t=0.7
+  and 0.4 afterwards. The bridge starts at population 2 and is conditioned
+  on population 2 at time 1. The midpoint population CDF comes from the
+  independently assembled finite-state smoother with cutoffs 35 and 55.
+  Their maximum CDF difference is below 1e-8. Across 250 independently
+  seeded bridge paths, the empirical midpoint CDF differs from the cutoff-55
+  reference by less than 0.10 at every population threshold. The 95% DKW
+  bound for 250 draws is approximately 0.086; the 0.10 band includes margin
+  for finite-state truncation and Monte Carlo variation.
+
+Full regression:
+  julia --project=. -e 'using Pkg; Pkg.test()'
+Result: BDUtils tests passed, 18,587 assertions total. The run includes the
+new conditional bridge checks, all 4,138 non-cumulative C2e fixture checks,
+22 cumulative C2e reference checks, and all existing suites.
+
+Scope and cost:
+  The piecewise-rate endpoint bridge has distribution-level validation at an
+  intermediate time. The 250-path focused suite took 2m17.7s, reflecting
+  repeated analytical endpoint likelihood solves during waiting-time
+  inversion. This does not validate callable-rate birth-death distributions,
+  observation-conditioned continuous paths, genealogy events, or rare
+  endpoint regimes.

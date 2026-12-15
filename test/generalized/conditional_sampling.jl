@@ -73,6 +73,31 @@ using Test, BDUtils, Random, LinearAlgebra
     piecewise_F=(exp(0.4*0.5+0.8*(0.75-0.5))-1)/(exp(0.4*0.5+0.8*0.5)-1)
     @test abs(count(<=(0.75),piecewise_birth_times)/length(piecewise_birth_times)-piecewise_F)<0.08
 
+    # Distribution-level piecewise-rate birth-death bridge check. The
+    # independently truncated finite-state smoother supplies the midpoint
+    # population law; two cutoffs check that its tail is negligible here.
+    piecewise_b=PiecewiseConstantRate([0.45],[0.55,0.85])
+    piecewise_d=PiecewiseConstantRate([0.7],[0.25,0.4])
+    piecewise_bd=GeneralizedBDModel([
+        MarkedBranchingMechanism(:birth,piecewise_b,[BranchingOutcome(2,1.0)];role=DemographicEvent),
+        MarkedBranchingMechanism(:death,piecewise_d,[BranchingOutcome(0,1.0)];role=DemographicEvent)],0)
+    function piecewise_bd_reference(cutoff)
+        initial=zeros(cutoff+1); initial[3]=1.0
+        endpoint=zeros(cutoff+1); endpoint[3]=1.0
+        finite_state_smooth(piecewise_bd,initial,LikelihoodObservation[],1.0,cutoff;
+            query_times=[0.5],terminal_likelihood=endpoint).smoothed[0.5].post.hidden_pmf
+    end
+    piecewise_ref_lo=piecewise_bd_reference(35)
+    piecewise_ref_hi=piecewise_bd_reference(55)
+    piecewise_ref_cdf=cumsum(piecewise_ref_hi)
+    @test maximum(abs.(cumsum(piecewise_ref_lo).-piecewise_ref_cdf[1:length(piecewise_ref_lo)]))<1e-8
+    piecewise_paths=[birth_death_endpoint_bridge_sample(MersenneTwister(6500+i),
+        piecewise_b,piecewise_d,1.0,2,2).states for i in 1:250]
+    piecewise_empirical=[count(path->last(filter(s->s.time<=0.5,path)).population<=n,
+        piecewise_paths)/length(piecewise_paths) for n in 0:55]
+    # DKW 95% bound for n=250 is 0.086; 0.10 also covers finite-state tail error.
+    @test maximum(abs.(piecewise_empirical.-piecewise_ref_cdf))<0.10
+
     # Mix continuous hidden births/deaths with a scheduled count observation
     # and a fixed terminal endpoint.
     scheduled_record=[LikelihoodObservation(0.5,:count;value=1,detection=0.8,removal_probability=0.25)]
