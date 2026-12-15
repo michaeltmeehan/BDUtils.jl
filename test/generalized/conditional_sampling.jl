@@ -185,6 +185,10 @@ using Test, BDUtils, Random, LinearAlgebra
     endpoint=backward_fixed_endpoint(1)
     @test analytical_bffs_sample(rng,finite,0,1,endpoint;max_next=3,tail_tolerance=1e-12)==1
     @test analytical_bffs_pmf(finite,0,1,endpoint;max_next=3)==[0.0,1.0]
+    @test analytical_bffs_sample(rng,finite,0,2,backward_basis(1.0,0);
+        max_next=2,tail_tolerance=0.0)==2
+    @test_throws ArgumentError analytical_bffs_sample(rng,finite,0,2,backward_basis(1.0,0);
+        max_next=0,tail_tolerance=0.0)
     @test_throws ArgumentError analytical_ffbs_trajectory_sample(rng,model,initial,1.0;
         terminal_likelihood=backward_fixed_endpoint(2),max_population=3,max_previous=3)
     @test_throws ArgumentError analytical_bffs_trajectory_sample(rng,model,initial,

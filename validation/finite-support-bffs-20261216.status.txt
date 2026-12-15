@@ -1,0 +1,16 @@
+# Finite-support BFFS extraction — 2026-12-16
+
+## Change and checks
+
+`analytical_bffs_sample` now derives a finite upper support bound from the propagated positive PGF and rejects a configured `max_next` below that bound, even when the truncated prefix itself has positive weight. Finite support remains exact when `max_next` reaches the bound.
+
+The conditional-sampling tests check a deterministic identity interval at population two: `max_next=2` returns exactly two with zero tail tolerance, while `max_next=0` fails. Existing deterministic zero-population and endpoint cases remain covered.
+
+## Validation
+
+- `julia --project=. test/generalized/conditional_sampling.jl`: **3,118/3,118 passed** in 4m39.1s.
+- Full `Pkg.test()` remains to be run after this change.
+
+## Scope
+
+This addresses finite propagated support for BFFS one-step transitions. Infinite support still uses analytical residual mass, explicit approximation opt-in, and returned tail diagnostics. Broader support/error checks for heterogeneous schedule trajectory samplers remain outstanding.

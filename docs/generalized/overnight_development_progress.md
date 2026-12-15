@@ -212,3 +212,9 @@ The evidence above is computational validation of the implemented analytical fil
 - Corrected boundary reporting so `:initial` represents the post-origin observation state and a final `:terminal` state is emitted after horizon observations. This fixes an origin-boundary state inconsistency discovered while validating the nonzero-lineage case.
 - A fixed total-population endpoint with one lineage and a scheduled count survey passes across 50 seeded trajectories; each state obeys `total == hidden + k`. Focused conditional suite passed **3,116/3,116** (3m12s); full `Pkg.test()` passed with **21,838 assertions**.
 - The separate continuous birth-death sampler still supports scheduled survey observations only. Sampled tips and lineage-changing genealogy records remain with the general analytical FFBS/BFFS trajectory APIs.
+
+## Continued work — A finite-support BFFS extraction
+
+- BFFS now checks the analytical propagated PGF degree and rejects max_next below a known finite support bound; a sufficient cap samples the exact law with zero omitted tail.
+- Deterministic identity-transition tests cover population two at cap 2 (exact sample) and cap 0 (explicit failure). The focused conditional suite passed **3,118/3,118** in 4m39.1s.
+- Full regression remains to be run. Details: [inite-support-bffs-20261216.status.txt](../../validation/finite-support-bffs-20261216.status.txt).

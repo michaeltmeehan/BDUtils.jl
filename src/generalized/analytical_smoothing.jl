@@ -550,6 +550,8 @@ function analytical_bffs_sample(rng::AbstractRNG, tr::LFTransition, k::Integer,
         propagated_coeffs=_positive_taylor(propagated,big(0.0),limit,IdDict())
         weights=[weight(j,propagated_coeffs) for j in 0:limit]
         total=sum(weights); total>0 || throw(ArgumentError("conditional transition has no positive support"))
+        support_bound===nothing || limit==support_bound ||
+            throw(ErrorException("BFFS extraction limit is below finite support $support_bound"))
         full=BigFloat(_backward_value_big(backward_apply_interval(backward,tr;genealogy_k=k),previous))
         residual=max(BigFloat(0),full-total)
         total-full > BigFloat("1e-12")*abs(full) &&
