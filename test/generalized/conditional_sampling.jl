@@ -73,6 +73,22 @@ using Test, BDUtils, Random, LinearAlgebra
     piecewise_F=(exp(0.4*0.5+0.8*(0.75-0.5))-1)/(exp(0.4*0.5+0.8*0.5)-1)
     @test abs(count(<=(0.75),piecewise_birth_times)/length(piecewise_birth_times)-piecewise_F)<0.08
 
+    # Mix continuous hidden births/deaths with a scheduled count observation
+    # and a fixed terminal endpoint.
+    scheduled_record=[LikelihoodObservation(0.5,:count;value=1,detection=0.8,removal_probability=0.25)]
+    scheduled_paths=[analytical_birth_death_trajectory_sample(MersenneTwister(7000+i),
+        0.6,0.3,2,scheduled_record,1.0;query_times=[0.25,0.75],
+        terminal_likelihood=backward_fixed_endpoint(2),max_next=30,tail_tolerance=1e-8,
+        allow_approximation=true) for i in 1:60]
+    @test all(path->last(path.states).hidden==2,scheduled_paths)
+    @test all(path->only(path.latent_outcomes).outcome.recorded_count==1,scheduled_paths)
+    @test all(path->any(s->s.time==0.25,path.states)&&any(s->s.time==0.75,path.states),scheduled_paths)
+    @test all(path->begin
+        pre=only(filter(s->s.time==0.5&&s.event==:terminal,path.states))
+        post=only(filter(s->s.time==0.5&&s.event==:observation,path.states))
+        post.hidden==pre.hidden-only(path.latent_outcomes).outcome.hidden_removed
+    end,scheduled_paths)
+
     # Pure birth over a short interval. Finite-state coefficients are an
     # independent oracle for both conditional directions.
     tr=LFTransition(0.0,0.35,0.35)

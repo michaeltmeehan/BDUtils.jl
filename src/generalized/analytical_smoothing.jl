@@ -221,6 +221,82 @@ function birth_death_endpoint_bridge_sample(rng::AbstractRNG,birth_rate,
         rate_kinds=(birth=typeof(birth_rate),death=typeof(death_rate))))
 end
 
+function _localize_birth_death_rate(rate,left,right)
+    rate isa Real && return rate
+    if rate isa PiecewiseConstantRate
+        breaks=Float64[x-left for x in rate.breakpoints if left<x<right]
+        values=Float64[rate(left)]
+        append!(values,(rate(left+x) for x in breaks))
+        return PiecewiseConstantRate(breaks,values)
+    end
+    applicable(rate,left) || throw(ArgumentError("rate must be constant, piecewise-constant, or callable"))
+    t->rate(left+t)
+end
+
+"""Sample a continuous birth-death path with scheduled survey observations.
+
+The initial hidden population is fixed. Analytical BFFS draws the hidden
+population at each observation or query boundary conditional on the later
+record, and `birth_death_endpoint_bridge_sample` fills each interval with a
+continuous-time Doob bridge. Supported scheduled observations are finite count,
+survey, unrecorded survey, presence, absence and threshold records. Genealogy
+and exact continuous-occurrence records are not included.
+"""
+function analytical_birth_death_trajectory_sample(rng::AbstractRNG,birth_rate,
+        death_rate,initial_population::Integer,observations::AbstractVector{<:LikelihoodObservation},
+        horizon::Real;origin::Real=0.0,query_times=Float64[],
+        terminal_likelihood::BackwardLikelihood=backward_basis(1.0,0),
+        max_next::Integer=10000,tail_tolerance::Real=1e-10,
+        allow_approximation::Bool=false,time_tolerance::Real=1e-10,
+        max_bisections::Integer=128,max_events::Integer=100000)
+    isfinite(origin)&&isfinite(horizon)&&origin<=horizon || throw(ArgumentError("invalid trajectory interval"))
+    0<=initial_population<=typemax(Int) || throw(ArgumentError("initial population must fit nonnegative Int"))
+    supported=(:count,:survey,:unrecorded_survey,:presence,:absence,:threshold)
+    all(o->o.kind in supported,observations) ||
+        throw(ArgumentError("continuous birth-death trajectories support scheduled survey observations only"))
+    model=GeneralizedBDModel(MarkedBranchingMechanism[
+        MarkedBranchingMechanism(:birth,birth_rate,[BranchingOutcome(2,1.0)];role=DemographicEvent),
+        MarkedBranchingMechanism(:death,death_rate,[BranchingOutcome(0,1.0)];role=DemographicEvent)],0)
+    initial=positive_forward(positive_monomial(1.0,initial_population))
+    result=analytical_smooth(model,initial,observations,horizon;origin,query_times,terminal_likelihood)
+    result.impossible && throw(ArgumentError("cannot sample a path for an impossible record"))
+    hidden=Int(initial_population); times=result.times; states=NamedTuple[]; latent=NamedTuple[]; diagnostics=NamedTuple[]
+    push!(states,(time=Float64(origin),hidden=hidden,event=:initial))
+    function sample_observations_at!(t)
+        for e in filter(x->x.event.time==t,result.history)
+            obs=e.event.observation
+            outcome=analytical_sample_observation_outcome(rng,model,obs,hidden,0,e.backward_post)
+            hidden=outcome.post_hidden
+            push!(latent,(time=t,observation=obs,outcome=outcome))
+            push!(states,(time=t,hidden=hidden,event=:observation))
+        end
+        nothing
+    end
+    sample_observations_at!(Float64(origin))
+    for j in 2:length(times)
+        left=times[j-1]; right=times[j]
+        tr=transition_piecewise(model,left,right)
+        backward_right=result.backward[right].pre.message
+        endpoint=analytical_bffs_sample(rng,tr,0,hidden,backward_right;max_next,tail_tolerance,
+            allow_approximation,return_diagnostics=true)
+        local_birth=_localize_birth_death_rate(birth_rate,left,right)
+        local_death=_localize_birth_death_rate(death_rate,left,right)
+        bridge=birth_death_endpoint_bridge_sample(rng,local_birth,local_death,right-left,
+            hidden,endpoint.value;time_tolerance,max_bisections,max_events)
+        for state in bridge.states[2:end]
+            push!(states,(time=left+state.time,hidden=state.population,event=state.event))
+        end
+        push!(diagnostics,(start=left,stop=right,endpoint_tail_bound=endpoint.tail_bound,
+            endpoint_approximate=endpoint.approximate,bridge=bridge.diagnostics))
+        hidden=endpoint.value
+        sample_observations_at!(right)
+    end
+    (states=states,latent_outcomes=latent,diagnostics=diagnostics,loglik=result.loglik,
+        approximate=any(x->x.endpoint_approximate,diagnostics),
+        max_tail_bound=maximum((x.endpoint_tail_bound for x in diagnostics);init=0.0),
+        analytical_result=result)
+end
+
 """Pair analytical forward and backward messages without truncating the population.
 
 The returned probability and quantile functions extract individual coefficients;
