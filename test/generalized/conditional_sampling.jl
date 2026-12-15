@@ -329,6 +329,21 @@ using Test, BDUtils, Random, LinearAlgebra
     @test length(count_path.latent_outcomes)==1
     @test count_path.latent_outcomes[1].outcome.recorded_count==1
     @test count_path.latent_outcomes[1].outcome.post_hidden==2
+    # With a fixed post-population of two, independent enumeration gives
+    # conditional removal probability 1/3 across the two compatible pairs.
+    latent_record=LikelihoodObservation(0.5,:count;value=1,detection=0.5,
+        removal_probability=0.4,removal=:unknown)
+    latent_forward=positive_forward(positive_sum(positive_monomial(0.5,2),
+        positive_monomial(0.5,3)))
+    latent_ffbs=[analytical_ffbs_observation_outcome(MersenneTwister(50_000+i),
+        neutral_count,latent_record,2,0,latent_forward;max_previous=4,
+        tail_tolerance=1e-12,allow_approximation=true) for i in 1:250]
+    @test all(x->x.tail_bound<=1e-12,latent_ffbs)
+    @test all(x->x.recorded_count==1,latent_ffbs)
+    @test all(x->x.hidden_removed==x.pre_hidden-2,latent_ffbs)
+    # For 250 Bernoulli draws, Hoeffding's 95% bound is below 0.087;
+    # the 0.12 acceptance band leaves room for this finite-sample variation.
+    @test abs(count(x->x.hidden_removed==1,latent_ffbs)/length(latent_ffbs)-1/3)<0.12
     count_ffbs=analytical_ffbs_trajectory_sample(MersenneTwister(100),neutral_count,
         positive_forward(positive_monomial(1.0,2)),1.0;observations=count_record,
         max_population=4,max_previous=4,tail_tolerance=1e-12)
