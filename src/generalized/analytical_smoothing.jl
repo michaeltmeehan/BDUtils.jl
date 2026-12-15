@@ -413,7 +413,7 @@ function analytical_sample_observation_outcome(rng::AbstractRNG,model::Generaliz
         status=get(obs.options,:removal,:unknown)
         for (removed,dest,q) in ((true,hidden,r),(false,hidden+1,1-r))
             _matches_removal(status,removed) || continue
-            add((kind=:tip,removed=removed,post_hidden=dest),ψ*q,dest)
+            add((kind=:tip,removed=removed,post_hidden=dest,k_post=k-1),ψ*q,dest)
         end
     else
         throw(ArgumentError("latent outcome sampling is not implemented for $(obs.kind)"))
@@ -425,6 +425,87 @@ function analytical_sample_observation_outcome(rng::AbstractRNG,model::Generaliz
         target<acc && return merge(candidates[i],(conditional_probability=Float64(weights[i]/total),))
     end
     merge(candidates[end],(conditional_probability=Float64(weights[end]/total),))
+end
+
+function _analytical_sample_pmf(rng,summary;max_population::Integer,tail_tolerance::Real,
+        allow_approximation::Bool)
+    max_population>=0 && 0<=tail_tolerance<1 || throw(ArgumentError("invalid population extraction controls"))
+    pmf=summary.probabilities_hidden(max_population)
+    any(x->x < -1e-12,pmf) && throw(DomainError(minimum(pmf),"negative smoothed population probability"))
+    prefix=sum(max(0.0,x) for x in pmf)
+    tail=max(0.0,1-prefix)
+    tail<=tail_tolerance || throw(ErrorException("population extraction omits posterior mass at most $tail; increase max_population"))
+    tail>0 && !allow_approximation && throw(ErrorException("population extraction is approximate with omitted mass $tail; explicitly enable approximation"))
+    total=prefix; total>0 || throw(ArgumentError("conditional population has no extracted support"))
+    u=rand(rng)*total; acc=0.0
+    for (i,p) in enumerate(pmf)
+        acc+=max(0.0,p)
+        u<acc && return (value=i-1,tail_bound=tail,approximate=tail>0,max_population=Int(max_population))
+    end
+    i=findlast(>(0),pmf)
+    i===nothing && throw(ArgumentError("conditional population has no positive support"))
+    (value=i-1,tail_bound=tail,approximate=tail>0,max_population=Int(max_population))
+end
+
+"""Sample an analytical BFFS population trajectory over a non-cumulative record.
+
+The initial state is drawn from the smoothed origin message. Each interval is
+sampled using its analytical LF transition and right-end backward message;
+latent outcomes at supported observation times are sampled conditionally. The
+returned record includes states, latent events, and all tail/approximation
+diagnostics. Infinite supports require explicit tolerance-controlled
+approximation opt-in.
+"""
+function analytical_bffs_trajectory_sample(rng::AbstractRNG,model::GeneralizedBDModel,
+        initial::PositiveForwardLikelihood,observations::AbstractVector{<:LikelihoodObservation},horizon::Real;
+        genealogy=nothing,origin::Real=0.0,initial_lineages::Integer=(genealogy===nothing ? 0 : 1),
+        terminal_likelihood::BackwardLikelihood=backward_basis(1.0,0),
+        genealogy_mechanisms=Symbol[],query_times=Float64[],max_population::Integer=10000,
+        max_next::Integer=10000,tail_tolerance::Real=1e-10,allow_approximation::Bool=false)
+    supported=(:count,:survey,:unrecorded_survey,:presence,:absence,:threshold,:occurrence,:tip)
+    gevents=genealogy===nothing ? LikelihoodObservation[] : genealogy isa GenealogySchedule ? genealogy.events :
+        throw(ArgumentError("genealogy must be a GenealogySchedule"))
+    all(o->o.kind in supported,vcat(collect(observations),gevents)) ||
+        throw(ArgumentError("trajectory outcome sampler does not support every requested observation kind"))
+    result=analytical_smooth(model,initial,observations,horizon;genealogy,origin,initial_lineages,
+        terminal_likelihood,genealogy_mechanisms,query_times)
+    result.impossible && throw(ArgumentError("cannot sample a trajectory for an impossible record"))
+    summary=result.smoothed[Float64(origin)].pre
+    initial_draw=_analytical_sample_pmf(rng,summary;max_population,tail_tolerance,allow_approximation)
+    hidden=initial_draw.value; k=initial_lineages; previous=Float64(origin)
+    grid=result.times; states=NamedTuple[]; latent=NamedTuple[]; diagnostics=NamedTuple[]
+    push!(diagnostics,(stage=:initial,tail_bound=initial_draw.tail_bound,approximate=initial_draw.approximate,
+        max_population=initial_draw.max_population))
+    for t in grid
+        if t>previous
+            target=result.backward[t].pre.message
+            genealogy_observed=result.forward_result.genealogy_observed
+            tr=genealogy_observed ? _genealogy_interval_transition(model,previous,t,genealogy_mechanisms) :
+                transition_piecewise(model,previous,t)
+            draw=analytical_bffs_sample(rng,tr,k,hidden,target;max_next,tail_tolerance,
+                allow_approximation,return_diagnostics=true)
+            hidden=draw.value
+            push!(diagnostics,(stage=:interval,start=previous,stop=t,tail_bound=draw.tail_bound,
+                approximate=draw.approximate,max_next=draw.max_next))
+            push!(states,(time=t,phase=:pre,hidden=hidden,k=k))
+        else
+            push!(states,(time=t,phase=:pre,hidden=hidden,k=k))
+        end
+        events=filter(e->e.event.time==t,result.history)
+        for e in events
+            obs=e.event.observation
+            outcome=analytical_sample_observation_outcome(rng,model,obs,hidden,k,e.backward_post)
+            hidden=outcome.post_hidden
+            k=obs.kind==:tip ? outcome.k_post : _next_k(k,obs)
+            push!(latent,(time=t,observation=obs,outcome=outcome,k_post=k))
+            push!(states,(time=t,phase=:event_post,hidden=hidden,k=k))
+        end
+        push!(states,(time=t,phase=:post,hidden=hidden,k=k))
+        previous=t
+    end
+    (states=states,latent_outcomes=latent,diagnostics=diagnostics,loglik=result.loglik,
+     approximate=any(d->d.approximate,diagnostics),max_tail_bound=maximum((d.tail_bound for d in diagnostics);init=0.0),
+     analytical_result=result)
 end
 # Reject mixed/cumulative records explicitly instead of accepting or dropping them.
 function positive_forward_filter(model::GeneralizedBDModel,initial::PositiveForwardLikelihood,

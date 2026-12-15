@@ -82,4 +82,41 @@ using Test, BDUtils, Random, LinearAlgebra
     absent=LikelihoodObservation(0.8,:absence;detection=0.6,removal_probability=0.25)
     absdraw=[analytical_sample_observation_outcome(rs,model,absent,3,1,after) for _ in 1:500]
     @test all(x->x.recorded_count==0 && x.hidden_removed==0 && x.reconstructed_detected==0,absdraw)
+
+    # Schedule-level BFFS bridge for a Yule process conditioned on its endpoint.
+    yule=GeneralizedBDModel([MarkedBranchingMechanism(:birth,0.5,[BranchingOutcome(2,1.0)])],0)
+    bridge=analytical_bffs_trajectory_sample(MersenneTwister(76),yule,
+        positive_forward(positive_monomial(1.0,1)),LikelihoodObservation[],1.0;
+        query_times=[0.5],terminal_likelihood=backward_fixed_endpoint(2),
+        max_population=12,max_next=12,tail_tolerance=1e-10)
+    @test bridge.states[1].hidden==1
+    @test bridge.states[end].hidden==2
+    @test bridge.states[end].time==1.0
+    @test bridge.states[end-1].time==1.0
+    @test bridge.states[end-1].hidden in (1,2)
+
+    λ=0.5; t=0.5; T=1.0
+    bmid=backward_apply_interval(backward_fixed_endpoint(2),yule,t,T)
+    trmid=transition_matrix(yule,0.0,t)
+    conditional_draws=[analytical_bffs_sample(MersenneTwister(i),trmid,0,1,bmid;
+        max_next=10,tail_tolerance=1e-10) for i in 1:1200]
+    F=(exp(λ*t)-1)/(exp(λ*T)-1)
+    yule_probability=count(==(2),conditional_draws)/length(conditional_draws)
+    @test abs(yule_probability-F)<0.04
+    initial_f=[0.0,1.0,zeros(18)...]
+    terminal_f=zeros(20); terminal_f[3]=1.0
+    reference=finite_state_smooth(yule,initial_f,LikelihoodObservation[],T,19;
+        query_times=[t],terminal_likelihood=terminal_f)
+    @test reference.smoothed[t].post.hidden_pmf[3] ≈ F atol=1e-8
+    @test abs(yule_probability-reference.smoothed[t].post.hidden_pmf[3])<0.04
+
+    neutral_count=GeneralizedBDModel([MarkedBranchingMechanism(:neutral,0.0,
+        [BranchingOutcome(1,1.0)])],0)
+    count_record=[LikelihoodObservation(0.5,:count;value=1,detection=0.5)]
+    count_path=analytical_bffs_trajectory_sample(MersenneTwister(99),neutral_count,
+        positive_forward(positive_monomial(1.0,2)),count_record,1.0;
+        max_population=4,max_next=4,tail_tolerance=1e-12)
+    @test length(count_path.latent_outcomes)==1
+    @test count_path.latent_outcomes[1].outcome.recorded_count==1
+    @test count_path.latent_outcomes[1].outcome.post_hidden==2
 end
