@@ -22,7 +22,7 @@ Goal specification: [overnight_development_specification.md](overnight_developme
 ### Validation evidence
 
 - `julia --project=. test/generalized/conditional_sampling.jl`: **7/7 passed** (current iteration; 3.2 s). Cases: deterministic FFBS/BFFS PMFs and draws, independent neutral finite-state transition matrix, explicit refusal for uncertified infinite-support BFFS, and FFBS support-limit refusal.
-- `julia --project=. -e 'using Pkg; Pkg.test()'`: **14,805 tests passed**, including 4,138 analytical C2e comparisons and 4 new conditional sampling checks.
+- `julia --project=. -e 'using Pkg; Pkg.test()'`: **14,880 tests passed** after marker composition validation, including 4,138 analytical C2e comparisons and the conditional sampling/marker suites.
 - `julia --project=. -e 'using Pkg; Pkg.precompile(); using BDUtils; println("BDUtils loaded")'`: passed.
 - `git diff --check`: passed.
 - These package checks preceded a documentation/comment-only edit that removed a redundant FFBS tail test; repeat focused test and final diff check on the commit candidate.
@@ -31,7 +31,7 @@ Goal specification: [overnight_development_specification.md](overnight_developme
 
 | Package | Implemented functionality | Independent validation | Numerical tolerances / limits | Runtime and memory | Git checkpoint | Status / outstanding |
 |---|---|---|---|---|---|---|
-| A — R16 analytical conditional sampling | Partial: one-step LF FFBS/BFFS samplers and finite-support PMFs | Deterministic endpoint examples; independent neutral finite-state transition check; no non-degenerate stochastic transition-law comparison yet | FFBS requires zero omitted forward mass; BFFS rejects infinite support absent a bound; no silent renormalization | Focused test 3.2 s; historical full suite 14,805 tests; memory not separately measured | Pending commit | Incomplete: arbitrary schedules, observation outcomes, integrated FFBS/BFFS, stochastic-law and joint-distribution validation |
+| A — R16 analytical conditional sampling | Partial: one-step LF FFBS/BFFS samplers and finite-support PMFs | Deterministic endpoint examples; independent neutral finite-state transition check; no non-degenerate stochastic transition-law comparison yet | FFBS requires zero omitted forward mass; BFFS rejects infinite support absent a bound; no silent renormalization | Focused test 3.2 s; full suite 14,880 tests; memory not separately measured | `86f88f6` | Incomplete: arbitrary schedules, observation outcomes, integrated FFBS/BFFS, stochastic-law and joint-distribution validation |
 | B — R17 continuous-time conditional simulation | None | None | None | None | `22991a3` baseline | Not started |
 | C — cumulative analytical inference | Existing marked primitives only; no cumulative analytical filtering/backward smoothing integration | Existing focused recovery evidence only | Cumulative APIs currently rejected by analytical filter | Not measured for this package | `22991a3` baseline | Not started; implement C3c/C3d/C4/C5 and remaining fixtures |
 | D — cumulative conditional trajectories | None | None | None | None | `22991a3` baseline | Not started |
@@ -57,4 +57,5 @@ The evidence above is computational validation of a narrow one-step API. Mathema
 - This API intentionally does not create marker increments: a scalar transition has no marked coordinates. Those require the outcome-resolved `transition_marker_series` path; general marked rational-PGF-valued composition is still outstanding.
 - Added coefficient comparisons against `transition_coefficient`, direct coefficient convolution checks for the `g'(z)^k` factor, and population coefficient extraction checks in `test/generalized/marker_recovery.jl`; focused marker suite passed **82/82** (6 + 3 + 36 + 37).
 - A proposed genealogy-generator comparison was rejected after identifying it used the unmarked transition generator and incorrect coefficientwise multiplication; the replacement test checks only the exact scalar PGF composition contract.
+- Current commit `cae34be` passed the full regression suite: **14,880/14,880**; package precompilation/loading and `git diff --check` also pass.
 - The initial test draft caught an incorrect model/oracle assumption and an incorrectly constructed scaled coefficient message; both were corrected before passing. No broad cumulative analytical filter claim is made.
