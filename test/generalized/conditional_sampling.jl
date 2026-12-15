@@ -112,7 +112,7 @@ using Test, BDUtils, Random, LinearAlgebra
     ffbs_draws=[analytical_ffbs_trajectory_sample(MersenneTwister(i),yule,
         positive_forward(positive_monomial(1.0,1)),T;query_times=[t],
         terminal_likelihood=backward_fixed_endpoint(2),max_population=8,max_previous=8,
-        tail_tolerance=1e-10,allow_approximation=true).states[2].hidden for i in 1:1200]
+        tail_tolerance=1e-10,allow_approximation=true).states[2].pre.hidden for i in 1:1200]
     @test abs(count(==(2),ffbs_draws)/length(ffbs_draws)-F)<0.04
 
     neutral_count=GeneralizedBDModel([MarkedBranchingMechanism(:neutral,0.0,
@@ -124,4 +124,21 @@ using Test, BDUtils, Random, LinearAlgebra
     @test length(count_path.latent_outcomes)==1
     @test count_path.latent_outcomes[1].outcome.recorded_count==1
     @test count_path.latent_outcomes[1].outcome.post_hidden==2
+    count_ffbs=analytical_ffbs_trajectory_sample(MersenneTwister(100),neutral_count,
+        positive_forward(positive_monomial(1.0,2)),1.0;observations=count_record,
+        max_population=4,max_previous=4,tail_tolerance=1e-12)
+    @test count_ffbs.states[2].pre.hidden==2
+    @test count_ffbs.states[2].post.hidden==2
+    @test count_ffbs.latent_outcomes[1].outcome.recorded_count==1
+
+    geo_model=GeneralizedBDModel([MarkedBranchingMechanism(:fossil,0.0,
+        [BranchingOutcome(1,1.0)];role=GenealogicalSampling)],0)
+    tip=LikelihoodObservation(0.5,:tip;sampling_rate=0.5,removal_probability=0.4)
+    geo_path=analytical_ffbs_trajectory_sample(MersenneTwister(101),geo_model,
+        positive_forward(positive_monomial(1.0,0)),1.0;
+        genealogy=GenealogySchedule([tip]),initial_lineages=1,
+        max_population=4,max_previous=4,tail_tolerance=1e-12)
+    tpoint=only(filter(x->x.time==0.5,geo_path.states))
+    @test tpoint.pre.k==1 && tpoint.post.k==0
+    @test tpoint.post.hidden==tpoint.pre.hidden+(geo_path.latent_outcomes[1].outcome.removed ? 0 : 1)
 end

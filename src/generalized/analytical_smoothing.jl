@@ -447,6 +447,103 @@ function _analytical_sample_pmf(rng,summary;max_population::Integer,tail_toleran
     (value=i-1,tail_bound=tail,approximate=tail>0,max_population=Int(max_population))
 end
 
+"""Sample a pre-state and latent observation outcome conditioned on a fixed post-state."""
+function analytical_ffbs_observation_outcome(rng::AbstractRNG,model::GeneralizedBDModel,
+        obs::LikelihoodObservation,post_hidden::Integer,k_post::Integer,
+        forward_pre::PositiveForwardLikelihood;k_pre::Integer=k_post,
+        max_previous::Integer=10000,tail_tolerance::Real=1e-10,
+        allow_approximation::Bool=false)
+    post_hidden>=0 && k_pre>=0 && k_post>=0 && max_previous>=0 || throw(ArgumentError("invalid conditional state bound"))
+    0<=tail_tolerance<1 || throw(ArgumentError("tail_tolerance must lie in [0,1)"))
+    supported=(:count,:survey,:unrecorded_survey,:presence,:absence,:threshold,:occurrence,:tip,:branching,:ancestor,:terminal)
+    obs.kind in supported || throw(ArgumentError("unsupported FFBS observation kind $(obs.kind)"))
+    exact=positive_apply_observation(forward_pre,model,obs;k=k_pre)
+    full=BigFloat(positive_coefficient(exact.expression,post_hidden))
+    full>0 || throw(ArgumentError("observation has no conditional pre-state support"))
+    coeffs=_positive_taylor(forward_pre.expression,big(0.0),max_previous,IdDict())
+    candidates=NamedTuple[]; weights=BigFloat[]
+    add(i,outcome,bio,kout=k_post)=begin
+        bio<=0 && return
+        α=BigFloat(coeffs[i+1]); w=α*BigFloat(bio)
+        w>0 || return
+        push!(candidates,merge((pre_hidden=i,post_hidden=post_hidden,k_pre=k_pre,k_post=kout),outcome))
+        push!(weights,w)
+    end
+    if obs.kind in (:count,:survey,:unrecorded_survey,:presence,:absence,:threshold)
+        p=BigFloat(get(obs.options,:detection,1.0)); r=BigFloat(get(obs.options,:removal_probability,0.0))
+        0<=p<=1 && 0<=r<=1 || throw(ArgumentError("invalid survey probabilities"))
+        lo,hi=obs.kind==:count ? (get(obs.options,:lower,obs.value),get(obs.options,:upper,obs.value)) :
+            obs.kind==:presence ? (Bool(obs.value) ? 1 : 0,Bool(obs.value) ? typemax(Int) : 0) :
+            obs.kind==:absence ? (0,0) : obs.kind==:threshold ?
+                (Int(get(obs.options,:threshold,obs.value)),typemax(Int)) : (0,typemax(Int))
+        dknown=get(obs.options,:removed_count,nothing)
+        for i in 0:max_previous, rec in 0:k_pre, q in 0:i
+            y=rec+q; lo<=y<=hi || continue
+            obs.kind==:presence && Bool(obs.value) && y==0 && continue
+            pres=BigFloat(binomial(big(k_pre),rec))*(1-p)^(k_pre-rec)*(p*(1-r))^rec
+            ph=BigFloat(binomial(big(i),q))*p^q*(1-p)^(i-q)
+            for d in 0:q
+                dknown!==nothing && d!=dknown && continue
+                i-d==post_hidden || continue
+                bio=pres*ph*BigFloat(binomial(big(q),d))*r^d*(1-r)^(q-d)
+                add(i,(kind=obs.kind,reconstructed_detected=rec,hidden_detected=q,
+                    hidden_removed=d,recorded_count=y),bio)
+            end
+        end
+    elseif obs.kind==:occurrence
+        mech=_observation_mechanism(model,obs); rate=BigFloat(mechanism_rate(mech,obs.time))
+        source=get(obs.options,:source,:both); status=get(obs.options,:removal,:unknown)
+        mark=get(obs.options,:mark_index,model.nmarks==0 ? nothing : 1)
+        for i in 0:max_previous, (oi,out) in enumerate(mech.outcomes)
+            mark!==nothing && (mark>model.nmarks || out.marks[mark]==0) && continue
+            removed=out.offspring==0; _matches_removal(status,removed) || continue
+            if source in (:both,:hidden) && i>0 && i-1+out.offspring==post_hidden
+                add(i,(kind=:occurrence,source=:hidden,outcome_index=oi,offspring=out.offspring),
+                    BigFloat(i)*rate*BigFloat(out.probability))
+            end
+            if source in (:both,:reconstructed) && !removed && k_pre>0 && i+out.offspring-1==post_hidden
+                add(i,(kind=:occurrence,source=:reconstructed,outcome_index=oi,offspring=out.offspring),
+                    BigFloat(k_pre)*rate*BigFloat(out.probability))
+            end
+        end
+    elseif obs.kind==:tip
+        ψ=BigFloat(get(obs.options,:sampling_rate,NaN)); r=BigFloat(get(obs.options,:removal_probability,0.0))
+        status=get(obs.options,:removal,:unknown)
+        for (removed,dest,q) in ((true,post_hidden,r),(false,post_hidden-1,1-r))
+            dest<0 && continue
+            _matches_removal(status,removed) || continue
+            k_pre==k_post+1 || throw(ArgumentError("tip lineage shift is inconsistent"))
+            add(dest,(kind=:tip,removed=removed),ψ*q,k_pre)
+        end
+    elseif obs.kind==:branching
+        rate=get(obs.options,:branching_rate,NaN); rate=rate isa Real ? BigFloat(rate) : BigFloat(rate(obs.time))
+        k_pre==k_post-1 || throw(ArgumentError("branching lineage shift is inconsistent"))
+        for i in 0:max_previous; i==post_hidden && add(i,(kind=:branching,),rate,k_pre); end
+    elseif obs.kind==:ancestor
+        raw=get(obs.options,:sampling_rate,NaN); ψ=raw isa Real ? BigFloat(raw) : BigFloat(raw(obs.time))
+        r=BigFloat(get(obs.options,:removal_probability,0.0)); k_pre==k_post || throw(ArgumentError("ancestor lineage shift is inconsistent"))
+        for i in 0:max_previous; i==post_hidden && add(i,(kind=:ancestor,),BigFloat(k_pre)*ψ*(1-r),k_pre); end
+    elseif obs.kind==:terminal
+        ρ=BigFloat(get(obs.options,:sampling_probability,NaN)); k_pre==k_post || throw(ArgumentError("terminal lineage count changes unexpectedly"))
+        for i in 0:max_previous
+            i==post_hidden && add(i,(kind=:terminal,),ρ^k_pre*(1-ρ)^i,k_pre)
+        end
+    end
+    total=sum(weights); total>0 || throw(ArgumentError("fixed post-state has no compatible pre-state outcome"))
+    total-full > BigFloat("1e-12")*abs(full) && throw(ErrorException("FFBS event weights exceed analytical forward coefficient"))
+    residual=max(BigFloat(0),full-total); residual<=BigFloat("1e-50")*abs(full) && (residual=0)
+    tail=residual/full
+    tail<=tail_tolerance || throw(ErrorException("FFBS event extraction omits conditional mass at most $tail"))
+    residual>0 && !allow_approximation && throw(ErrorException("FFBS event prefix is approximate; explicitly enable approximation"))
+    target=BigFloat(rand(rng))*total; acc=BigFloat(0)
+    for j in eachindex(weights)
+        acc+=weights[j]
+        target<acc && return merge(candidates[j],(tail_bound=Float64(tail),approximate=residual>0,
+            max_previous=Int(max_previous)))
+    end
+    merge(candidates[end],(tail_bound=Float64(tail),approximate=residual>0,max_previous=Int(max_previous)))
+end
+
 """Sample an analytical BFFS population trajectory over a non-cumulative record.
 
 The initial state is drawn from the smoothed origin message. Each interval is
@@ -512,8 +609,7 @@ end
 
 The method samples the terminal hidden population from its smoothed law, then
 uses exact analytical FFBS conditional kernels backwards through each LF
-interval. Observation events currently require joint pre-state/outcome
-backward sampling and are rejected explicitly.
+interval and samples instantaneous event outcomes jointly with the pre-state.
 """
 function analytical_ffbs_trajectory_sample(rng::AbstractRNG,model::GeneralizedBDModel,
         initial::PositiveForwardLikelihood,horizon::Real;
@@ -522,34 +618,59 @@ function analytical_ffbs_trajectory_sample(rng::AbstractRNG,model::GeneralizedBD
         terminal_likelihood::BackwardLikelihood=backward_basis(1.0,0),
         genealogy_mechanisms=Symbol[],query_times=Float64[],max_population::Integer=10000,
         max_previous::Integer=10000,tail_tolerance::Real=1e-10,allow_approximation::Bool=false)
-    isempty(observations) || throw(ArgumentError("FFBS trajectory sampling across instantaneous observations is not implemented"))
     gevents=genealogy===nothing ? LikelihoodObservation[] : genealogy isa GenealogySchedule ? genealogy.events :
         throw(ArgumentError("genealogy must be a GenealogySchedule"))
-    isempty(gevents) || throw(ArgumentError("FFBS trajectory sampling across genealogy events is not implemented"))
-    result=analytical_smooth(model,initial,LikelihoodObservation[],horizon;genealogy,origin,initial_lineages,
+    supported=(:count,:survey,:unrecorded_survey,:presence,:absence,:threshold,:occurrence,:tip,:branching,:ancestor,:terminal)
+    all(o->o.kind in supported,vcat(collect(observations),gevents)) ||
+        throw(ArgumentError("FFBS outcome sampler does not support every observation kind"))
+    result=analytical_smooth(model,initial,observations,horizon;genealogy,origin,initial_lineages,
         terminal_likelihood,genealogy_mechanisms,query_times)
     result.impossible && throw(ArgumentError("cannot sample a trajectory for an impossible endpoint"))
     last_state=_analytical_sample_pmf(rng,result.smoothed[Float64(horizon)].post;
         max_population,tail_tolerance,allow_approximation)
-    hidden=last_state.value; k=initial_lineages
-    reverse_states=NamedTuple[(time=Float64(horizon),hidden=hidden,k=k)]
+    hidden=last_state.value; k=result.forward_result.forward[Float64(horizon)].post.k
+    timeline=Dict{Float64,NamedTuple}(); latent=NamedTuple[]
     diagnostics=NamedTuple[(time=Float64(horizon),tail_bound=last_state.tail_bound,
         approximate=last_state.approximate,max_population=last_state.max_population)]
     for j in length(result.times):-1:2
-        s=result.times[j-1]; t=result.times[j]
+        t=result.times[j]
+        post_hidden=hidden; k_post=k
+        events=filter(e->e.event.time==t,result.history)
+        for e in reverse(events)
+            draw=analytical_ffbs_observation_outcome(rng,model,e.event.observation,hidden,k,
+                e.event.pre;k_pre=e.event.k_pre,max_previous,tail_tolerance,allow_approximation)
+            hidden=draw.pre_hidden; k=draw.k_pre
+            push!(latent,(time=t,observation=e.event.observation,outcome=draw))
+            push!(diagnostics,(time=t,stage=:observation,tail_bound=draw.tail_bound,
+                approximate=draw.approximate,max_previous=draw.max_previous))
+        end
+        timeline[t]=(pre=(hidden=hidden,k=k),post=(hidden=post_hidden,k=k_post))
+        s=result.times[j-1]
         f=result.forward_result.forward[s].post.message
         tr=result.forward_result.genealogy_observed ? _genealogy_interval_transition(model,s,t,genealogy_mechanisms) :
             transition_piecewise(model,s,t)
         draw=analytical_ffbs_sample(rng,tr,k,hidden,f;max_previous,tail_tolerance,
             allow_approximation,return_diagnostics=true)
         hidden=draw.value
-        push!(reverse_states,(time=s,hidden=hidden,k=k))
+        timeline[s]=(pre=(hidden=hidden,k=k),post=(hidden=hidden,k=k))
         push!(diagnostics,(time=s,tail_bound=draw.tail_bound,approximate=draw.approximate,
             max_previous=draw.max_previous))
     end
-    sort!(reverse_states;by=x->x.time)
+    t0=Float64(origin); post0=(hidden=hidden,k=k)
+    events0=filter(e->e.event.time==t0,result.history)
+    for e in reverse(events0)
+        draw=analytical_ffbs_observation_outcome(rng,model,e.event.observation,hidden,k,
+            e.event.pre;k_pre=e.event.k_pre,max_previous,tail_tolerance,allow_approximation)
+        hidden=draw.pre_hidden; k=draw.k_pre
+        push!(latent,(time=t0,observation=e.event.observation,outcome=draw))
+        push!(diagnostics,(time=t0,stage=:observation,tail_bound=draw.tail_bound,
+            approximate=draw.approximate,max_previous=draw.max_previous))
+    end
+    timeline[t0]=(pre=(hidden=hidden,k=k),post=post0)
+    reverse_states=[(time=t,pre=timeline[t].pre,post=timeline[t].post) for t in sort!(collect(keys(timeline)))]
+    reverse!(latent)
     sort!(diagnostics;by=x->x.time)
-    (states=reverse_states,diagnostics=diagnostics,loglik=result.loglik,
+    (states=reverse_states,latent_outcomes=latent,diagnostics=diagnostics,loglik=result.loglik,
      approximate=any(d->d.approximate,diagnostics),
      max_tail_bound=maximum((d.tail_bound for d in diagnostics);init=0.0),analytical_result=result)
 end
