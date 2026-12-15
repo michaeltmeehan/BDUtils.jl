@@ -109,6 +109,11 @@ using Test, BDUtils, Random, LinearAlgebra
         query_times=[t],terminal_likelihood=terminal_f)
     @test reference.smoothed[t].post.hidden_pmf[3] ≈ F atol=1e-8
     @test abs(yule_probability-reference.smoothed[t].post.hidden_pmf[3])<0.04
+    ffbs_draws=[analytical_ffbs_trajectory_sample(MersenneTwister(i),yule,
+        positive_forward(positive_monomial(1.0,1)),T;query_times=[t],
+        terminal_likelihood=backward_fixed_endpoint(2),max_population=8,max_previous=8,
+        tail_tolerance=1e-10,allow_approximation=true).states[2].hidden for i in 1:1200]
+    @test abs(count(==(2),ffbs_draws)/length(ffbs_draws)-F)<0.04
 
     neutral_count=GeneralizedBDModel([MarkedBranchingMechanism(:neutral,0.0,
         [BranchingOutcome(1,1.0)])],0)

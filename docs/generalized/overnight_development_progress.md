@@ -20,20 +20,21 @@ Goal specification: [overnight_development_specification.md](overnight_developme
 - Added `test/generalized/conditional_sampling.jl` and included it in `test/runtests.jl`.
 - Added `analytical_sample_observation_outcome` for finite count, presence, absence and unrecorded survey outcomes, complementary occurrence outcomes, and genealogy tips. It returns sampled hidden/reconstructed detection counts, removal status, biological outcome class and post-event hidden state, with weights multiplied by the supplied backward likelihood.
 - Added `analytical_bffs_trajectory_sample` for supported non-cumulative schedules. It samples the initial smoothed state, bridges between all observation/query times using analytical interval kernels and backward likelihoods, then samples recorded observation outcomes in chronological order.
+- Added `analytical_ffbs_trajectory_sample` for event-free non-cumulative schedules. It samples a smoothed terminal state and traverses analytical FFBS interval kernels backwards over arbitrary query times; instantaneous observations and genealogy point events are rejected explicitly pending joint pre-state/outcome FFBS.
 
 ### Validation evidence
 
-- `julia --project=. test/generalized/conditional_sampling.jl`: **31/31 passed** (current iteration; 16.4 s). Includes 1,200 seeded Yule midpoint bridges compared with the analytic bridge law and independent finite-state smoother, plus a scheduled-count trajectory record check.
+- `julia --project=. test/generalized/conditional_sampling.jl`: **32/32 passed** (current iteration; 21.0 s). Includes 1,200 seeded Yule midpoint bridges in both BFFS and FFBS directions compared with the analytic bridge law and independent finite-state smoother, plus a scheduled-count trajectory record check.
 - `julia --project=. -e 'using Pkg; Pkg.test()'`: **14,891 tests passed** after latent presence/absence outcome checks, including 4,138 analytical C2e comparisons and the conditional sampling/marker suites.
 - `julia --project=. -e 'using Pkg; Pkg.precompile(); using BDUtils; println("BDUtils loaded")'`: passed.
 - `git diff --check`: passed.
-- `julia --project=. -e 'using Pkg; Pkg.test()'`: **14,906 tests passed** on the schedule-level BFFS implementation, including 4,138 C2e comparisons and 31 conditional sampling/trajectory tests.
+- `julia --project=. -e 'using Pkg; Pkg.test()'`: **14,907 tests passed** on the schedule-level FFBS/BFFS implementation, including 4,138 C2e comparisons and 32 conditional sampling/trajectory tests.
 
 ### Acceptance checklist — Packages A–I
 
 | Package | Implemented functionality | Independent validation | Numerical tolerances / limits | Runtime and memory | Git checkpoint | Status / outstanding |
 |---|---|---|---|---|---|---|
-| A — R16 analytical conditional sampling | Partial: one-step conditional kernels and PMFs, schedule-level BFFS, latent count/presence/absence/occurrence/tip outcomes | Yule bridge Monte Carlo vs analytic law and independent finite-state smoother; direct latent-outcome enumeration | Residual conditional mass is computed analytically; nonzero-tail approximation requires explicit opt-in and returned diagnostics | Focused conditional suite 16.4 s; full suite 14,906 tests | Pending | Incomplete: schedule FFBS, branching/ancestor/terminal outcome sampling, broad joint and genealogy validation |
+| A — R16 analytical conditional sampling | Partial: one-step kernels/PMFs, schedule-level FFBS/BFFS, latent count/presence/absence/occurrence/tip outcomes | Yule bridge Monte Carlo in both directions vs analytic law and independent finite-state smoother; direct latent-outcome enumeration | Residual conditional mass is computed analytically; nonzero-tail approximation requires explicit opt-in and returned diagnostics | Focused conditional suite 21.0 s; full suite 14,907 tests | Pending | Incomplete: FFBS across observations, branching/ancestor/terminal outcome sampling, broad joint and genealogy validation |
 | B — R17 continuous-time conditional simulation | None | None | None | None | `22991a3` baseline | Not started |
 | C — cumulative analytical inference | Existing marked primitives only; no cumulative analytical filtering/backward smoothing integration | Existing focused recovery evidence only | Cumulative APIs currently rejected by analytical filter | Not measured for this package | `22991a3` baseline | Not started; implement C3c/C3d/C4/C5 and remaining fixtures |
 | D — cumulative conditional trajectories | None | None | None | None | `22991a3` baseline | Not started |

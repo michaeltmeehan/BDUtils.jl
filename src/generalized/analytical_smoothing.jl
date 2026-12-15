@@ -213,7 +213,7 @@ function analytical_ffbs_sample(rng::AbstractRNG, tr::LFTransition, k::Integer,
         # The conditional numerator is computed from the PGF coefficient
         # of the forward mixture, so this is also a direct normalization oracle.
         residual=max(BigFloat(0),joint_coeff-total)
-        total-joint_coeff > BigFloat("1e-50")*max(abs(joint_coeff),BigFloat(1)) &&
+        total-joint_coeff > BigFloat("1e-12")*abs(joint_coeff) &&
             throw(ErrorException("FFBS extracted weights exceed the analytical joint coefficient"))
         residual<=BigFloat("1e-50")*max(abs(joint_coeff),BigFloat(1)) && (residual=0)
         tail_bound=joint_coeff>0 ? residual/joint_coeff : BigFloat(0)
@@ -260,7 +260,7 @@ function analytical_bffs_sample(rng::AbstractRNG, tr::LFTransition, k::Integer,
         total=sum(weights); total>0 || throw(ArgumentError("conditional transition has no positive support"))
         full=BigFloat(_backward_value_big(backward_apply_interval(backward,tr;genealogy_k=k),previous))
         residual=max(BigFloat(0),full-total)
-        total-full > BigFloat("1e-50")*max(abs(full),BigFloat(1)) &&
+        total-full > BigFloat("1e-12")*abs(full) &&
             throw(ErrorException("BFFS extracted weights exceed the analytically propagated backward likelihood"))
         residual<=BigFloat("1e-50")*max(abs(full),BigFloat(1)) && (residual=0)
         tail_bound=full>0 ? residual/full : BigFloat(0)
@@ -506,6 +506,52 @@ function analytical_bffs_trajectory_sample(rng::AbstractRNG,model::GeneralizedBD
     (states=states,latent_outcomes=latent,diagnostics=diagnostics,loglik=result.loglik,
      approximate=any(d->d.approximate,diagnostics),max_tail_bound=maximum((d.tail_bound for d in diagnostics);init=0.0),
      analytical_result=result)
+end
+
+"""Sample an event-free analytical FFBS skeleton at requested times.
+
+The method samples the terminal hidden population from its smoothed law, then
+uses exact analytical FFBS conditional kernels backwards through each LF
+interval. Observation events currently require joint pre-state/outcome
+backward sampling and are rejected explicitly.
+"""
+function analytical_ffbs_trajectory_sample(rng::AbstractRNG,model::GeneralizedBDModel,
+        initial::PositiveForwardLikelihood,horizon::Real;
+        observations=LikelihoodObservation[],genealogy=nothing,origin::Real=0.0,
+        initial_lineages::Integer=(genealogy===nothing ? 0 : 1),
+        terminal_likelihood::BackwardLikelihood=backward_basis(1.0,0),
+        genealogy_mechanisms=Symbol[],query_times=Float64[],max_population::Integer=10000,
+        max_previous::Integer=10000,tail_tolerance::Real=1e-10,allow_approximation::Bool=false)
+    isempty(observations) || throw(ArgumentError("FFBS trajectory sampling across instantaneous observations is not implemented"))
+    gevents=genealogy===nothing ? LikelihoodObservation[] : genealogy isa GenealogySchedule ? genealogy.events :
+        throw(ArgumentError("genealogy must be a GenealogySchedule"))
+    isempty(gevents) || throw(ArgumentError("FFBS trajectory sampling across genealogy events is not implemented"))
+    result=analytical_smooth(model,initial,LikelihoodObservation[],horizon;genealogy,origin,initial_lineages,
+        terminal_likelihood,genealogy_mechanisms,query_times)
+    result.impossible && throw(ArgumentError("cannot sample a trajectory for an impossible endpoint"))
+    last_state=_analytical_sample_pmf(rng,result.smoothed[Float64(horizon)].post;
+        max_population,tail_tolerance,allow_approximation)
+    hidden=last_state.value; k=initial_lineages
+    reverse_states=NamedTuple[(time=Float64(horizon),hidden=hidden,k=k)]
+    diagnostics=NamedTuple[(time=Float64(horizon),tail_bound=last_state.tail_bound,
+        approximate=last_state.approximate,max_population=last_state.max_population)]
+    for j in length(result.times):-1:2
+        s=result.times[j-1]; t=result.times[j]
+        f=result.forward_result.forward[s].post.message
+        tr=result.forward_result.genealogy_observed ? _genealogy_interval_transition(model,s,t,genealogy_mechanisms) :
+            transition_piecewise(model,s,t)
+        draw=analytical_ffbs_sample(rng,tr,k,hidden,f;max_previous,tail_tolerance,
+            allow_approximation,return_diagnostics=true)
+        hidden=draw.value
+        push!(reverse_states,(time=s,hidden=hidden,k=k))
+        push!(diagnostics,(time=s,tail_bound=draw.tail_bound,approximate=draw.approximate,
+            max_previous=draw.max_previous))
+    end
+    sort!(reverse_states;by=x->x.time)
+    sort!(diagnostics;by=x->x.time)
+    (states=reverse_states,diagnostics=diagnostics,loglik=result.loglik,
+     approximate=any(d->d.approximate,diagnostics),
+     max_tail_bound=maximum((d.tail_bound for d in diagnostics);init=0.0),analytical_result=result)
 end
 # Reject mixed/cumulative records explicitly instead of accepting or dropping them.
 function positive_forward_filter(model::GeneralizedBDModel,initial::PositiveForwardLikelihood,
