@@ -1,0 +1,9 @@
+# Full regression — random initial R17 trajectory milestone
+
+Date: 2026-12-16
+Commit under test: `7743b24` (`Support random initial birth-death paths`)
+Command: `julia --project=. -e 'using Pkg; Pkg.test()'` via equivalent Julia script invocation.
+Result: exit code 0; **21,867 assertions passed**.
+Conditional sampling summary: **3,145/3,145 passed** (10m38.7s).
+Package summary: BDUtils constant-rate core **9,337/9,337 passed**; package test runner reported `BDUtils tests passed`.
+Logs were captured under the system temporary directory and are not required for reproduction.
