@@ -62,6 +62,16 @@ using Test, BDUtils, Random, LinearAlgebra
     callable_bridge=birth_death_endpoint_bridge_sample(MersenneTwister(46),
         t->0.6+0.1t,0.0,1.0,1,2)
     @test callable_bridge.events==[:birth] && 0<only(callable_bridge.event_times)<1
+    callable_rate=t->0.6+0.1t
+    callable_birth_times=[only(birth_death_endpoint_bridge_sample(MersenneTwister(5000+i),
+        callable_rate,0.0,1.0,1,2).event_times) for i in 1:300]
+    callable_F(s)=(exp(0.6s+0.05s^2)-1)/(exp(0.65)-1)
+    @test abs(count(<=(0.4),callable_birth_times)/length(callable_birth_times)-callable_F(0.4))<0.08
+    piecewise_birth=PiecewiseConstantRate([0.5],[0.4,0.8])
+    piecewise_birth_times=[only(birth_death_endpoint_bridge_sample(MersenneTwister(6000+i),
+        piecewise_birth,0.0,1.0,1,2).event_times) for i in 1:300]
+    piecewise_F=(exp(0.4*0.5+0.8*(0.75-0.5))-1)/(exp(0.4*0.5+0.8*0.5)-1)
+    @test abs(count(<=(0.75),piecewise_birth_times)/length(piecewise_birth_times)-piecewise_F)<0.08
 
     # Pure birth over a short interval. Finite-state coefficients are an
     # independent oracle for both conditional directions.

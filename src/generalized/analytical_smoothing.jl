@@ -148,14 +148,14 @@ function birth_death_endpoint_bridge_sample(rng::AbstractRNG,birth_rate,
     function likelihood(time,population)
         population<0 && return big(0.0)
         time>=T && return population==target ? big(1.0) : big(0.0)
-        tr=transition_piecewise(model,time,T)
+        tr=transition_piecewise(model,time,T;reltol=min(1e-12,tol/100),abstol=min(1e-14,tol/1000))
         trbig=LFTransition(BigFloat(tr.ξ),BigFloat(tr.β),BigFloat(tr.η))
         BigFloat(transition_coefficient(trbig,population,target;admissibility=:probability))
     end
     initial_likelihood=likelihood(0.0,n)
     initial_likelihood>0 || throw(ArgumentError("terminal population has zero probability from the initial state"))
     states=NamedTuple[(time=0.0,population=n,event=:initial)]
-    events=Symbol[]; time=0.0; steps=0; bisection_steps=0; max_bracket_width=0.0
+    events=Symbol[]; time=0.0; steps=0; bisection_steps=0; max_bracket_width=0.0; max_survival_excess=0.0
     while time<T
         steps+=1
         exit_now=rate_at(birth_rate,time)+rate_at(death_rate,time)
@@ -172,7 +172,12 @@ function birth_death_endpoint_bridge_sample(rng::AbstractRNG,birth_rate,
             exp(-integrated_exit_rate(time,v))*lv/current_likelihood
         end
         tail=survival(T)
-        tail<=1+big"1e-12" || throw(ErrorException("conditional no-jump survival exceeds one"))
+        if tail>1
+            excess=tail-1
+            excess<=big"1e-10" || throw(ErrorException("conditional no-jump survival exceeds one: $tail"))
+            max_survival_excess=max(max_survival_excess,Float64(excess))
+            tail=big(1.0)
+        end
         u=BigFloat(rand(rng))
         if u<=tail
             time=T
@@ -212,6 +217,7 @@ function birth_death_endpoint_bridge_sample(rng::AbstractRNG,birth_rate,
      terminal_population=target,steps=steps,
      diagnostics=(time_tolerance=tol,max_bracket_width=max_bracket_width,
         bisection_steps=bisection_steps,max_bisections=Int(max_bisections),
+        max_survival_excess=max_survival_excess,
         rate_kinds=(birth=typeof(birth_rate),death=typeof(death_rate))))
 end
 
