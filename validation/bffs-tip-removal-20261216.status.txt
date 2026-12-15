@@ -11,6 +11,6 @@
 - Draw 400 seeded BFFS trajectories; require every sampled tip to produce `k_post=0`.
 - The empirical removal frequency agrees with the exact finite-state kernel within 0.08 (the 95% Hoeffding allowance is about 0.068); the test passes.
 - `julia --project=. test/generalized/conditional_sampling.jl`: **3,124/3,124 passed** in 3m27.8s.
-- Full `Pkg.test()` remains to be run after this addition.
+- Full `Pkg.test()` passed with exit code 0; the 62 suite summaries total **21,846 assertions**, including **3,124/3,124** conditional-sampling checks.
 
 This is a narrow scheduled tip case. Heterogeneous tip outcomes jointly with other event classes and multiple query times remain open.
