@@ -9,7 +9,7 @@ The conditional-sampling tests check a deterministic identity interval at popula
 ## Validation
 
 - `julia --project=. test/generalized/conditional_sampling.jl`: **3,118/3,118 passed** in 4m39.1s.
-- Full `Pkg.test()` remains to be run after this change.
+- Full `Pkg.test()` passed with exit code 0; the 62 suite summaries total **21,840 assertions**, including **3,118/3,118** conditional-sampling checks.
 
 ## Scope
 
