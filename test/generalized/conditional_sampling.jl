@@ -297,6 +297,22 @@ using Test, BDUtils, Random, LinearAlgebra
     # Hoeffding plus a union bound over 25×25 CDF entries at n=1,200 gives
     # a 95% simultaneous tolerance below 0.07.
     @test maximum(abs.(mixed_cdf.-mixed_empirical_cdf))<0.09
+    mixed_bffs_draws=[begin
+        rng=MersenneTwister(40_000+i)
+        n1=BDUtils._analytical_sample_pmf(rng,mixed_analytical.smoothed[mixed_t1].post;
+            max_population=mixed_cutoff,tail_tolerance=1e-10,allow_approximation=true).value
+        n2=analytical_bffs_sample(rng,mixed_transition,0,n1,
+            mixed_analytical.backward[mixed_t2].pre.message;
+            max_next=mixed_cutoff,tail_tolerance=1e-10,allow_approximation=true,
+            return_diagnostics=true).value
+        (n1,n2)
+    end for i in 1:1200]
+    mixed_bffs_empirical=zeros(mixed_cutoff+1,mixed_cutoff+1)
+    for (n1,n2) in mixed_bffs_draws
+        mixed_bffs_empirical[n1+1,n2+1]+=1/length(mixed_bffs_draws)
+    end
+    mixed_bffs_cdf=cumsum(cumsum(mixed_bffs_empirical,dims=1),dims=2)
+    @test maximum(abs.(mixed_cdf.-mixed_bffs_cdf))<0.09
 
     ffbs_draws=[analytical_ffbs_trajectory_sample(MersenneTwister(i),yule,
         positive_forward(positive_monomial(1.0,1)),T;query_times=[t],
