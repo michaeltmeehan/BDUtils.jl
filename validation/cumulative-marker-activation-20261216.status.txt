@@ -1,0 +1,39 @@
+Aim 1 Package C / bounded cumulative marker activation and extraction
+Date: 2026-12-16
+Branch: feature/generalised-sampling
+
+Implementation:
+  Added positive_marker_activate(message, bound) to append a count coordinate
+  at zero. The cumulative schedule activates each marker at its window start,
+  keeps it through propagation on [start, stop), selects the exact reported
+  coefficient at stop, and removes the closed coordinate. If no window is
+  open, the schedule uses an ordinary unmarked LF interval. Intermediate
+  history messages contain only open-window dimensions; the accompanying
+  history_active_windows maps dimensions back to the input window indices.
+  The final message is re-embedded at the exact reported count tuple in the
+  full input coordinate shape for compatibility.
+
+Focused command:
+  julia --project=. test/generalized/marker_recovery.jl
+Result: all testsets passed, 481 assertions total. The 10 new schedule checks
+cover a gap before the first window, a zero-count first window, a stop/start
+boundary shared by adjacent nonoverlapping windows, dimension removal after
+closure, the mapping of compact history dimensions, and final-message shape.
+
+Independent oracle:
+  A fixed population of two has state-preserving event rate 0.3 per individual.
+  The first window [0.2,0.6) records zero events and the second [0.6,0.9)
+  records one. The direct independent Poisson likelihood is
+  exp(-0.6*0.4) * (0.6*0.3)*exp(-0.6*0.3) = 0.18*exp(-0.42).
+  The analytical result agrees within 2e-10.
+
+Full regression:
+  julia --project=. -e 'using Pkg; Pkg.test()'
+Result: BDUtils tests passed, 18,715 assertions total. All seven C2e fixtures,
+the cumulative finite-state references, and the conditional trajectory tests
+passed in the same run.
+
+Resource evidence:
+  This reduces the marker dimension in intermediate schedule messages, but no
+  broad runtime or peak-memory matrix has yet measured the practical benefit.
+  Backward marker activation/extraction adjoints are not implemented.

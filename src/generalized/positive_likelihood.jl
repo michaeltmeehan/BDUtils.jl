@@ -501,6 +501,7 @@ end
 "Extract a reported marker coefficient, eliminating that active marker."
 function positive_marker_extract(a::PositiveMarkerMessage, dim::Integer, count::Integer)
     1<=dim<=length(a.bounds) || throw(ArgumentError("invalid marker dimension"))
+    0<=count<=a.bounds[dim] || throw(ArgumentError("extracted count is outside marker bounds"))
     out=Dict{Tuple,PositiveForwardLikelihood}()
     for (idx,f) in a.coefficients
         idx[dim]==count || continue
@@ -508,6 +509,13 @@ function positive_marker_extract(a::PositiveMarkerMessage, dim::Integer, count::
         out[key]=haskey(out,key) ? _marker_scaled_sum(out[key],f) : f
     end
     PositiveMarkerMessage(out,Tuple(a.bounds[j] for j in eachindex(a.bounds) if j!=dim),a.logscale)
+end
+
+"Activate one bounded count coordinate, initialized at accumulated count zero."
+function positive_marker_activate(a::PositiveMarkerMessage,bound::Integer)
+    0<=bound<=typemax(Int) || throw(ArgumentError("marker bound must be a nonnegative Int"))
+    out=Dict{Tuple,PositiveForwardLikelihood}((index...,0)=>f for (index,f) in a.coefficients)
+    PositiveMarkerMessage(out,(a.bounds...,Int(bound)),a.logscale)
 end
 
 function positive_marker_value(a::PositiveMarkerMessage,z::Real,idx::Tuple)
@@ -899,7 +907,8 @@ end
 Continuous mechanism outcomes are counted exactly by finite marker support;
 recorded occurrence outcomes 0/1/2 increment matching active windows and use
 the corresponding hidden-population shift, and scheduled
-count/presence/absence/survey records apply coefficientwise.
+count/presence/absence/survey records apply coefficientwise. Marker
+coordinates are activated at window starts and extracted at window stops.
 Genealogy point operators update the lineage count, and a fixed `genealogy_k`
 sets the initial count before the schedule starts.
 """
@@ -943,25 +952,40 @@ function positive_cumulative_forward_filter(model::GeneralizedBDModel,
             "coincident point events or removing observations have ambiguous order at t=$t"))
     end
     bounds=Tuple(c.count for c in windows)
-    message=positive_marker_message(initial,bounds)
+    message=positive_marker_message(initial,())
     times=sort!(unique!(vcat(Float64(origin),Float64(horizon),
         [c.start for c in windows],[c.stop for c in windows],[o.time for o in events])))
-    history=Dict{Float64,PositiveMarkerMessage}(Float64(origin)=>message)
+    history=Dict{Float64,PositiveMarkerMessage}()
+    history_active_windows=Dict{Float64,Vector{Int}}()
+    active_indices=Int[]
     current=Float64(origin); k=Int(genealogy_k)
     for t in times
         t>current && begin
-            active=Bool[c.start<=current && t<=c.stop for c in windows]
-            message=positive_marker_apply_interval(message,model,current,t,windows;
-                active,genealogy_k=k,reltol,abstol,kwargs...)
+            interval_windows=[windows[j] for j in active_indices]
+            if isempty(interval_windows)
+                tr=transition_piecewise(model,current,t;markers=ones(model.nmarks),
+                    reltol,abstol,kwargs...)
+                message=positive_marker_lf_compose(message,tr;genealogy_k=k)
+            else
+                message=positive_marker_apply_interval(message,model,current,t,interval_windows;
+                    active=trues(length(interval_windows)),genealogy_k=k,reltol,abstol,kwargs...)
+            end
         end
+        for j in eachindex(windows)
+            windows[j].start==t || continue
+            j in active_indices && throw(ArgumentError("cumulative window activated more than once"))
+            message=positive_marker_activate(message,windows[j].count)
+            push!(active_indices,j)
+        end
+        tracked_windows=[windows[j] for j in active_indices]
         for obs in events
             obs.time==t || continue
             if obs.kind==:occurrence
-                active=Bool[c.start<=t<c.stop for c in windows]
-                message=positive_marker_apply_occurrence(message,model,obs,windows;active,k)
+                active=Bool[c.start<=t<c.stop for c in tracked_windows]
+                message=positive_marker_apply_occurrence(message,model,obs,tracked_windows;active,k)
             elseif obs.kind in (:branching,:tip,:ancestor,:terminal)
-                active=Bool[c.start<=t<c.stop for c in windows]
-                message=positive_marker_apply_genealogy_observation(message,model,obs,windows;active,k)
+                active=Bool[c.start<=t<c.stop for c in tracked_windows]
+                message=positive_marker_apply_genealogy_observation(message,model,obs,tracked_windows;active,k)
                 obs.kind==:branching && (k+=1)
                 obs.kind==:tip && (k-=1)
                 k>=0 || throw(ArgumentError("genealogy produces a negative lineage count"))
@@ -969,18 +993,26 @@ function positive_cumulative_forward_filter(model::GeneralizedBDModel,
                 message=positive_marker_apply_observation(message,model,obs;k)
             end
         end
-        for j in eachindex(windows)
-            windows[j].stop==t || continue
-            message=positive_marker_select(message,j,windows[j].count)
+        closing_positions=findall(pos->windows[active_indices[pos]].stop==t,eachindex(active_indices))
+        for pos in reverse(closing_positions)
+            j=active_indices[pos]
+            message=positive_marker_extract(message,pos,windows[j].count)
+            deleteat!(active_indices,pos)
         end
         history[t]=message
+        history_active_windows[t]=copy(active_indices)
         current=t
     end
     finalindex=Tuple(c.count for c in windows)
+    isempty(active_indices) || error("all cumulative windows must be closed by the horizon")
+    compact_message=message
+    final_coefficients=Dict{Tuple,PositiveForwardLikelihood}()
+    isempty(compact_message.coefficients) || (final_coefficients[finalindex]=only(values(compact_message.coefficients)))
+    message=PositiveMarkerMessage(final_coefficients,bounds,compact_message.logscale)
     mass=positive_marker_value(message,1.0,finalindex)
     loglik=mass>0 ? Float64(log(mass)) : -Inf
     (loglik=loglik,likelihood=mass,impossible=!(mass>0),message,times,history,
-     marker_bounds=bounds,exact_count_index=finalindex)
+     history_active_windows,compact_message,marker_bounds=bounds,exact_count_index=finalindex)
 end
 
 "Propagate a rational population PGF through a scheduled/density observation."

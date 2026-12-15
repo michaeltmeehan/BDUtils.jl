@@ -46,9 +46,13 @@ LF composition of rational population PGFs, active
 selection, and coefficientwise scheduled survey updates. The
 `positive_cumulative_forward_filter` driver combines these operations over
 overlapping windows and scheduled count/presence/absence/survey records. It
-keeps all window coordinates for the schedule and imposes each reported count
-at closure, without population truncation. Piecewise-rate breakpoints split
-the marker LF ODE automatically; callable rates use the adaptive ODE solver.
+activates each marker at its window start and extracts the reported count at
+closure, so intermediate messages contain only currently open counters and
+population support remains untruncated. The returned `history_active_windows`
+maps each compact history message to its original window indices; the final
+`message` retains the full window-coordinate shape with all exact totals
+selected. Piecewise-rate breakpoints split the marker LF ODE automatically;
+callable rates use the adaptive ODE solver.
 The driver can also propagate a reconstructed-lineage count through all
 continuous intervals using the existing genealogy derivative factor. It
 applies scheduled branching, tip, ancestor and terminal genealogy point

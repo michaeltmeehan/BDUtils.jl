@@ -170,6 +170,29 @@ end
             LikelihoodObservation(0.35,:tip;sampling_rate=0.2)]))
 end
 
+@testset "cumulative marker activation and extraction schedule" begin
+    rate=0.3
+    model=GeneralizedBDModel([MarkedBranchingMechanism(:event,rate,
+        [BranchingOutcome(1,1.0)];role=DemographicEvent)],0)
+    windows=[CumulativeCountObservation(:event,0.2,0.6,0),
+             CumulativeCountObservation(:event,0.6,0.9,1)]
+    initial=positive_forward(positive_monomial(1.0,2))
+    result=positive_cumulative_forward_filter(model,initial,LikelihoodObservation[],windows,1.0)
+    expected=0.18*exp(-0.42)
+    @test result.loglik ≈ log(expected) atol=2e-10
+    @test result.marker_bounds==(0,1) && result.exact_count_index==(0,1)
+    @test result.message.bounds==(0,1)
+    @test result.history[0.0].bounds==() && result.history_active_windows[0.0]==Int[]
+    @test result.history[0.2].bounds==(0,) && result.history_active_windows[0.2]==[1]
+    @test result.history[0.6].bounds==(1,) && result.history_active_windows[0.6]==[2]
+    @test result.history[0.9].bounds==() && result.history_active_windows[0.9]==Int[]
+    base=positive_marker_message(initial,())
+    activated=positive_marker_activate(base,1)
+    @test activated.bounds==(1,) && positive_marker_population_value(activated,2,(0,))==1.0
+    @test positive_marker_extract(activated,1,0).bounds==()
+    @test_throws ArgumentError positive_marker_extract(activated,1,2)
+end
+
 @testset "overlapping cumulative windows against augmented reference" begin
     model=GeneralizedBDModel([
         MarkedBranchingMechanism(:birth,0.32,[BranchingOutcome(2,1.0)]),

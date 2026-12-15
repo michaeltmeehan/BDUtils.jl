@@ -385,8 +385,11 @@ mechanism counts combined with scheduled count/presence/absence/survey
 observations. It supports multiple overlapping windows, outcome and
 outcome-index selectors, exact count selection at each window's stop, and
 piecewise/callable rates. Marker count truncation is exact; the population PGF
-is untruncated. This is forward-only and keeps all window coordinates over the
-full schedule. Exact occurrence records on hidden individuals support
+is untruncated. The driver activates marker coordinates at window starts and
+extracts each exact count at closure; intermediate history messages carry only
+currently open coordinates, with `history_active_windows` mapping them back to
+the input schedule. The final message retains the full coordinate shape for
+compatibility. This is forward-only. Exact occurrence records on hidden individuals support
 offspring-0 removal, offspring-1 retained events and offspring-2 births, with
 the appropriate hidden-population shift and outcome-specific count increments.
 Reconstructed offspring-1 occurrences use the existing `k` factor;
@@ -396,8 +399,9 @@ continuous intervals using the existing genealogy derivative factor.
 Scheduled branching, tip, ancestor and terminal point operators apply
 coefficientwise; branching and tip events update the lineage count, and
 matching active mechanism windows receive the point-event marker increment.
-Other occurrence source/outcome combinations, marker activation/extraction
-adjoints, cumulative backward messages and smoothing are not yet implemented.
+Other occurrence source/outcome combinations, backward marker
+activation/extraction adjoints, cumulative backward messages and smoothing are
+not yet implemented.
 Independent evidence and tolerances are recorded in the overnight development
 progress register.
 

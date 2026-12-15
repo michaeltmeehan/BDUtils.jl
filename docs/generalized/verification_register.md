@@ -804,6 +804,21 @@ independent finite-state point matrix to `1e-14`. The focused additions
 contribute 47 assertions. Other occurrence source/outcome combinations and
 cumulative backward recursion/smoothing remain unsupported.
 
+## Forward marker activation and extraction
+
+`positive_marker_activate` adds a bounded marker coordinate initialized at
+zero. The cumulative schedule now activates each window at its start and
+extracts its exact observed coefficient at closure, removing that coordinate
+from intermediate messages. `history_active_windows` identifies the original
+window indices represented by each compact history message; the final message
+reconstructs the previous full coordinate shape for compatibility. A
+two-window nonoverlap schedule with a gap before activation has exact
+likelihood `0.18*exp(-0.42)` for a static population of two with per-individual
+event rate `0.3`; the check passes within `2e-10` and asserts intermediate
+dimensions at start, stop/start and closure. This reduces the active marker
+algebra dimension; a broad runtime or peak-memory benefit has not yet been
+measured. Backward activation/extraction adjoints remain open.
+
 ## C3c exact backward likelihood for state-preserving counts
 
 `backward_linear_event_count(rate, duration, count)` evaluates the exact
