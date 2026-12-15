@@ -29,4 +29,37 @@ using Test, BDUtils, Random, LinearAlgebra
     @test_throws ErrorException analytical_bffs_sample(rng,tr,0,1,b;max_next=12,tail_tolerance=1e-10)
     @test_throws ErrorException analytical_ffbs_sample(rng,LFTransition(0.0,0.8,0.0),0,1,
         positive_forward(positive_resolvent(1.0,0.9));max_previous=2,tail_tolerance=0.0)
+
+    # Conditional count outcomes: enumerate the same finite biological law
+    # independently and compare seeded frequencies across removal counts.
+    survey=LikelihoodObservation(0.5,:count;value=1,detection=0.7,removal_probability=0.35)
+    after=backward_basis(1.0,0)
+    rs=MersenneTwister(991)
+    outcomes=[analytical_sample_observation_outcome(rs,model,survey,2,1,after) for _ in 1:5000]
+    @test all(x->x.recorded_count==1 && x.post_hidden==2-x.hidden_removed,outcomes)
+    # For k=1 and hidden population 2, direct enumeration gives these weights.
+    raw=Dict{Int,Float64}()
+    p=0.7; r=0.35
+    for rec in 0:1, q in 0:2
+        rec+q==1 || continue
+        for d in 0:q
+            w=binomial(1,rec)*p^rec*(1-p)^(1-rec)*binomial(2,q)*p^q*(1-p)^(2-q)*binomial(q,d)*r^d*(1-r)^(q-d)
+            raw[d]=get(raw,d,0.0)+w
+        end
+    end
+    z=sum(values(raw)); expected=[get(raw,d,0.0)/z for d in 0:1]
+    observed=[count(x->x.hidden_removed==d,outcomes)/length(outcomes) for d in 0:1]
+    @test maximum(abs.(expected.-observed)) < 0.035
+
+    sample_model=GeneralizedBDModel([MarkedBranchingMechanism(:sample,0.4,
+        [BranchingOutcome(0,0.3),BranchingOutcome(1,0.7)];role=ComplementarySampling)],0)
+    occurrence=LikelihoodObservation(0.4,:occurrence;mechanism=:sample,source=:hidden)
+    occ=[analytical_sample_observation_outcome(rs,sample_model,occurrence,2,0,after) for _ in 1:3000]
+    @test all(x->x.source==:hidden && x.post_hidden in (1,2),occ)
+    @test abs(count(x->x.offspring==0,occ)/length(occ)-0.3)<0.04
+    tip=LikelihoodObservation(0.6,:tip;sampling_rate=0.5,removal_probability=0.2)
+    tips=[analytical_sample_observation_outcome(rs,model,tip,1,1,after) for _ in 1:3000]
+    @test all(x->x.post_hidden in (1,2),tips)
+    @test abs(count(x->x.removed,tips)/length(tips)-0.2)<0.04
+    @test_throws ArgumentError analytical_sample_observation_outcome(rs,model,occurrence,0,0,after)
 end

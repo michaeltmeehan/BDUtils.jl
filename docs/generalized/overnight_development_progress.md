@@ -18,10 +18,11 @@ Goal specification: [overnight_development_specification.md](overnight_developme
 - Added `analytical_ffbs_pmf` and `analytical_bffs_pmf` to expose the normalized one-step conditional laws for finite support, so they can be compared directly with independent enumerations.
 - Both APIs take an explicit RNG. Finite support is sampled exactly. Infinite-support BFFS is refused when the implementation cannot certify a tail bound; no truncated PMF is silently renormalised.
 - Added `test/generalized/conditional_sampling.jl` and included it in `test/runtests.jl`.
+- Added `analytical_sample_observation_outcome` for finite count/survey outcomes, complementary occurrence outcomes, and genealogy tips. It returns the sampled hidden/reconstructed detection counts, removal status, biological outcome class and post-event hidden state, with weights multiplied by the supplied backward likelihood.
 
 ### Validation evidence
 
-- `julia --project=. test/generalized/conditional_sampling.jl`: **7/7 passed** (current iteration; 3.2 s). Cases: deterministic FFBS/BFFS PMFs and draws, independent neutral finite-state transition matrix, explicit refusal for uncertified infinite-support BFFS, and FFBS support-limit refusal.
+- `julia --project=. test/generalized/conditional_sampling.jl`: **14/14 passed** (current iteration; 4.2 s). Cases include seeded 5,000-draw validation of count-removal outcomes and 3,000-draw checks each for occurrence offspring and tip removal outcomes, plus impossible support.
 - `julia --project=. -e 'using Pkg; Pkg.test()'`: **14,880 tests passed** after marker composition validation, including 4,138 analytical C2e comparisons and the conditional sampling/marker suites.
 - `julia --project=. -e 'using Pkg; Pkg.precompile(); using BDUtils; println("BDUtils loaded")'`: passed.
 - `git diff --check`: passed.
@@ -31,7 +32,7 @@ Goal specification: [overnight_development_specification.md](overnight_developme
 
 | Package | Implemented functionality | Independent validation | Numerical tolerances / limits | Runtime and memory | Git checkpoint | Status / outstanding |
 |---|---|---|---|---|---|---|
-| A — R16 analytical conditional sampling | Partial: one-step LF FFBS/BFFS samplers and finite-support PMFs | Deterministic endpoint examples; independent neutral finite-state transition check; no non-degenerate stochastic transition-law comparison yet | FFBS requires zero omitted forward mass; BFFS rejects infinite support absent a bound; no silent renormalization | Focused test 3.2 s; full suite 14,880 tests; memory not separately measured | `86f88f6` | Incomplete: arbitrary schedules, observation outcomes, integrated FFBS/BFFS, stochastic-law and joint-distribution validation |
+| A — R16 analytical conditional sampling | Partial: one-step LF kernels and finite-support PMFs; latent count, occurrence, and tip outcomes | Deterministic transition checks; seeded latent-outcome comparisons with direct finite enumeration; no non-degenerate interval-law comparison yet | FFBS requires zero omitted forward mass; BFFS rejects infinite support absent a bound; no silent renormalization | Focused conditional suite 4.2 s; latest full suite evidence predates latent-outcome addition | Pending | Incomplete: arbitrary schedule FFBS/BFFS, other outcome classes, integrated marginal/joint validation |
 | B — R17 continuous-time conditional simulation | None | None | None | None | `22991a3` baseline | Not started |
 | C — cumulative analytical inference | Existing marked primitives only; no cumulative analytical filtering/backward smoothing integration | Existing focused recovery evidence only | Cumulative APIs currently rejected by analytical filter | Not measured for this package | `22991a3` baseline | Not started; implement C3c/C3d/C4/C5 and remaining fixtures |
 | D — cumulative conditional trajectories | None | None | None | None | `22991a3` baseline | Not started |

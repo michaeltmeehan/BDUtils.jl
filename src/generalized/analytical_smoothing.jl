@@ -308,6 +308,91 @@ function analytical_bffs_pmf(tr::LFTransition,k::Integer,previous::Integer,
     total=sum(weights); total>0 || throw(ArgumentError("conditional transition has no positive support"))
     Float64.(weights./total)
 end
+
+"""Sample one latent outcome for a supported instantaneous observation.
+
+The outcome probabilities are multiplied by the supplied subsequent
+backward likelihood. Supported kinds are finite-count/survey outcomes,
+complementary occurrences and genealogical tips. The result includes the
+latent detections/removals or mechanism outcome and post-event hidden state.
+"""
+function analytical_sample_observation_outcome(rng::AbstractRNG,model::GeneralizedBDModel,
+        obs::LikelihoodObservation,hidden::Integer,k::Integer,backward_after::BackwardLikelihood)
+    hidden>=0 && k>=0 || throw(ArgumentError("population sizes must be nonnegative"))
+    candidates=NamedTuple[]; weights=BigFloat[]
+    add(outcome,biological_weight,post)=begin
+        biological_weight<=0 && return
+        likelihood=BigFloat(backward_value(backward_after,post))
+        likelihood<0 && throw(DomainError(likelihood,"negative subsequent backward likelihood"))
+        w=BigFloat(biological_weight)*likelihood
+        w>0 || return
+        push!(candidates,outcome); push!(weights,w)
+    end
+    if obs.kind in (:count,:survey,:unrecorded_survey,:presence,:absence,:threshold)
+        p=Float64(get(obs.options,:detection,1.0)); r=Float64(get(obs.options,:removal_probability,0.0))
+        0<=p<=1 && 0<=r<=1 || throw(ArgumentError("invalid survey probabilities"))
+        lo,hi = obs.kind==:count ? (get(obs.options,:lower,obs.value),get(obs.options,:upper,obs.value)) :
+            obs.kind==:presence ? (Bool(obs.value) ? 1 : 0,Bool(obs.value) ? typemax(Int) : 0) :
+            obs.kind==:absence ? (0,0) : obs.kind==:threshold ? (Int(get(obs.options,:threshold,obs.value)),typemax(Int)) : (0,typemax(Int))
+        lo isa Integer && hi isa Integer && lo>=0 && hi>=lo || throw(ArgumentError("invalid observed count bounds"))
+        dknown=get(obs.options,:removed_count,nothing)
+        removal=get(obs.options,:removal,:unknown)
+        removal in (:unknown,:known) || throw(ArgumentError("removal must be :known or :unknown"))
+        removal==:known && dknown===nothing && throw(ArgumentError("known removal requires removed_count"))
+        dknown===nothing || (dknown isa Integer && dknown>=0) || throw(ArgumentError("invalid removed_count"))
+        for rec in 0:k
+            prec=BigFloat(binomial(big(k),rec))*BigFloat(1-p)^(k-rec)*BigFloat(p*(1-r))^rec
+            for q in 0:hidden
+                y=rec+q; lo<=y<=hi || continue
+                ph=BigFloat(binomial(big(hidden),q))*BigFloat(p)^q*BigFloat(1-p)^(hidden-q)
+                for d in 0:q
+                    dknown!==nothing && d!=dknown && continue
+                    w=prec*ph*BigFloat(binomial(big(q),d))*BigFloat(r)^d*BigFloat(1-r)^(q-d)
+                    add((kind=obs.kind,reconstructed_detected=rec,hidden_detected=q,hidden_removed=d,
+                         recorded_count=y,post_hidden=hidden-d),w,hidden-d)
+                end
+            end
+        end
+    elseif obs.kind==:occurrence
+        mech=_observation_mechanism(model,obs); rate=BigFloat(mechanism_rate(mech,obs.time))
+        source=get(obs.options,:source,:both); source in (:both,:hidden,:reconstructed) || throw(ArgumentError("invalid occurrence source"))
+        status=get(obs.options,:removal,:unknown); status in (:unknown,:removed,:retained) || throw(ArgumentError("invalid removal status"))
+        mark=get(obs.options,:mark_index,model.nmarks==0 ? nothing : 1)
+        for (oi,out) in enumerate(mech.outcomes)
+            mark!==nothing && (mark>model.nmarks || out.marks[mark]==0) && continue
+            removed=out.offspring==0
+            _matches_removal(status,removed) || continue
+            if source in (:both,:hidden)
+                dest=hidden-1+out.offspring
+                hidden>0 && dest>=0 && add((kind=:occurrence,source=:hidden,outcome_index=oi,
+                    offspring=out.offspring,post_hidden=dest),BigFloat(hidden)*rate*BigFloat(out.probability),dest)
+            end
+            if source in (:both,:reconstructed) && !removed && k>0
+                dest=hidden+out.offspring-1
+                add((kind=:occurrence,source=:reconstructed,outcome_index=oi,
+                    offspring=out.offspring,post_hidden=dest),BigFloat(k)*rate*BigFloat(out.probability),dest)
+            end
+        end
+    elseif obs.kind==:tip
+        k>0 || throw(ArgumentError("a genealogical tip requires k>0"))
+        ψ=BigFloat(get(obs.options,:sampling_rate,NaN)); r=BigFloat(get(obs.options,:removal_probability,0.0))
+        isfinite(ψ)&&ψ>=0&&0<=r<=1 || throw(ArgumentError("invalid tip rate or removal probability"))
+        status=get(obs.options,:removal,:unknown)
+        for (removed,dest,q) in ((true,hidden,r),(false,hidden+1,1-r))
+            _matches_removal(status,removed) || continue
+            add((kind=:tip,removed=removed,post_hidden=dest),ψ*q,dest)
+        end
+    else
+        throw(ArgumentError("latent outcome sampling is not implemented for $(obs.kind)"))
+    end
+    total=sum(weights); total>0 || throw(ArgumentError("observation outcome has no positive conditional support"))
+    target=BigFloat(rand(rng))*total; acc=BigFloat(0)
+    for i in eachindex(weights)
+        acc+=weights[i]
+        target<acc && return merge(candidates[i],(conditional_probability=Float64(weights[i]/total),))
+    end
+    merge(candidates[end],(conditional_probability=Float64(weights[end]/total),))
+end
 # Reject mixed/cumulative records explicitly instead of accepting or dropping them.
 function positive_forward_filter(model::GeneralizedBDModel,initial::PositiveForwardLikelihood,
         observations::AbstractVector,horizon::Real;kwargs...)
