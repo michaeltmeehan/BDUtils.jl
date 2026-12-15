@@ -44,6 +44,44 @@ function yule_endpoint_bridge_sample(rng::AbstractRNG,rate::Real,horizon::Real,
     (event_times=times,states=states,terminal_population=Int(terminal_population))
 end
 
+"""Sample an exact linear pure-death path conditioned on its endpoint.
+
+Starting from `initial_population`, condition on `terminal_population` at time
+`horizon`. The `initial_population-terminal_population` death times are the
+order statistics of iid exponential lifetimes conditioned to end before the
+horizon, with CDF `(1-exp(-rate*t))/(1-exp(-rate*horizon))`.
+"""
+function pure_death_endpoint_bridge_sample(rng::AbstractRNG,rate::Real,horizon::Real,
+        initial_population::Integer,terminal_population::Integer)
+    isfinite(rate) && rate>=0 || throw(ArgumentError("rate must be finite and nonnegative"))
+    isfinite(horizon) && horizon>=0 || throw(ArgumentError("horizon must be finite and nonnegative"))
+    0<=terminal_population<=initial_population<=typemax(Int) ||
+        throw(ArgumentError("population endpoints must satisfy 0 ≤ terminal ≤ initial ≤ typemax(Int)"))
+    T64=Float64(horizon)
+    isfinite(T64) || throw(ArgumentError("horizon is outside Float64 time resolution"))
+    n0=Int(initial_population); nT=Int(terminal_population)
+    ndeaths=n0-nT
+    if ndeaths==0
+        return (event_times=Float64[],
+            states=[(time=0.0,population=n0),(time=T64,population=nT)],
+            terminal_population=nT)
+    end
+    rate>0 && horizon>0 || throw(ArgumentError("conditioned terminal population is impossible at zero death rate or horizon"))
+    μ=Float64(rate); x=BigFloat(rate)*BigFloat(horizon)
+    isfinite(μ) && μ>0 || throw(ArgumentError("rate is outside Float64 death-time resolution"))
+    x64=Float64(x)
+    x64>0 || throw(ArgumentError("rate times horizon is outside Float64 death-time resolution"))
+    cdf_limit=x>BigFloat(745) ? 1.0 : -expm1(-x64)
+    cdf_limit>0 || throw(ArgumentError("rate times horizon is outside Float64 death-time resolution"))
+    times=sort!([-log1p(-rand(rng)*cdf_limit)/μ for _ in 1:ndeaths])
+    states=NamedTuple[(time=0.0,population=n0)]
+    for (j,t) in enumerate(times)
+        push!(states,(time=t,population=n0-j))
+    end
+    push!(states,(time=T64,population=nT))
+    (event_times=times,states=states,terminal_population=nT)
+end
+
 """Pair analytical forward and backward messages without truncating the population.
 
 The returned probability and quantile functions extract individual coefficients;

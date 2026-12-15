@@ -9,6 +9,18 @@ using Test, BDUtils, Random, LinearAlgebra
     @test yule_endpoint_bridge_sample(MersenneTwister(1),0.0,1.0,1).event_times==Float64[]
     @test_throws ArgumentError yule_endpoint_bridge_sample(MersenneTwister(1),0.0,1.0,2)
     @test_throws ArgumentError yule_endpoint_bridge_sample(MersenneTwister(1),0.5,0.0,2)
+    death_path=pure_death_endpoint_bridge_sample(MersenneTwister(2),0.7,1.0,5,2)
+    @test length(death_path.event_times)==3
+    @test issorted(death_path.event_times)
+    @test all(t->0<=t<=1,death_path.event_times)
+    @test death_path.states[end].population==2
+    @test pure_death_endpoint_bridge_sample(MersenneTwister(2),0.0,1.0,5,5).event_times==Float64[]
+    @test_throws ArgumentError pure_death_endpoint_bridge_sample(MersenneTwister(2),0.0,1.0,5,4)
+    μ=0.7; death_mid=0.4
+    death_cdf=(1-exp(-μ*death_mid))/(1-exp(-μ))
+    death_samples=[pure_death_endpoint_bridge_sample(MersenneTwister(3000+i),μ,1.0,5,2).event_times for i in 1:1000]
+    empirical_death_fraction=sum(count(t->t<=death_mid,ts) for ts in death_samples)/(3*length(death_samples))
+    @test abs(empirical_death_fraction-death_cdf)<0.04
 
     # Pure birth over a short interval. Finite-state coefficients are an
     # independent oracle for both conditional directions.
