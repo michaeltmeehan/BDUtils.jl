@@ -52,7 +52,7 @@ Goal specification: [overnight_development_specification.md](overnight_developme
 
 ## Requirements still outstanding
 
-- Package A has schedule-level FFBS/BFFS and supported instantaneous latent outcome sampling. It still needs broader finite-state joint path comparisons, seeded validation across heterogeneous observation schedules, explicit initial/terminal constraint coverage, impossible-record coverage, and complete event-class verification.
+- Package A has schedule-level FFBS/BFFS and supported instantaneous latent outcome sampling. It still needs broader finite-state joint path comparisons, seeded validation across heterogeneous observation schedules, broader initial/terminal constraint coverage, and complete event-class verification. Impossible terminal and survey records are now explicitly tested.
 - Packages B–I remain as summarized in the acceptance table; Package C is the primary next mathematical target after completing a usable Package A milestone.
 - Final acceptance requires full regression, package precompilation/loading, `git diff --check`, coordinated documentation updates and a consolidated report. No incomplete package will be marked complete.
 
