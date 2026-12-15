@@ -1,0 +1,9 @@
+# Full regression — callable-rate R17 bridge milestone
+
+Date: 2026-12-16
+Commit under test: `c973544` (`Validate callable-rate birth-death bridge law`).
+Command: `julia --project=. -e 'using Pkg; Pkg.test()'` via equivalent Julia script invocation.
+Result: exit code 0; **21,869 assertions passed**.
+Conditional sampling summary: **3,147/3,147 passed** (2m57.5s).
+Package summary: BDUtils constant-rate core **9,337/9,337 passed**; package test runner reported `BDUtils tests passed`.
+Logs were captured under the system temporary directory and are not required for reproduction.
