@@ -1,0 +1,9 @@
+# Full regression — rare pure-death endpoint milestone
+
+Date: 2026-12-16
+Commit under test: `38bff78` (`Add rare pure-death bridge stress check`)
+Command: `julia --project=. -e 'using Pkg; Pkg.test()'` via equivalent Julia script invocation.
+Result: exit code 0; **21,855 assertions passed**.
+Conditional sampling summary: **3,133/3,133 passed** (2m56.4s).
+Package summary: BDUtils constant-rate core **9,337/9,337 passed**; package test runner reported `BDUtils tests passed`.
+Logs were captured under the system temporary directory and are not required for reproduction.
