@@ -13,35 +13,40 @@ end
 
 """Sample the exact Yule-process path conditioned on its terminal population.
 
-For a process starting with one individual and per-capita birth rate `rate`,
-conditioned on population `m` at `horizon`, its `m-1` birth times are the order
-statistics of iid draws with CDF `(exp(rate*t)-1)/(exp(rate*horizon)-1)`.
-This implements the pure-birth R17 bridge without time discretization.
+For a process starting with `initial_population` individuals and per-capita
+birth rate `rate`, conditioned on population `terminal_population` at
+`horizon`, its `terminal_population-initial_population` birth times are the
+order statistics of iid draws with CDF
+`(exp(rate*t)-1)/(exp(rate*horizon)-1)`. This implements the pure-birth R17
+bridge without time discretization.
 """
 function yule_endpoint_bridge_sample(rng::AbstractRNG,rate::Real,horizon::Real,
-        terminal_population::Integer)
+        terminal_population::Integer;initial_population::Integer=1)
     isfinite(rate) && rate>=0 || throw(ArgumentError("rate must be finite and nonnegative"))
     isfinite(horizon) && horizon>=0 || throw(ArgumentError("horizon must be finite and nonnegative"))
-    terminal_population>=1 || throw(ArgumentError("terminal population must be at least one"))
+    0<=initial_population<=terminal_population<=typemax(Int) ||
+        throw(ArgumentError("population endpoints must satisfy 0 ≤ initial ≤ terminal ≤ typemax(Int)"))
     T64=Float64(horizon)
     isfinite(T64) || throw(ArgumentError("horizon is outside Float64 time resolution"))
+    n0=Int(initial_population); nT=Int(terminal_population); births=nT-n0
     x=BigFloat(rate)*BigFloat(horizon)
-    terminal_population==1 && return (event_times=Float64[],
-        states=[(time=0.0,population=1),(time=T64,population=1)],
-        terminal_population=1)
+    births==0 && return (event_times=Float64[],
+        states=[(time=0.0,population=n0),(time=T64,population=nT)],
+        terminal_population=nT)
     (rate>0 && horizon>0) || throw(ArgumentError("conditioned terminal population is impossible at zero birth rate or horizon"))
     x<BigFloat(700) || throw(ArgumentError("rate times horizon is too large for stable Float64 birth-time inversion"))
     r64=Float64(rate); x64=Float64(x)
     all(isfinite,(r64,T64,x64)) && r64>0 && T64>0 && x64>0 ||
         throw(ArgumentError("rate and horizon are outside Float64 birth-time resolution"))
     ex=expm1(x64)
-    times=sort!([log1p(rand(rng)*ex)/r64 for _ in 1:terminal_population-1])
-    states=NamedTuple[(time=0.0,population=1)]
+    n0>0 || throw(ArgumentError("a zero Yule population cannot reach a positive terminal population"))
+    times=sort!([log1p(rand(rng)*ex)/r64 for _ in 1:births])
+    states=NamedTuple[(time=0.0,population=n0)]
     for (j,t) in enumerate(times)
-        push!(states,(time=t,population=j+1))
+        push!(states,(time=t,population=n0+j))
     end
-    push!(states,(time=T64,population=Int(terminal_population)))
-    (event_times=times,states=states,terminal_population=Int(terminal_population))
+    push!(states,(time=T64,population=nT))
+    (event_times=times,states=states,terminal_population=nT)
 end
 
 """Sample an exact linear pure-death path conditioned on its endpoint.

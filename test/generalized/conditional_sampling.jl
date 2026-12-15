@@ -7,8 +7,13 @@ using Test, BDUtils, Random, LinearAlgebra
     @test all(t->0<=t<=1,exact_yule.event_times)
     @test exact_yule.states[end].population==4
     @test yule_endpoint_bridge_sample(MersenneTwister(1),0.0,1.0,1).event_times==Float64[]
+    yule_multi_initial=yule_endpoint_bridge_sample(MersenneTwister(3),0.5,1.0,5;initial_population=3)
+    @test length(yule_multi_initial.event_times)==2
+    @test yule_multi_initial.states[1].population==3 && yule_multi_initial.states[end].population==5
+    @test yule_endpoint_bridge_sample(MersenneTwister(3),0.5,1.0,0;initial_population=0).states[end].population==0
     @test_throws ArgumentError yule_endpoint_bridge_sample(MersenneTwister(1),0.0,1.0,2)
     @test_throws ArgumentError yule_endpoint_bridge_sample(MersenneTwister(1),0.5,0.0,2)
+    @test_throws ArgumentError yule_endpoint_bridge_sample(MersenneTwister(1),0.5,1.0,2;initial_population=3)
     death_path=pure_death_endpoint_bridge_sample(MersenneTwister(2),0.7,1.0,5,2)
     @test length(death_path.event_times)==3
     @test issorted(death_path.event_times)
