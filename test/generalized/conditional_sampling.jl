@@ -475,6 +475,19 @@ using Test, BDUtils, Random, LinearAlgebra
     tpoint=only(filter(x->x.time==0.5,geo_path.states))
     @test tpoint.pre.k==1 && tpoint.post.k==0
     @test tpoint.post.hidden==tpoint.pre.hidden+(geo_path.latent_outcomes[1].outcome.removed ? 0 : 1)
+    tip_record=GenealogySchedule([tip])
+    bffs_tip_paths=[analytical_bffs_trajectory_sample(MersenneTwister(53_000+i),geo_model,
+        positive_forward(positive_monomial(1.0,1)),LikelihoodObservation[],1.0;
+        genealogy=tip_record,initial_lineages=1,terminal_likelihood=backward_basis(1.0,0),
+        max_population=4,max_next=4,tail_tolerance=0.0) for i in 1:400]
+    @test all(x->only(x.latent_outcomes).k_post==0,bffs_tip_paths)
+    tip_removed_fraction=count(x->only(x.latent_outcomes).outcome.removed,bffs_tip_paths)/
+        length(bffs_tip_paths)
+    tip_kernel=Matrix(observation_operator(geo_model,tip,4;k=1))
+    tip_removed_reference=tip_kernel[2,2]/sum(tip_kernel[:,2])
+    @test tip_removed_reference≈0.4 atol=1e-14
+    # A 95% Hoeffding allowance for 400 Bernoulli paths is below 0.068.
+    @test abs(tip_removed_fraction-tip_removed_reference)<0.08
 
     # BFFS can carry deterministic genealogical branching, ancestor and
     # terminal outcomes through the same sampled path representation.

@@ -1,0 +1,16 @@
+# BFFS sampled-tip removal law — 2026-12-16
+
+## Scenario and independent reference
+
+- A fixed founder with one reconstructed lineage and one hidden individual encounters a scheduled genealogy tip at time 0.5.
+- Tip sampling rate is 0.5 and removal probability is 0.4. The terminal likelihood is constant, so no later observation favors either hidden endpoint.
+- The independent finite-state tip operator at `k=1` assigns removed and retained weights `0.4` and `0.6`; the exact removal probability is 0.4. Its post-state row decrements the lineage count to zero.
+
+## Sampling and result
+
+- Draw 400 seeded BFFS trajectories; require every sampled tip to produce `k_post=0`.
+- The empirical removal frequency agrees with the exact finite-state kernel within 0.08 (the 95% Hoeffding allowance is about 0.068); the test passes.
+- `julia --project=. test/generalized/conditional_sampling.jl`: **3,124/3,124 passed** in 3m27.8s.
+- Full `Pkg.test()` remains to be run after this addition.
+
+This is a narrow scheduled tip case. Heterogeneous tip outcomes jointly with other event classes and multiple query times remain open.
