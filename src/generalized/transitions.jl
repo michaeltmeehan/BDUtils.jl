@@ -33,17 +33,36 @@ end
 @inline _logpower(x::T, n::Integer) where {T<:AbstractFloat} = n == 0 ? zero(T) : (x > 0 ? n*log(x) : -T(Inf))
 
 """Coefficient `[z^n]G(z)^a`; for unmarked transitions this is a probability."""
-function transition_coefficient(tr::LFTransition, a::Integer, n::Integer)
+function transition_coefficient(tr::LFTransition, a::Integer, n::Integer; admissibility::Symbol=:auto)
     a >= 0 && n >= 0 || throw(ArgumentError("population sizes must be non-negative."))
+    admissibility in (:auto,:probability,:subprobability,:weighted) || throw(ArgumentError("admissibility must be :auto, :probability, :subprobability, or :weighted."))
+    if admissibility != :weighted
+        all(isfinite,(tr.ξ,tr.β,tr.η)) || throw(DomainError(tr,"PGF parameters must be finite."))
+        tr.ξ >= 0 && tr.β >= 0 && tr.η >= 0 || throw(DomainError(tr,"nonnegative PGF parameters are required."))
+        tr.η < 1 || throw(DomainError(tr,"population PGF requires η < 1."))
+        admissibility == :probability && !isapprox(tr.ξ+tr.β/(1-tr.η),1;rtol=1e-10,atol=1e-12) &&
+            throw(DomainError(tr,"probability PGF must normalize to one at z=1."))
+        admissibility in (:subprobability,:auto) && tr.ξ+tr.β/(1-tr.η) > 1+1e-12 &&
+            throw(DomainError(tr,"subprobability PGF must have mass at most one."))
+    else
+        all(isfinite,(tr.ξ,tr.β,tr.η)) || throw(DomainError(tr,"weighted LF parameters must be finite."))
+    end
     T = promote_type(typeof(tr.ξ), typeof(tr.β), typeof(tr.η), Float64)
     ξ, β, η = T(tr.ξ), T(tr.β), T(tr.η)
     a == 0 && return n == 0 ? one(T) : zero(T)
     n == 0 && return ξ^a
+    if admissibility == :weighted
+        acc=zero(T)
+        for j in 1:min(a,n)
+            acc += exp(_logchoose(a,j,T)+_logchoose(n-1,j-1,T))*ξ^(a-j)*β^j*η^(n-j)
+        end
+        return acc
+    end
     vals = T[]
     for j in 1:min(a,n)
         v = _logchoose(a,j,T) + _logchoose(n-1,j-1,T) +
             _logpower(ξ,a-j) + _logpower(β,j) + _logpower(η,n-j)
-        isfinite(v) && push!(vals,v)
+        push!(vals,v)
     end
     isempty(vals) && return zero(T)
     m = maximum(vals)
@@ -146,8 +165,10 @@ function transition_backward(model::GeneralizedBDModel, s::Real, t::Real;
     return LFTransition(u[1], u[2], u[3])
 end
 
-"""Compose chronological transition maps, with later map on the outside."""
-function compose_transitions(first::LFTransition{T}, second::LFTransition{T}) where {T}
+"""Compose chronological transition maps, applying `first` then `second`."""
+function compose_transitions(first::LFTransition, second::LFTransition)
+    T=promote_type(typeof(first.ξ),typeof(second.ξ))
+    first=LFTransition(T(first.ξ),T(first.β),T(first.η)); second=LFTransition(T(second.ξ),T(second.β),T(second.η))
     d = one(T) - first.η*second.ξ
     abs(d) > eps(T) || throw(DomainError(d, "singular linear-fractional composition."))
     return LFTransition(first.ξ + first.β*second.ξ/d,
@@ -160,9 +181,13 @@ function transition_piecewise(model::GeneralizedBDModel, s::Real, t::Real;
     t >= s || throw(ArgumentError("transition requires s ≤ t."))
     cuts = sort(unique(vcat([s, t], [b for mech in model.mechanisms if mech.rate isa PiecewiseConstantRate
                                       for b in mech.rate.breakpoints if s < b < t])))
-    out = LFTransition(0.0, 1.0, 0.0)
+    T = promote_type(typeof(float(s)), typeof(float(t)), Float64,
+        map(m -> m.rate isa Real ? typeof(m.rate) : Float64, model.mechanisms)...,
+        map(typeof, markers)...)
+    out = LFTransition(zero(T), one(T), zero(T))
     for j in 1:length(cuts)-1
         piece = transition_ode(model, cuts[j], cuts[j+1]; markers, kwargs...)
+        piece = LFTransition(T(piece.ξ), T(piece.β), T(piece.η))
         out = compose_transitions(out, piece)
     end
     return out

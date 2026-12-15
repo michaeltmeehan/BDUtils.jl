@@ -4,6 +4,196 @@ using Random
 using LinearAlgebra
 using TreeSim
 
+@testset "C3a rational likelihood primitives" begin
+    f=polynomial_likelihood([1.0,2.0,1.0])
+    @test likelihood_value(f,2.0)==9.0
+    @test likelihood_derivative(f,2.0,2)==2.0
+    @test likelihood_coefficient(f,1)==2.0
+    @test likelihood_value(point_mass_likelihood(4),0.5)==0.0625
+    g=linear_fractional_likelihood(LFTransition(0.2,0.6,0.3))
+    for z in (0.0,0.2,0.8)
+        @test likelihood_value(g,z) ≈ evaluate(LFTransition(0.2,0.6,0.3),z)
+    end
+    @test likelihood_value(f+f,0.3) ≈ 2likelihood_value(f,0.3)
+    @test likelihood_value(f-f,0.3)==0.0
+    @test likelihood_value(f*f,0.3) ≈ likelihood_value(f,0.3)^2
+    df=differentiate_likelihood(f)
+    @test likelihood_value(df,0.7) ≈ likelihood_derivative(f,0.7,1)
+    @test likelihood_value(differentiate_likelihood(f,3),0.7) ≈ likelihood_derivative(f,0.7,3)
+    @test likelihood_value(polynomial_multiply(f,f),0.3) ≈ likelihood_value(f,0.3)^2
+    @test likelihood_value(likelihood_rescale(f,0),0.4)==0
+    composed=compose_likelihood(g,polynomial_likelihood([0.2,0.5]))
+    @test likelihood_value(composed,0.3) ≈ evaluate(LFTransition(0.2,0.6,0.3),0.35)
+    @test likelihood_derivative(g,0.4,1) ≈ derivative_z(LFTransition(0.2,0.6,0.3),0.4)
+    hi=LFTransition(big"0.1",big"0.8",big"0.2")
+    @test typeof(transition_piecewise(GeneralizedBDModel([MarkedBranchingMechanism(:birth,BigFloat(0.3),[BranchingOutcome(2,1.0)])],0),0,1).ξ) == BigFloat
+    @test likelihood_value(multiply_lf_derivative(f,hi,2),big"0.1") ≈
+          likelihood_value(f,big"0.1")*derivative_z(hi,big"0.1")^2
+
+    roles=GeneralizedBDModel([
+        MarkedBranchingMechanism(:birth,0.4,[BranchingOutcome(2,1.0)];role=DemographicEvent),
+        MarkedBranchingMechanism(:geo,0.2,[BranchingOutcome(1,1.0)];role=GenealogicalSampling),
+        MarkedBranchingMechanism(:report,0.3,[BranchingOutcome(0,1.0)];role=ComplementarySampling)],0)
+    @test Matrix(finite_state_interval_generator(roles,0.0,2;k=1,genealogy=true,genealogy_mechanisms=[:geo])) ≈
+          Matrix(finite_state_interval_generator(roles,0.0,2;k=1,genealogy=true,genealogy_mechanisms=[:geo]))
+    @test all(isfinite, observation_operator(roles,LikelihoodObservation(0.5,:count;value=1,detection=0.5),100))
+end
+
+@testset "C3a positive resolvent prototype independent identities" begin
+    H=positive_product(positive_constant(0.7),positive_monomial(1.0,2),positive_resolvent(1.0,0.6),positive_resolvent(1.0,0.6))
+    for z in (0.0,0.2,0.9)
+        @test positive_value(H,z) ≈ 0.7*z^2/(1-0.6z)^2 rtol=2e-14
+    end
+    for n in 0:20
+        @test positive_coefficient(H,n) ≈ (n>=2 ? 0.7*(n-1)*0.6^(n-2) : 0.0) rtol=2e-13 atol=1e-16
+    end
+    @test positive_derivative(positive_resolvent(1.0,0.6),0.3,4) ≈ 24*0.6^4/(1-0.18)^5 rtol=1e-13
+    A=positive_affine_compose(positive_resolvent(0.7,0.4),0.2,0.6)
+    @test positive_value(A,0.3) ≈ 0.7/(1-0.4*(0.2+0.6*0.3))
+    mon=positive_affine_compose(positive_monomial(0.8,3),0.2,0.6)
+    @test positive_value(mon,0.3) ≈ 0.8*(0.2+0.6*0.3)^3
+    prodnode=positive_product(positive_resolvent(1.0,0.4),positive_monomial(0.7,2))
+    @test positive_derivative(prodnode,0.2,2) ≈ 0.7*(2/(1-0.4*0.2) +
+        4*0.4*0.2/(1-0.4*0.2)^2 + 2*0.4^2*0.2^2/(1-0.4*0.2)^3)
+    tr=LFTransition(0.2,0.6,0.3)
+    C=positive_lf_compose(positive_resolvent(0.5),tr)
+    @test positive_value(C,0.4) ≈ 1/(1-0.5*evaluate(tr,0.4)) rtol=1e-14
+    D=positive_lf_derivative_power(positive_resolvent(0.4),tr,3)
+    @test positive_value(D,0.2) ≈ (1/(1-0.4*0.2))*(derivative_z(tr,0.2)^3)
+    U=positive_presence_update(positive_resolvent(0.7),1e-9,0.4)
+    p=1e-9; r=0.4; Hx=x->1/(1-0.7x)
+    direct_big=setprecision(BigFloat,128) do
+        pp=BigFloat("1e-9"); rr=BigFloat("0.4"); zz=BigFloat("0.25"); bb=BigFloat("0.7")
+        (1-pp*rr)/(1-bb*(pp*rr+(1-pp*rr)*zz))-(1-pp)/(1-bb*((1-pp)*zz))
+    end
+    direct=(1-p*r)*Hx(p*r+(1-p*r)*0.25)-(1-p)*Hx((1-p)*0.25)
+    @test abs(positive_value(U,0.25)-Float64(direct_big)) < abs(direct-Float64(direct_big))
+    @test positive_value(U,0.25) ≈ direct_big rtol=3e-7 atol=1e-17
+    @test positive_size(H)==5
+end
+
+@testset "C3b positive forward interval and occurrence" begin
+    f=positive_forward(positive_resolvent(1.0,0.2);normalized=true)
+    tr=LFTransition(0.1,0.8,0.1)
+    got=positive_apply_interval(f,tr)
+    @test positive_value(got,0.3) ≈ positive_value(f.expression,evaluate(tr,0.3))
+    @test !got.normalized
+    gm=positive_apply_interval(f,tr;genealogy_k=2)
+    @test positive_value(gm,0.3) ≈ derivative_z(tr,0.3)^2*positive_value(f.expression,evaluate(tr,0.3))
+    m=GeneralizedBDModel([MarkedBranchingMechanism(:event,0.4,[BranchingOutcome(0,0.25,[1]),BranchingOutcome(1,0.75,[1])])],1)
+    obs=LikelihoodObservation(0.2,:occurrence;mechanism=:event)
+    # Reproduce the original failure with the specified oracle and a matching
+    # removal/retention model: M=z^3, k=2, ω=.4, r=.25 gives
+    # .3z^2 + 1.5z^3, total likelihood 1.8.
+    M=positive_forward(positive_monomial(1.0,3))
+    updated=positive_apply_observation(M,m,obs;k=2)
+    @test [positive_coefficient(updated,n) for n in 0:4] ≈ [0.0,0.0,0.3,1.5,0.0]
+    @test positive_value(updated,1.0) ≈ 1.8
+    @test positive_coefficient(updated,2)/1.8 ≈ 1/6
+    @test positive_coefficient(updated,3)/1.8 ≈ 5/6
+    @test positive_value(updated,0.2) ≈ 0.4*(0.25+0.75*0.2)*positive_derivative(M.expression,0.2)+2*0.4*0.75*positive_value(M.expression,0.2) rtol=1e-14 atol=0
+    # Independent finite-state event kernel has identical coefficients.
+    J=observation_operator(m,obs,8;k=2)
+    finite=J*[0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0]
+    @test finite[3:4] ≈ [positive_coefficient(updated,2),positive_coefficient(updated,3)]
+    @test sum(finite) ≈ positive_value(updated,1.0)
+
+    # Constant, point-mass, geometric and negative-binomial inputs; known
+    # removal selects one event class, unknown removal sums both classes.
+    for r in (0.0,0.25,1.0), k in (0,2)
+        model=GeneralizedBDModel([MarkedBranchingMechanism(:event,0.4,
+            [BranchingOutcome(0,r,[1]),BranchingOutcome(1,1-r,[1])])],1)
+        for (input, label) in ((positive_constant(0.7),:constant),
+                (positive_monomial(1.0,4),:point_mass),
+                (positive_product(positive_constant(0.4),positive_resolvent(0.6)),:geometric),
+                (positive_product(positive_constant(0.25),positive_resolvent(0.5),positive_resolvent(0.5)),:negative_binomial))
+            for status in (:unknown,:removed,:retained)
+                event=LikelihoodObservation(0.2,:occurrence;mechanism=:event,removal=status)
+                result=positive_apply_observation(positive_forward(input),model,event;k)
+                cutoff=40
+                ref=observation_operator(model,event,cutoff;k)
+                inputcoef(n)=label==:constant ? (n==0 ? 0.7 : 0.0) :
+                    label==:point_mass ? (n==4 ? 1.0 : 0.0) :
+                    label==:geometric ? 0.4*0.6^n : 0.25*(n+1)*0.5^n
+                coeffin=[inputcoef(n) for n in 0:cutoff]
+                coeffref=ref*coeffin
+                @test [positive_coefficient(result,n) for n in 0:12] ≈ coeffref[1:13] atol=1e-12
+                # The finite reference cutoff tail is bounded independently by
+                # the input coefficient tail; compare on an exact finite support
+                # when available and on a converged prefix otherwise.
+                if label in (:constant,:point_mass)
+                    @test positive_value(result,1.0) ≈ sum(coeffref) atol=1e-12
+                end
+                # Independent infinite-support cutoff convergence (and exact
+                # finite-support total likelihood) for the full output mass.
+                cutoffs=label in (:constant,:point_mass) ? (40,) : (40,80,160)
+                totals=Float64[]; lastout=Float64[]
+                for c in cutoffs
+                    U=observation_operator(model,event,c;k)
+                    out=U*[inputcoef(n) for n in 0:c]
+                    push!(totals,sum(out)); lastout=out
+                end
+                exacttotal=positive_value(result,1.0)
+                @test totals[end] ≈ exacttotal atol=1e-12 rtol=1e-12
+                length(totals)>1 && @test totals[end] ≈ totals[end-1] atol=1e-12 rtol=1e-12
+                if exacttotal>0
+                    @test lastout[1:13]./totals[end] ≈
+                          [positive_coefficient(result,n)/exacttotal for n in 0:12] atol=1e-12 rtol=1e-12
+                end
+            end
+        end
+    end
+end
+
+_test_resolvent_power(x,n)=positive_product((x for _ in 1:n)...)
+
+@testset "C3a negative-binomial independent coefficients" begin
+    for η in (0.1,0.5,0.9), d in (1,5,10)
+        f=rational_likelihood([(1-η)^d],[binomial(d,j)*(-η)^j for j in 0:d])
+        for n in (0,1,5,20)
+            ref=(1-η)^d*binomial(n+d-1,d-1)*η^n
+            @test likelihood_coefficient(f,n) ≈ ref rtol=2e-8 atol=1e-15
+        end
+        pos=positive_product(positive_constant((1-η)^d),_test_resolvent_power(positive_resolvent(1.0,η),d))
+        for n in (0,1,5,20)
+            @test positive_coefficient(pos,n) ≈ (1-η)^d*binomial(n+d-1,d-1)*η^n rtol=2e-14 atol=1e-16
+        end
+    end
+end
+
+@testset "C3a surveillance generator semantics" begin
+    m=GeneralizedBDModel([
+        MarkedBranchingMechanism(:birth,0.4,[BranchingOutcome(2,1.0)];role=DemographicEvent),
+        MarkedBranchingMechanism(:retained,0.2,[BranchingOutcome(1,1.0)];role=ComplementarySampling),
+        MarkedBranchingMechanism(:removed,0.1,[BranchingOutcome(0,1.0)];role=ComplementarySampling)],0)
+    # A zero-event monitored window and no monitoring both use the same
+    # killed competing-hazard interval; the exact occurrence is a separate
+    # event-density operator and consumes the corresponding window count.
+    q0=finite_state_interval_generator(m,0.0,3;k=0,genealogy=true,genealogy_mechanisms=Symbol[])
+    @test q0[1,1] == 0.0
+    @test q0[2,2] ≈ -0.7
+    event=LikelihoodObservation(0.5,:occurrence;mechanism=:retained,removal=:retained)
+    @test observation_operator(m,event,3)[2,2] ≈ 0.2
+    # The population generator and its zero-counter augmented form agree
+    # exactly when no count constraint is active.
+    @test Matrix(population_generator(m,0.0,3)') ≈
+          Matrix(BDUtils.cumulative_count_generator(m,0.0,3,CumulativeCountObservation[];genealogy=false))
+    @test Matrix(finite_state_interval_generator(m,0.0,3;k=0,genealogy=true)) ≈
+          Matrix(BDUtils.cumulative_count_generator(m,0.0,3,CumulativeCountObservation[];genealogy=true))
+end
+
+@testset "C3a LF coefficient admissibility" begin
+    valid=LFTransition(0.25,0.525,0.3)
+    @test sum(transition_coefficient(valid,1,n) for n in 0:100) ≈ 1.0 atol=1e-13
+    killed=LFTransition(0.0,0.4,0.3)
+    @test sum(transition_coefficient(killed,1,n;admissibility=:subprobability) for n in 0:100) ≈ 0.4/0.7 atol=1e-13
+    weighted=LFTransition(-0.2,1.1,0.3)
+    @test transition_coefficient(weighted,1,0;admissibility=:weighted)==-0.2
+    @test_throws DomainError transition_coefficient(weighted,1,0)
+    @test_throws DomainError transition_coefficient(LFTransition(0.2,-0.1,0.3),1,1)
+    @test_throws DomainError transition_coefficient(LFTransition(0.0,0.8,0.3),1,0;admissibility=:subprobability)
+end
+
 @testset "C2d mechanism roles and TreeSim schedule conversion" begin
     birth=MarkedBranchingMechanism(:birth,0.4,[BranchingOutcome(2,1.0)];role=DemographicEvent)
     fossil=MarkedBranchingMechanism(:fossil,0.2,[BranchingOutcome(1,1.0)];role=GenealogicalSampling)
@@ -11,7 +201,7 @@ using TreeSim
     model=GeneralizedBDModel([birth,fossil,report],0)
     @test [m.role for m in model.mechanisms] == [DemographicEvent,GenealogicalSampling,ComplementarySampling]
     @test BDUtils._genealogy_role_names(model,Symbol[]) == [:fossil]
-    @test Matrix(finite_state_interval_generator(model,0.2,2;k=1,genealogy=true)) ≈
+    @test Matrix(finite_state_interval_generator(model,0.2,2;k=1,genealogy=true,genealogy_mechanisms=[:fossil])) ≈
           Matrix(finite_state_interval_generator(model,0.2,2;k=1,genealogy=true,genealogy_mechanisms=[:fossil]))
     # A root, a reconstructed binary split, an ancestor sample and two tips.
     tree=TreeSim.Tree([0.0,0.4,0.7,0.8,0.9],

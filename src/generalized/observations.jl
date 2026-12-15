@@ -53,10 +53,11 @@ function _scheduled_observation_operator(obs,nmax,k)
         y=jrec+qhidden
         _survey_reported(obs,y) || continue
         # Removed reconstructed detections are incompatible and excluded.
-        prec=binomial(k,jrec)*(1-p)^(k-jrec)*(p*(1-r))^jrec
+        prec=exp(_logchoose(k,jrec,Float64))*(1-p)^(k-jrec)*(p*(1-r))^jrec
         for d in 0:qhidden
             dknown!==nothing && d!=dknown && continue
-            ph=binomial(i,qhidden)*p^qhidden*(1-p)^(i-qhidden)*binomial(qhidden,d)*r^d*(1-r)^(qhidden-d)
+            ph=exp(_logchoose(i,qhidden,Float64))*p^qhidden*(1-p)^(i-qhidden)*
+                exp(_logchoose(qhidden,d,Float64))*r^d*(1-r)^(qhidden-d)
             U[i-d+1,i+1]+=prec*ph
         end
     end

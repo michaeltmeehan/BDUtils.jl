@@ -18,6 +18,8 @@ include("treesim_bridge.jl")
 include("pgf.jl")
 include("generalized/types.jl")
 include("generalized/transitions.jl")
+include("generalized/rational_likelihood.jl")
+include("generalized/positive_likelihood.jl")
 include("generalized/marker_series.jl")
 include("generalized/finite_state.jl")
 include("generalized/observations.jl")
@@ -231,6 +233,17 @@ export BranchingOutcome,
        GeneralizedBDModel,
        PiecewiseConstantRate,
        LFTransition,
+       RationalLikelihood,
+       rational_likelihood, polynomial_likelihood, point_mass_likelihood,
+       linear_fractional_likelihood, likelihood_value, likelihood_derivative,
+       likelihood_coefficient, likelihood_rescale, compose_likelihood,
+       multiply_lf_derivative, differentiate_likelihood, polynomial_multiply,
+       PositiveLikelihood, positive_constant, positive_monomial, positive_resolvent,
+       positive_sum, positive_product, positive_value, positive_derivative, positive_differentiate,
+       positive_coefficient, positive_affine_compose, positive_lf_compose,
+       positive_lf_derivative_power, positive_presence_update, positive_size,
+       PositiveForwardLikelihood, positive_forward, positive_rescale, positive_apply_interval,
+       positive_apply_observation,
        transition_coefficient,
        transition_marker_series,
        marked_transition_coefficient,

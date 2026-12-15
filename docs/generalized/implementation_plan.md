@@ -5,7 +5,7 @@
 This plan maps the provisional root-level
 [`aim1_specification.tex`](../../aim1_specification.tex) draft 0.1 onto this
 repository after the C0 audit. The requested `docs/generalized/` location did
-not exist at baseline. C1 implementation is now in progress under this plan;
+not exist at baseline. C1–C2e and C3a are implemented; C3b is in progress;
 the C0 baseline remains recorded below. The existing constant-rate API and multitype code remain
 outside the planned refactor. Do not use these plans to silently fix or amend
 mathematics in the specification; discrepancies belong in the verification
@@ -86,7 +86,7 @@ must be explicit at construction, not inferred from coefficient arrays.
 
 ## Phased plan C1–C7
 
-### C1 — Generalized marked transition laws (current phase)
+### C1 — Generalized marked transition laws (complete)
 
 Correct and isolate the critical constant-rate limit, then add a distinct
 single-type model expressed as binary-replacement event outcomes. Derive the
@@ -112,7 +112,18 @@ critical cases, zero elapsed time, and existing constant-rate regression
 fixtures. Make numerical failure explicit rather than denominator-clamping to
 a plausible value.
 
-### C3 — Independent finite-state reference and population observations
+### C3 — Analytical forward likelihoods
+
+C3a introduces scalar numerator/denominator and positive-factorised
+likelihood representations, validates mathematical primitives, compares
+candidate representations (including the R24 positive grammar), and records
+cutoff accuracy. Stability evidence selects the factor graph as the preferred
+primary representation for nonnegative PGFs, with polynomial ratios retained
+for signed/general weighted algebra. C3a does not implement
+positive matrix realisations, matrix smoothing, or later C3b–C7 work. The
+finite-state reference is complete from C2a–C2e and remains independent.
+
+### C2 — Independent finite-state reference and population observations (complete)
 
 Implement truncated population-state transition and survey/exact-occurrence
 operators directly from event definitions. Include cutoff convergence
@@ -228,10 +239,22 @@ numerical stability/error bounds. Repository-specific outstanding points:
 
 ## Phase exit criteria
 
-C0 was preparation only. C1 is implemented separately in the working tree;
+C0 was preparation only. C1 and C2a–C2e are implemented; C3a is implemented;
 commit boundaries are left to the user. C1–C7 should each have explicit
 testable evidence and a register update. R18 remains pending until the
 integrated independent validation matrix has been run and recorded.
+
+## C3b status (partial)
+
+`PositiveForwardLikelihood` integrates the C3a positive graph with explicit
+normalized-PGF metadata and accumulated log scaling. LF interval composition
+and genealogy-compatible `g'(z)^k` multiplication are exposed. Complementary
+occurrence updates support hidden/reconstructed sources and removal filtering.
+The independent finite-state reference and legacy genealogy likelihood are
+unchanged. Scheduled observation closure and genealogy event algebra remain
+incomplete; unsupported cases raise explicit errors. Focused interval and
+complementary-occurrence identity checks are included. Full C3b acceptance and
+numerical/performance reporting remain pending.
 
 ## C2a — Finite-state observation operators
 

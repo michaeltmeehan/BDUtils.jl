@@ -1,10 +1,155 @@
 # Aim 1 verification register
 
-Status snapshot for Phase C0, 14 December 2026. The mathematical source is
+## C3b implementation status (partial)
+
+Added `PositiveForwardLikelihood` with separate normalized-PGF metadata and
+accumulated log scaling, LF interval composition (including `g'(z)^k`), and
+complementary occurrence updates. Focused tests compare interval composition
+and the standard occurrence formula against direct identities.
+
+### C3b complementary occurrence discrepancy and recovery
+
+The initial failing regression was `C3b positive forward interval and
+occurrence` in `test/runtests.jl` (then line 86). It reported actual
+`0.8080579447713897` versus expected `0.7265731100045268` at `z=0.2` and
+stopped at the `@test` expression in that testset. The fixture used event
+outcomes offspring 0 with probability 0.4 and offspring 2 with probability
+0.6, while the expected value assumed complementary removal/retention
+probabilities `r=0.4`, `1-r=0.6`. Offspring 2 is a branching event, not
+retention. The test therefore compared different event models.
+
+The corrected operator uses the model's marked offspring-0 outcome as hidden
+removal and offspring-1 outcome as retention. It applies the oracle
+`ω[r+(1-r)z]M′ + kω(1-r)M`; offspring-2 outcomes are explicitly rejected for
+this complementary occurrence operator. The regression now uses `r=.25`,
+`ω=.4`, `M=z^3`, and `k=2`, yielding coefficients `[z²]=0.3`, `[z³]=1.5`,
+likelihood `1.8`, and conditional probabilities `1/6` and `5/6`. Positive
+coefficients agree with the independent finite-state event matrix. Further
+tests cover constant, point-mass, geometric and negative-binomial inputs,
+`k=0/2`, removal probabilities `0/.25/1`, and known/unknown removal filters.
+The two finite-support likelihoods agree exactly; geometric and negative-
+binomial inputs are compared against the finite-state kernel at cutoffs 40,
+80 and 160, including total likelihood and normalized output coefficients.
+
+This resolves the occurrence discrepancy within that documented outcome
+domain; it does not complete C3b. Scheduled count closure is limited, presence
+closure currently accepts a single resolvent and present outcome, genealogical
+observations remain unsupported in this adapter, and absence/lower-threshold
+positive closure remains unresolved. Existing finite-state operators remain
+the independent reference. See the final recovery verification at the end of
+the register; C3b remains incomplete.
+
+Status snapshot for Phase C3a, 15 December 2026. The mathematical sources are
 [`aim1_specification.tex`](../../aim1_specification.tex) (draft 0.1). The
 specification itself says independent computational validation and personal
 verification remain outstanding; this register keeps derivation status
-separate from evidence obtained in this repository.
+separate from evidence obtained in this repository. The supplementary
+specifications `aim1_supplement.tex` and `aim1_supplement2.tex` extend the
+register to R19–R39; those results remain provisional unless evidence below
+explicitly says otherwise.
+
+## C3a analytical likelihood representation
+
+`src/generalized/rational_likelihood.jl` implements scalar polynomial ratios;
+`positive_likelihood.jl` implements an experimental factorised positive graph
+of constants, monomials, resolvents, sums and products. Negative-binomial and
+resolvent checks select the positive graph as preferred primary representation
+on nonnegative PGF likelihoods; polynomial ratios remain the signed/general
+secondary representation. Neither is a complete message or matrix backend.
+
+Targeted tests use direct polynomial/LF identities, negative-binomial formulas,
+and a 128-bit BigFloat rare-presence oracle. The reproducible sweep is
+`validation/c3a_nb_sweep.jl`. Expanded-ratio Float64 error reaches `1.2e-4` at
+`η=.9,d=10`, order one at near-unit poles by `d=10`, and high-index coefficient
+relative error is about 0.64 at `η=.1,d=20,n=100`. At `η=.99,d=100`, 256-bit
+evaluation still loses the result. A local `d=20,η=.9` microbenchmark took
+about 10 ms/10k factor-tree evaluations versus 0.6 ms for the ratio; the
+factor tree allocates more. Full package test/precompile results are reported
+below.
+
+Confirmed preliminary discrepancies and disposition:
+
+- `compose_transitions` docstring described map nesting in the wrong order;
+  corrected to say chronological `first` then `second`.
+- `transition_piecewise` seeded Float64 identity; now seeds and converts using
+  promoted time/rate/marker precision. A BigFloat transition regression passes.
+- Scheduled survey enumeration used integer `binomial`, overflowing at
+  cutoff 80 (`binomial(67,30)`). It now evaluates binomial weights from log
+  coefficients; all seven C2e cases run through cutoff 80.
+- LF coefficient admissibility: `transition_coefficient` now distinguishes
+  `:probability`, `:subprobability`, `:weighted`, and default `:auto`. Auto
+  accepts finite nonnegative LF parameters with η<1 and total mass at most one;
+  probability mode additionally requires unit mass, while weighted mode allows
+  signed parameters and evaluates integer powers directly. No coefficients are
+  clipped. `evaluate` remains a general weighted scalar evaluator and only
+  raises at an exact pole; callers needing PGF guarantees should use the
+  coefficient admissibility policy.
+- Non-augmented genealogy surveillance semantics: existing C2d tests establish
+  that selected genealogical mechanisms remain in the full competing hazard,
+  while only unselected mechanisms supply compatible hidden birth/death
+  transitions. This matches the restricted reference interpretation when a
+  selected channel is under genealogical surveillance: unobserved events kill
+  the no-event interval, while exact occurrences use separate density kernels.
+  Complementary channels can be observed/count-augmented outside the genealogy
+  list. This is not interchangeable with omitting that channel from the
+  competing hazard; “unobserved” here means no event was recorded over the
+  interval, not that the mechanism was unmonitored.
+- Augmented versus non-augmented generators: added direct equality tests for
+  population and fixed-k genealogy intervals against zero-counter augmented
+  generators with matching roles. This covers the stated elementary model,
+  not every event outcome combination.
+
+Actual C2e cutoff log likelihoods at 20/40/80 and absolute successive
+differences are:
+
+| Dataset | log L at 20 | log L at 40 | log L at 80 | Δ(40,80) |
+|---|---:|---:|---:|---:|
+| population_occurrences | -3.307790370939858 | -3.307790370719080 | -3.307790370719079 | 8.9e-16 |
+| scheduled_counts_presence | -0.634763298649774 | -0.634763298649668 | -0.634763298649668 | 3.3e-16 |
+| combined_partial_removal | -0.781487831325029 | -0.781487831325028 | -0.781487831325030 | 1.9e-15 |
+| reconstructed_genealogy | -3.321196856701582 | -3.321196855035198 | -3.321196855035195 | 2.7e-15 |
+| genealogy_complementary | -5.583507587450172 | -5.583507585359795 | -5.583507585359794 | 1.8e-15 |
+| overlapping_cumulative_counts | -3.963431744251354 | -3.963431744251354 | -3.963431744251354 | 4.4e-16 |
+| time_varying_rates | -2.274042194919442 | -2.274042195005299 | -2.274042194841693 | 1.6e-10 |
+
+All seven stored cutoff-40 likelihoods agree with cutoff 80 within 2.1e-9.
+Posterior PMFs were also compared at all common query times: 20→40 maximum TV
+by dataset is `2.21e-10, 1.06e-13, 1.64e-15, 1.67e-9, 2.09e-9, 1.95e-16,
+1.86e-10`; 40→80 maximum is `2.91e-10`. Maximum mean/variance differences are
+`3.92e-8`/`7.30e-7`, quantiles do not change on tested supports, and upper
+boundary mass is below `6.6e-21`/`1.7e-45`. These are empirical fixture checks.
+
+## Supplementary research-register mapping (R19–R39)
+
+The source specifications classify these results as provisional mathematical
+developments. “Derived” below reports their status in the specifications; it
+does not mean independently reviewed or computationally validated by this
+repository. C3a primitive tests validate only the specific scalar operations
+identified above.
+
+| ID | Result | Specification status | Repository implementation / validation status |
+|---|---|---|---|
+| R19 | General backward closure criterion | Proof recorded | Not implemented or computationally validated |
+| R20 | Representation-size bounds | Proof recorded | Not implemented or computationally validated |
+| R21 | Nonnegative derivative-basis impossibility | Proof recorded | Not implemented or computationally validated |
+| R22 | Divided-difference basis and presence updates | Proof recorded; limited exact arithmetic checks reported in supplement | No R24 presence backend; no independent repository validation |
+| R23 | Positive interval and observation closure | Proof developed; marked composition needs review | Not implemented or computationally validated |
+| R24 | Positive factorised rational forward PGFs | Partial; marked implementation open | Scalar unmarked positive-expression prototype implemented; selected algebra identities tested, not a complete marked backend |
+| R25 | Divided-difference smoothing | Derived | Not implemented or computationally validated |
+| R26 | Continuous-count versus scheduled-survey discrepancy | Derived | Not independently reproduced in repository |
+| R27 | Coupling and conditional error bounds | Proof recorded | Not implemented or computationally validated |
+| R28 | Numerical/statistical comparison | Pending | Not implemented or computationally validated |
+| R29 | Positive matrix coefficient extraction | Proof recorded; standard algebra | Not implemented or computationally validated |
+| R30 | Positive matrix interval propagation | Derived | Not implemented or computationally validated |
+| R31 | Positive event and survey updates | Derived | Not implemented or computationally validated |
+| R32 | Finite-state reporting and thresholds | Derived; spectral condition explicit | Finite-state threshold operators exist from C2; R32 matrix/spectral claims not validated |
+| R33 | General positive matrix closure | Proof recorded for stated class; overlapping windows provisional | Not implemented or computationally validated |
+| R34 | Matrix Riccati and vector ODEs | Derived | Not implemented or computationally validated |
+| R35 | Matrix analytical smoothing | Derived | Not implemented or computationally validated |
+| R36 | Phase-type conditional population sampling | Derived under additional positive-realisation assumption | Not implemented or computationally validated |
+| R37 | Matrix dimension lower bound | Proof recorded | Not implemented or computationally validated |
+| R38 | Compression and hybrid algorithms | Outstanding | Not implemented or computationally validated |
+| R39 | Comparative computational validation | Outstanding | Not implemented; no comparative benchmark performed |
 
 ## Repository baseline
 
@@ -475,3 +620,28 @@ equivalence, absolute genealogy density conventions, and broader exact
 analytical comparisons across the integrated matrix. Do not modify the legacy
 genealogy likelihood or its documented tree reference measure.
 
+
+## Final C3a verification
+
+`Pkg.precompile()` and `using BDUtils` succeed. The complete direct test command
+passes **9,839/9,839** tests, including 136 C3a primitive/validation checks.
+`git diff --check` passes. No C3b or later implementation was started.
+
+The LF coefficient policy distinguishes normalized probability PGFs,
+subprobability PGFs, automatic validation (normalized or subprobability), and
+explicit signed weighted coefficients. Automatic mode requires finite
+`ξ,β,η ≥ 0`, `η < 1`, and total mass no greater than one; probability mode
+also requires mass one. Weighted mode uses signed integer powers and does not
+clip coefficients. This policy applies to coefficient extraction; `evaluate`
+remains a general scalar rational evaluation and raises at exact poles.
+
+## C3b occurrence recovery verification
+
+After the occurrence correction, the full command
+`julia --project -e 'using BDUtils; include("test/runtests.jl")'` passed
+**9,957/9,957** tests. The focused C3b occurrence/interval testset passed
+**118/118** checks, including the polynomial oracle, finite-state coefficient
+agreement, and geometric/negative-binomial cutoff comparisons at 40/80/160.
+`Pkg.precompile()` and `using BDUtils` succeeded, and `git diff --check`
+passed. This verifies the complementary occurrence discrepancy only; it does
+not mark C3b complete.

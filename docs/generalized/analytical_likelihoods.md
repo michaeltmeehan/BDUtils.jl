@@ -1,0 +1,133 @@
+# C3b analytical forward likelihoods
+
+## C3b implementation status
+
+`PositiveForwardLikelihood` now wraps the positive factor graph and keeps a
+normalization flag separate from its accumulated log scale. `positive_forward`
+constructs a nonnegative likelihood expression; interval updates compose with
+an LF transition and optionally multiply by `g'(z)^k`. The interval operation
+is exact algebraically for admissible nonnegative LF parameters, subject to
+floating-point arithmetic. It deliberately does not infer observation-killed
+versus marginalized transitions: callers must supply the appropriate LF
+transition. Constant, piecewise, and callable rates can use existing
+`transition_piecewise`/`transition_ode` machinery to construct that transition.
+
+The forward observation adapter implements the standard complementary
+occurrence update for mechanisms whose marked event outcomes encode removal as
+offspring 0 and retention as offspring 1. Its hidden term is
+`ω[r+(1-r)z]M′(z)`; its reconstructed term is `kω(1-r)M(z)`. The independent
+finite-state kernel comparison and elementary polynomial oracle pass for this
+domain. Offspring-2 outcomes are demographic branching events and are rejected
+by this complementary occurrence adapter.
+Scheduled positive closure is limited and rejects unsupported combinations;
+presence has the R24 subtraction-free resolvent identity in its established
+domain. General absence, lower-threshold, arbitrary survey, and genealogical
+forward closures are not established by this adapter. Use the independent
+finite-state operators or signed `RationalLikelihood` backend for those cases.
+No approximate simplification or pole merging is performed. Diagnostics are
+available through `positive_size`; broader cost estimates and automatic growth
+limits remain future work.
+
+This is partial C3b coverage, not completion of the phase acceptance matrix.
+
+## Representation decision
+
+C3a implemented `RationalLikelihood`, a scalar univariate numerator/denominator
+polynomial ratio with ascending polynomial coefficients, and an experimental
+positive-factorised resolvent expression. The factorised expression is the
+preferred primary form for nonnegative PGF likelihoods; polynomial ratios are
+the secondary form for signed/general weighted messages. Neither is yet a
+complete transition/observation message backend. The ratio supports signed
+addition/subtraction, multiplication, composition by a polynomial inner map,
+LF PGFs, scalar derivatives and coefficients, and multiplication by powers of
+an LF derivative. Exact trailing-zero trimming and denominator-leading
+coefficient normalization provide basic canonical simplification. The type is
+independent of the finite-state backend and leaves room for a future expression
+graph or matrix-realisation interface.
+
+Polynomial ratios are the practical initial representation for C3 because the
+requested likelihood algebra includes signed subtraction and polynomial
+products, and derivative/coefficient operations are straightforward. Partial
+fractions are poor as a primary representation near repeated or coalescing
+poles: residues become ill-conditioned and require special limiting cases.
+An expression graph could reduce duplicated subexpressions, but needs cost and
+rewrite policies not justified by this first backend. Numerator and denominator
+degree can grow under repeated composition, differentiation and products; this
+implementation does not promise bounded expression size or good conditioning
+at high degree.
+
+The positive graph supports constants, monomials, resolvents, sums and
+products without merging repeated poles. It evaluates, differentiates,
+extracts coefficients, composes affine maps and LF maps, multiplies by LF
+derivative powers, and evaluates a subtraction-free scalar presence update.
+Independent negative-binomial checks at `d=1,5,10`, `η=0.1,0.5,0.9`, and
+coefficient indices 0, 1, 5, 20 pass at `rtol=2e-14` for repeated positive
+resolvent factors. Polynomial ratios pass the tested low-order checks at
+`rtol=2e-8`, `atol=1e-15`. Rare presence at `p=1e-9` was compared against a
+128-bit BigFloat direct formula; the subtraction-free positive expression is
+closer than Float64 direct subtraction.
+
+R24's positive resolvent grammar has useful subtraction-free presence
+identities and can avoid catastrophic cancellation for rare detection. Its
+resolvent composition identity is algebraically attractive when parameters and
+denominators lie in the admissible nonnegative domain. The specification
+explicitly leaves an efficient positive marker-jet implementation open, and
+the representation does not directly support general signed messages. It is
+therefore the recommended primary architecture on the nonnegative PGF domain,
+subject to optimization and complete operation coverage. A local microbenchmark
+for `d=20, η=0.9`, 10,000 evaluations at `z=.99` took about 10 ms for the
+current factor tree and 0.6 ms for the expanded ratio; recursive graph traversal
+allocates more. The factor tree retains `d` resolvent nodes; the ratio stores
+`d+1` denominator coefficients. This local timing is not a broad performance
+claim. Expanded polynomial ratios can lose precision through cancellation,
+especially for high derivatives, close poles, near-unit poles and tiny signed
+likelihoods. BigFloat does not remove poor conditioning. Future matrix-argument evaluation will require a separate
+generic scalar-operation or expression-node interface; no matrix realisation
+is implemented here.
+
+## API and scope
+
+See `RationalLikelihood` in `src/generalized/rational_likelihood.jl` for
+constructors, value/derivative/coefficient evaluation, arithmetic, polynomial
+composition, LF conversion, derivative-power multiplication and rescaling.
+Constants and point masses are polynomial special cases. Derivatives use
+truncated Taylor division. Poles raise `DomainError`; this code does not clip
+invalid coefficients, select partial-fraction branches, or estimate a global
+forward error bound. Scalar composition currently accepts a polynomial inner
+function; arbitrary LF-in-LF composition and marked series are future work.
+
+## Numerical validation
+
+`validation/c3a_nb_sweep.jl` tests `η=0.1,0.5,0.9,0.99,0.999`, multiplicities
+`1,5,10,20,50,100`, values at `.99,.999,1`, moments and coefficients through
+100, with selected 256-bit BigFloat checks. Expanded-denominator componentwise
+condition number at one is `((1+η)/(1-η))^d`, ranging from 1.22 to about
+`1e229` on this grid (`η=.999,d=100` exceeds Float64 range).
+
+Float64 ratios are accurate for low multiplicity and small poles, but evaluation
+error reaches `1.2e-4` at `η=.9,d=10`, order `1e-3` to order one at `η=.99,d=10`,
+and order one for multiplicities ≥20 near-unit poles. At `η=.5,d=50`, the
+value at one loses essentially all accuracy. High-index coefficient extraction
+is even more sensitive: at `η=.1,d=20,n=100`, relative error is about 0.64;
+larger multiplicities exceed `1e12`. First and second moments show the same
+near-pole failures. With 256-bit arithmetic, `η=.99,d=20` evaluation is about
+`1e-32` relative error, while `d=100` still loses the result because the
+condition number requires substantially more precision. Positive factorised
+coefficient recurrences remain stable in tested repeated-pole regimes.
+
+Therefore expanded ratios are **not sufficiently stable as a general primary
+forward representation**. Use a positive factor graph for nonnegative PGF
+likelihoods and keep the polynomial ratio for signed/general algebra, with
+precision escalation or finite-state fallback as needed. Partial fractions
+remain poorly conditioned at repeated/coalescing poles. The current positive
+prototype has no general shared-graph heterogeneous-presence rewrite, automatic
+long-sequence rescaling, matrix arguments, or marked coefficient jets. No
+approximate pole merging is done.
+
+Across C2e query-time posterior PMFs, maximum hidden-population TV distances
+for 20→40 were `2.21e-10, 1.06e-13, 1.64e-15, 1.67e-9, 2.09e-9, 1.95e-16,
+1.86e-10` in dataset order; for 40→80 they were at most `2.91e-10`. Maximum
+mean differences were `3.92e-8`, variance differences `7.30e-7`, quantiles
+were unchanged on tested discrete supports, and boundary mass was below
+`6.6e-21` and `1.7e-45` respectively. These are empirical fixture checks, not
+general truncation bounds. R19–R39 remain provisional mathematical results.

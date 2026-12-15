@@ -1,0 +1,28 @@
+ M docs/generalized/implementation_plan.md
+ M docs/generalized/verification_register.md
+ M src/BDUtils.jl
+ M src/generalized/observations.jl
+ M src/generalized/transitions.jl
+ M test/runtests.jl
+?? docs/generalized/analytical_likelihoods.md
+?? src/generalized/positive_likelihood.jl
+?? src/generalized/rational_likelihood.jl
+?? validation/c3a_assess.jl
+?? validation/c3a_nb_sweep.jl
+?? validation/c3b-baseline-20261215-124501.status.txt
+ docs/generalized/implementation_plan.md   |  31 ++++-
+ docs/generalized/verification_register.md | 174 ++++++++++++++++++++++++++-
+ src/BDUtils.jl                            |  13 ++
+ src/generalized/observations.jl           |   5 +-
+ src/generalized/transitions.jl            |  35 +++++-
+ test/runtests.jl                          | 192 +++++++++++++++++++++++++++++-
+ 6 files changed, 436 insertions(+), 14 deletions(-)
+warning: in the working copy of 'docs/generalized/implementation_plan.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/generalized/verification_register.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/generalized/observations.jl', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/generalized/transitions.jl', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'test/runtests.jl', LF will be replaced by CRLF the next time Git touches it
+git_diff_check_exit_code=0
+julia_exit_code=0
+completed_at=2026-12-15T12:47:05.3193222+10:00
+log=C:\Users\jc213439\Documents\BDUtils.jl\validation\c3b-baseline-20261215-124501.log
