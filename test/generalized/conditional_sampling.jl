@@ -269,6 +269,11 @@ using Test, BDUtils, Random, LinearAlgebra
         positive_forward(positive_monomial(1.0,1)),LikelihoodObservation[],1.0;
         query_times=[0.5],terminal_likelihood=backward_fixed_endpoint(2),
         max_population=12,max_next=12,tail_tolerance=1e-10)
+    bridge_replay=analytical_bffs_trajectory_sample(MersenneTwister(76),yule,
+        positive_forward(positive_monomial(1.0,1)),LikelihoodObservation[],1.0;
+        query_times=[0.5],terminal_likelihood=backward_fixed_endpoint(2),
+        max_population=12,max_next=12,tail_tolerance=1e-10)
+    @test bridge.states==bridge_replay.states && bridge.latent_outcomes==bridge_replay.latent_outcomes
     @test bridge.states[1].hidden==1
     @test bridge.states[end].hidden==2
     @test bridge.states[end].time==1.0
@@ -425,6 +430,11 @@ using Test, BDUtils, Random, LinearAlgebra
     count_ffbs=analytical_ffbs_trajectory_sample(MersenneTwister(100),neutral_count,
         positive_forward(positive_monomial(1.0,2)),1.0;observations=count_record,
         max_population=4,max_previous=4,tail_tolerance=1e-12)
+    count_ffbs_replay=analytical_ffbs_trajectory_sample(MersenneTwister(100),neutral_count,
+        positive_forward(positive_monomial(1.0,2)),1.0;observations=count_record,
+        max_population=4,max_previous=4,tail_tolerance=1e-12)
+    @test count_ffbs.states==count_ffbs_replay.states &&
+        count_ffbs.latent_outcomes==count_ffbs_replay.latent_outcomes
     @test count_ffbs.states[2].pre.hidden==2
     @test count_ffbs.states[2].post.hidden==2
     @test count_ffbs.latent_outcomes[1].outcome.recorded_count==1
