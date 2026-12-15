@@ -1,0 +1,28 @@
+Programme: Aim 1 Package E / R18 resource assessment
+Date: 2026-12-16 Australia/Brisbane
+Julia: 1.13.3
+Method: validation/analytical_recovery_assessment.jl; one warm-up call followed by three calls, reporting the minimum elapsed time and minimum allocated bytes. GC ran before each three-call batch. Allocation totals are not peak resident memory. Compilation and package loading are excluded from timed calls.
+
+Five non-cumulative analytical fixtures (smoother seconds / bytes; coefficient extraction seconds / bytes):
+population_occurrences: 0.0900837 / 82,144,688; 0.248788 / 275,688,432
+scheduled_counts_presence: 0.120411 / 105,553,984; 0.348819 / 364,651,133
+combined_partial_removal: 0.0117645 / 9,107,704; 0.0276509 / 30,604,599
+reconstructed_genealogy: 0.0233994 / 20,022,698; 0.060337 / 63,932,638
+genealogy_complementary: 0.134237 / 111,897,599; 0.319042 / 345,299,655
+
+Independent cumulative finite-state references (seconds / allocated bytes; cutoff 20, 40, 80):
+overlapping_cumulative_counts:
+20: 0.0028806 / 2,600,762; loglik -3.96343174425
+40: 0.0213489 / 8,327,551; loglik -3.96343174425
+80: 0.0616846 / 29,354,596; loglik -3.96343174425
+time_varying_rates:
+20: 0.220715 / 193,389,724; loglik -2.27404219492
+40: 0.820748 / 565,362,610; loglik -2.27404219501
+80: 4.25761 / 2,252,724,761; loglik -2.27404219484
+
+Correctness diagnostics from the same assessment:
+Maximum absolute likelihood difference for analytical vs cutoff-40 finite-state cases: 1.73e-14.
+Maximum partial total variation over hidden population states 0:15: 5.07e-15.
+Largest forward expression: 3,938 nodes, depth 29, resolvent multiplicity 182.
+Largest backward basis: 2 components, derivative order 2.
+Limit: these are fixture-specific allocation/timing measurements, not peak memory or general complexity guarantees. No cumulative analytical smoother exists yet, so the cumulative figures cover only the independent finite-state reference.

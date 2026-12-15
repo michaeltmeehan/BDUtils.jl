@@ -698,15 +698,25 @@ is not a general stability guarantee. See the recovery progress checklist for
 commands, recorded results, source revision caveats and remaining work.
 
 The local fixture assessment (`validation/analytical_recovery_assessment.jl`,
-Julia 1.13.3) recorded first-case compilation-inclusive elapsed time of 14.4 s
-and about 1.12 GB of allocations; the remaining cases took 0.70–4.03 s and
-allocated 48–260 MB. Across these fixtures, forward graphs reached 3,938 nodes,
+Julia 1.13.3) now warms each call, then records the minimum elapsed time and
+allocation count over three steady-state calls. On the current host the five
+analytical fixture smoother calls took 0.0118–0.134 s and allocated 9.1–112
+MB per call; extracting hidden coefficients 0–10 at all query times took
+0.0277–0.349 s and allocated 30.6–365 MB. Forward graphs reached 3,938 nodes,
 depth 29 and resolvent multiplicity 182; backward messages had at most two
-basis components and derivative order two. Extracting coefficients 0–10 at
-all query times took 0.054–1.03 s. Maximum log-likelihood difference from
-cutoff 40 was 1.73e-14 and maximum partial TV over states 0–15 was 5.04e-15.
-These machine-specific timings include allocations, not peak resident memory,
-and do not establish accuracy or performance for larger schedules.
+basis components and derivative order two. Maximum log-likelihood difference
+from cutoff 40 was 1.73e-14 and maximum partial TV over states 0–15 was
+5.07e-15. The earlier compilation-inclusive assessment remains in
+`analytical-assessment-final.log`; the warmed figures are recorded in
+`overnight-resource-assessment-20261216.status.txt`.
+
+The same warmed script measures the two cumulative finite-state references at
+cutoffs 20/40/80. The overlapping-count fixture took 0.0029/0.021/0.062 s and
+allocated 2.6/8.3/29.4 MB; the time-varying fixture took 0.221/0.821/4.26 s
+and allocated 193/565/2,253 MB. These are per-call Julia allocation totals,
+not peak resident memory, and cumulative analytical inference is not compared
+because no cumulative analytical smoother exists yet. The measurements are
+machine-specific fixture evidence, not general complexity guarantees.
 
 The updated assessment in `analytical-assessment-final.log` measured a maximum
 absolute-term cancellation ratio of one in four fixtures. In the
