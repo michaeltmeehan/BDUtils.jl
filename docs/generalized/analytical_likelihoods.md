@@ -40,8 +40,13 @@ tip, ancestor and terminal genealogical point operators are available with the
 documented fixed-lineage conventions. Lower-threshold observations remain
 unsupported in this positive adapter; no signed fallback is claimed.
 Validation against finite-state kernels covers these operators and the listed
-input PGFs. Cumulative marker propagation and a unified forward filtering API
-remain unimplemented.
+input PGFs. Cumulative interval propagation now supports finite marker-valued
+LF composition of rational population PGFs, active
+`CumulativeCountObservation` windows with outcome selectors, exact count
+selection, and coefficientwise scheduled survey updates. This is a forward
+interval/operator foundation; a unified cumulative schedule filter,
+exact-event marker point operators, backward recursion, and smoothing remain
+unimplemented.
 No approximate simplification or pole merging is performed. Diagnostics are
 available through `positive_size`; broader cost estimates and automatic growth
 limits remain future work.

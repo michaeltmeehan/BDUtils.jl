@@ -61,6 +61,48 @@ end
     end
 end
 
+@testset "marked intervals with scheduled surveys" begin
+    model=GeneralizedBDModel([MarkedBranchingMechanism(:sample,0.4,
+        [BranchingOutcome(0,0.4,[1]),BranchingOutcome(1,0.6,[1])])],1)
+    observation=LikelihoodObservation(0.5,:presence;value=true,detection=0.7)
+    initial=positive_forward(positive_monomial(1.0,1))
+    message=positive_marker_message(initial,(1,))
+    message=positive_marker_lf_compose(message,transition_marker_series(model,0.0,0.5,[1]))
+    message=positive_marker_apply_observation(message,model,observation)
+    message=positive_marker_lf_compose(message,transition_marker_series(model,0.5,1.0,[1]))
+    analytical_mass=sum(positive_marker_value(message,1.0,(1,)))
+    reference=finite_state_cumulative_smooth(model,vcat(0.0,1.0,zeros(7)), [observation],
+        [CumulativeCountObservation(:sample,0.0,1.0,1)],1.0,8)
+    @test log(analytical_mass) ≈ reference.loglik atol=2e-9
+    @test_throws ArgumentError positive_marker_apply_observation(message,model,
+        LikelihoodObservation(0.5,:occurrence;mechanism=:sample))
+end
+
+@testset "overlapping cumulative windows against augmented reference" begin
+    model=GeneralizedBDModel([
+        MarkedBranchingMechanism(:birth,0.32,[BranchingOutcome(2,1.0)]),
+        MarkedBranchingMechanism(:sample,0.18,
+            [BranchingOutcome(0,0.35),BranchingOutcome(1,0.65)])],0)
+    windows=[CumulativeCountObservation(:sample,0.0,0.7,1),
+             CumulativeCountObservation(:birth,0.25,1.0,1)]
+    message=positive_marker_message(positive_forward(positive_monomial(1.0,1)),(1,1))
+    message=positive_marker_apply_interval(message,model,0.0,0.25,windows;active=[true,false])
+    message=positive_marker_apply_interval(message,model,0.25,0.7,windows;active=[true,true])
+    message=positive_marker_select(message,1,1)
+    message=positive_marker_apply_interval(message,model,0.7,1.0,windows;active=[false,true])
+    message=positive_marker_select(message,2,1)
+    initial=zeros(41); initial[2]=1.0
+    reference=finite_state_cumulative_smooth(model,initial,
+        LikelihoodObservation[],windows,1.0,40;query_times=[1.0])
+    mass=sum(positive_marker_value(message,1.0,(1,1)))
+    @test log(mass) ≈ reference.loglik atol=3e-8
+    for n in 0:20
+        @test positive_marker_population_value(message,n,(1,1))/mass ≈
+            reference.smoothed[1.0].post.hidden_pmf[n+1] atol=3e-8
+    end
+    @test_throws ArgumentError positive_marker_apply_interval(message,model,0.0,0.8,windows;active=[true,false])
+end
+
 
 @testset "multivariate marked resolvent" begin
     f(c,s=0.0) = B.PositiveForwardLikelihood(B.positive_constant(c); logscale=s)

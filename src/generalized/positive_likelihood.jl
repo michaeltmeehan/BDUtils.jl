@@ -709,6 +709,69 @@ function positive_marker_lf_compose(message::PositiveMarkerMessage,series;
     out
 end
 
+"""Apply a scheduled non-event observation to every marker coefficient.
+
+Marker coordinates are unchanged because a survey likelihood is not itself a
+continuous mechanism event. Exact occurrences and genealogy point events must
+use outcome-resolved marker operators and are rejected here.
+"""
+function positive_marker_apply_observation(message::PositiveMarkerMessage,
+        model::GeneralizedBDModel,obs::LikelihoodObservation;k::Integer=0)
+    obs.kind in (:count,:presence,:absence,:survey,:unrecorded_survey) ||
+        throw(ArgumentError("marker-wise point application supports scheduled survey observations; event records require outcome-resolved marker operators"))
+    coefficients=Dict{Tuple,PositiveForwardLikelihood}()
+    for (index,f) in message.coefficients
+        ex=positive_apply_observation(f,model,obs;k)
+        coefficients[index]=PositiveForwardLikelihood(ex.expression;logscale=ex.logscale)
+    end
+    PositiveMarkerMessage(coefficients,message.bounds,message.logscale)
+end
+
+"""Propagate a marker PGF over an interval with selected cumulative windows active.
+
+`windows` fixes marker-coordinate order for the full calculation. `active[j]`
+indicates whether coordinate `j` counts events on `[s,t)`; callers split at all
+window boundaries and retain closed coordinates until their exact count is
+selected. Outcome-index and offspring-class selectors are honored.
+"""
+function positive_marker_apply_interval(message::PositiveMarkerMessage,
+        model::GeneralizedBDModel,s::Real,t::Real,
+        windows::AbstractVector;
+        active=trues(length(windows)),reltol=1e-10,abstol=1e-12,kwargs...)
+    isfinite(s)&&isfinite(t)&&s<=t || throw(ArgumentError("interval requires finite s ≤ t"))
+    length(windows)==length(message.bounds)==length(active) ||
+        throw(DimensionMismatch("one marker bound and active flag are required per cumulative window"))
+    all(c->c isa CumulativeCountObservation,windows) ||
+        throw(ArgumentError("windows must contain CumulativeCountObservation records"))
+    all(j->windows[j].count<=message.bounds[j],eachindex(windows)) ||
+        throw(ArgumentError("marker bounds must cover each reported cumulative total"))
+    all(x->x isa Bool,active) || throw(ArgumentError("active flags must be Boolean"))
+    _cc_check_mechanisms(model,windows)
+    all(j->!active[j] || (windows[j].start<=s && t<=windows[j].stop),eachindex(windows)) ||
+        throw(ArgumentError("active cumulative windows must contain the full propagation interval"))
+    marked_mechanisms=MarkedBranchingMechanism[]
+    for mechanism in model.mechanisms
+        outcomes=BranchingOutcome[]
+        for (oi,outcome) in enumerate(mechanism.outcomes)
+            increments=_cc_increment(mechanism.name,outcome.offspring,windows,oi)
+            marks=Int[active[j] ? increments[j] : 0 for j in eachindex(windows)]
+            push!(outcomes,BranchingOutcome(outcome.offspring,outcome.probability,marks))
+        end
+        push!(marked_mechanisms,MarkedBranchingMechanism(mechanism.name,mechanism.rate,outcomes))
+    end
+    marked_model=GeneralizedBDModel(marked_mechanisms,length(windows))
+    series=transition_marker_series(marked_model,s,t,collect(message.bounds);reltol,abstol,kwargs...)
+    positive_marker_lf_compose(message,series)
+end
+
+"Retain only a reported marker count while keeping its coordinate in the message."
+function positive_marker_select(message::PositiveMarkerMessage,dim::Integer,count::Integer)
+    1<=dim<=length(message.bounds) || throw(ArgumentError("invalid marker dimension"))
+    0<=count<=message.bounds[dim] || throw(ArgumentError("selected count is outside marker bounds"))
+    coefficients=Dict(index=>f for (index,f) in message.coefficients if index[dim]==count)
+    PositiveMarkerMessage(coefficients,message.bounds,message.logscale)
+end
+
 "Propagate a rational population PGF through a scheduled/density observation."
 function positive_filter_observation(f::PositiveForwardLikelihood,model::GeneralizedBDModel,obs::LikelihoodObservation;k::Integer=0)
     ex=positive_apply_observation(f,model,obs;k)
