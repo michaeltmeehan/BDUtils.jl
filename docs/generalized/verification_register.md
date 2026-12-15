@@ -718,6 +718,16 @@ not peak resident memory, and cumulative analytical inference is not compared
 because no cumulative analytical smoother exists yet. The measurements are
 machine-specific fixture evidence, not general complexity guarantees.
 
+A separate process-level run uses PowerShell/WMI `PeakWorkingSetSize` for each
+cumulative fixture/cutoff in an isolated Julia process; the peak includes
+startup and package loading. Peaks were 0.988/1.005/1.009 GB for overlapping
+counts and 1.036/1.054/1.376 GB for the time-varying fixture at cutoffs
+20/40/80. The report and reproducible launcher are
+[`overnight_peak_working_set-20261216.status.txt`](../../validation/overnight_peak_working_set-20261216.status.txt)
+and [`measure_cumulative_peak_working_set.ps1`](../../validation/measure_cumulative_peak_working_set.ps1).
+These process peaks include Julia's runtime/precompile footprint and should
+not be read as marginal algorithm memory.
+
 The updated assessment in `analytical-assessment-final.log` measured a maximum
 absolute-term cancellation ratio of one in four fixtures. In the
 scheduled-count/presence fixture the diagnostic reaches infinity at an exactly

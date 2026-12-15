@@ -1,0 +1,20 @@
+Julia path: C:\Users\jc213439\AppData\Local\Microsoft\WindowsApps\julia.exe
+Method: each scenario runs in a separate Julia process; WMI samples the Julia child process PeakWorkingSetSize (reported in KB) and converts it to bytes. Peak includes Julia startup/package loading; elapsed time and allocation values are warmed steady-state measurements.
+Julia 1.13.3
+Times are minimum steady-state elapsed time over three calls after warmup; allocations are per call, not peak resident memory.
+finite_state overlapping_cumulative_counts cutoff=20 min_seconds=0.0028832 allocated_bytes=2600842 loglik=-3.96343174425 peak_working_set_bytes=988377088
+Julia 1.13.3
+Times are minimum steady-state elapsed time over three calls after warmup; allocations are per call, not peak resident memory.
+finite_state overlapping_cumulative_counts cutoff=40 min_seconds=0.0363011 allocated_bytes=8327599 loglik=-3.96343174425 peak_working_set_bytes=1005486080
+Julia 1.13.3
+Times are minimum steady-state elapsed time over three calls after warmup; allocations are per call, not peak resident memory.
+finite_state overlapping_cumulative_counts cutoff=80 min_seconds=0.103874 allocated_bytes=29354532 loglik=-3.96343174425 peak_working_set_bytes=1008726016
+Julia 1.13.3
+Times are minimum steady-state elapsed time over three calls after warmup; allocations are per call, not peak resident memory.
+finite_state time_varying_rates cutoff=20 min_seconds=0.233434 allocated_bytes=193390204 loglik=-2.27404219492 peak_working_set_bytes=1035997184
+Julia 1.13.3
+Times are minimum steady-state elapsed time over three calls after warmup; allocations are per call, not peak resident memory.
+finite_state time_varying_rates cutoff=40 min_seconds=1.08287 allocated_bytes=565363090 loglik=-2.27404219501 peak_working_set_bytes=1054068736
+Julia 1.13.3
+Times are minimum steady-state elapsed time over three calls after warmup; allocations are per call, not peak resident memory.
+finite_state time_varying_rates cutoff=80 min_seconds=4.3947 allocated_bytes=2252721305 loglik=-2.27404219484 peak_working_set_bytes=1375752192

@@ -11,6 +11,20 @@ function steady_measure(f)
     return minimum(x.time for x in samples), minimum(x.bytes for x in samples)
 end
 
+if length(ARGS)==3 && ARGS[1]=="--finite"
+    name=Symbol(ARGS[2]); cutoff=parse(Int,ARGS[3])
+    case_index=findfirst(c->c.name==name,c2e_reference_cases())
+    case_index===nothing && error("unknown cumulative fixture $name")
+    case_index in (6,7) || error("--finite is intended for the two cumulative fixtures")
+    c=c2e_reference_cases()[case_index]
+    reference=() -> c2e_evaluate_reference_case(c;cutoff)
+    result=reference()
+    seconds,bytes=steady_measure(reference)
+    @printf("finite_state %s cutoff=%d min_seconds=%.6g allocated_bytes=%d loglik=%.12g\n",
+        c.name,cutoff,seconds,bytes,result.loglik)
+    exit()
+end
+
 for c in c2e_reference_cases()[1:5]
     initial = positive_forward(positive_monomial(1.0, 1))
     smoother = () -> analytical_smooth(c.model, initial, c.observations, 1.0;
