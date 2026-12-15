@@ -27,6 +27,42 @@ using Test, BDUtils, Random, LinearAlgebra
     empirical_death_fraction=sum(count(t->t<=death_mid,ts) for ts in death_samples)/(3*length(death_samples))
     @test abs(empirical_death_fraction-death_cdf)<0.04
 
+    # A true birth-death bridge compared with the independently truncated
+    # finite-state smoother at an intermediate time.
+    bd_model=GeneralizedBDModel([
+        MarkedBranchingMechanism(:birth,0.6,[BranchingOutcome(2,1.0)];role=DemographicEvent),
+        MarkedBranchingMechanism(:death,0.3,[BranchingOutcome(0,1.0)];role=DemographicEvent)],0)
+    bd_cutoff=30; bd_endpoint=zeros(bd_cutoff+1); bd_endpoint[3]=1.0
+    bd_initial=zeros(bd_cutoff+1); bd_initial[3]=1.0
+    bd_reference=finite_state_smooth(bd_model,bd_initial,LikelihoodObservation[],1.0,bd_cutoff;
+        query_times=[0.5],terminal_likelihood=bd_endpoint)
+    bd_cutoff_hi=50; bd_endpoint_hi=zeros(bd_cutoff_hi+1); bd_endpoint_hi[3]=1.0
+    bd_initial_hi=zeros(bd_cutoff_hi+1); bd_initial_hi[3]=1.0
+    bd_reference_hi=finite_state_smooth(bd_model,bd_initial_hi,LikelihoodObservation[],1.0,bd_cutoff_hi;
+        query_times=[0.5],terminal_likelihood=bd_endpoint_hi)
+    @test maximum(abs.(cumsum(bd_reference.smoothed[0.5].post.hidden_pmf) .-
+        cumsum(bd_reference_hi.smoothed[0.5].post.hidden_pmf)[1:bd_cutoff+1]))<1e-8
+    bd_paths=[birth_death_endpoint_bridge_sample(MersenneTwister(4000+i),0.6,0.3,1.0,2,2).states for i in 1:350]
+    bd_empirical=[count(path->last(filter(s->s.time<=0.5,path)).population<=n,bd_paths)/length(bd_paths) for n in 0:bd_cutoff]
+    bd_cdf=cumsum(bd_reference_hi.smoothed[0.5].post.hidden_pmf)[1:bd_cutoff+1]
+    @test maximum(abs.(bd_empirical.-bd_cdf))<0.09
+    @test_throws ArgumentError birth_death_endpoint_bridge_sample(MersenneTwister(1),0.0,0.3,1.0,1,2)
+    bd_example=birth_death_endpoint_bridge_sample(MersenneTwister(44),0.6,0.3,1.0,2,2)
+    @test bd_example.states[end].population==2
+    @test bd_example.diagnostics.max_bracket_width<=1e-10
+    @test_throws ErrorException birth_death_endpoint_bridge_sample(MersenneTwister(1),1.0,0.0,1.0,1,2;
+        max_bisections=1)
+    @test birth_death_endpoint_bridge_sample(MersenneTwister(1),0.0,0.0,1.0,0,0;
+        max_events=0).states[end].population==0
+    @test_throws ErrorException birth_death_endpoint_bridge_sample(MersenneTwister(1),1.0,0.0,1.0,1,2;
+        max_events=0)
+    piecewise_bridge=birth_death_endpoint_bridge_sample(MersenneTwister(45),
+        PiecewiseConstantRate([0.5],[0.6,0.8]),0.3,1.0,2,2)
+    @test piecewise_bridge.states[end].population==2
+    callable_bridge=birth_death_endpoint_bridge_sample(MersenneTwister(46),
+        t->0.6+0.1t,0.0,1.0,1,2)
+    @test callable_bridge.events==[:birth] && 0<only(callable_bridge.event_times)<1
+
     # Pure birth over a short interval. Finite-state coefficients are an
     # independent oracle for both conditional directions.
     tr=LFTransition(0.0,0.35,0.35)

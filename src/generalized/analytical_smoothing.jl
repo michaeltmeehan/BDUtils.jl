@@ -87,6 +87,134 @@ function pure_death_endpoint_bridge_sample(rng::AbstractRNG,rate::Real,horizon::
     (event_times=times,states=states,terminal_population=nT)
 end
 
+"""Sample a linear birth-death path conditioned on its endpoint.
+
+The bridge uses the analytical LF transition probabilities for the Doob
+likelihood ratios. Conditional no-jump survival is inverted by bisection from
+`exp(-qᵢ(v-t)) Lᵢ(v)/Lᵢ(t)`, where `qᵢ=(birth_rate+death_rate)i`. At each jump,
+birth and death intensities are weighted by the subsequent endpoint
+likelihood. Constant and piecewise-constant rates integrate the exit hazard
+exactly; callable rates use adaptive ODE integration. The bridge is conditioned
+on a fixed terminal population; scheduled observations are not included.
+"""
+function birth_death_endpoint_bridge_sample(rng::AbstractRNG,birth_rate,
+        death_rate,horizon::Real,initial_population::Integer,
+        terminal_population::Integer;time_tolerance::Real=1e-10,
+        max_bisections::Integer=128,max_events::Integer=100000)
+    isfinite(horizon)&&horizon>=0 || throw(ArgumentError("horizon must be finite and nonnegative"))
+    0<=initial_population<=typemax(Int) && 0<=terminal_population<=typemax(Int) ||
+        throw(ArgumentError("population endpoints must fit nonnegative Int values"))
+    tol=Float64(time_tolerance)
+    isfinite(tol) && 0<tol<1 && max_bisections>0 && max_events>=0 ||
+        throw(ArgumentError("invalid inversion or event limits"))
+    T=Float64(horizon)
+    isfinite(T) || throw(ArgumentError("horizon is outside Float64 time resolution"))
+    horizon==0 || T>0 || throw(ArgumentError("horizon is outside Float64 time resolution"))
+    max_bisections<=typemax(Int) && max_events<=typemax(Int) || throw(ArgumentError("inversion limits must fit Int values"))
+    n=Int(initial_population); target=Int(terminal_population)
+    rate_at(rate,t)=begin
+        value=rate isa Real ? rate : applicable(rate,t) ? rate(t) : NaN
+        value isa Real && isfinite(value) && value>=0 || throw(ArgumentError("rates must evaluate to finite nonnegative values"))
+        Float64(value)
+    end
+    rate_at(birth_rate,0.0); rate_at(death_rate,0.0)
+    rate_at(birth_rate,T); rate_at(death_rate,T)
+    mechanisms=MarkedBranchingMechanism[
+        MarkedBranchingMechanism(:birth,birth_rate,[BranchingOutcome(2,1.0)];role=DemographicEvent),
+        MarkedBranchingMechanism(:death,death_rate,[BranchingOutcome(0,1.0)];role=DemographicEvent)]
+    model=GeneralizedBDModel(mechanisms,0)
+    function integrated_exit_rate(a,b)
+        b<=a && return big(0.0)
+        if birth_rate isa Union{Real,PiecewiseConstantRate} && death_rate isa Union{Real,PiecewiseConstantRate}
+            cuts=Float64[a,b]
+            birth_rate isa PiecewiseConstantRate && append!(cuts,(x for x in birth_rate.breakpoints if a<x<b))
+            death_rate isa PiecewiseConstantRate && append!(cuts,(x for x in death_rate.breakpoints if a<x<b))
+            sort!(unique!(cuts))
+            return BigFloat(n)*sum((BigFloat(rate_at(birth_rate,(cuts[j]+cuts[j+1])/2))+
+                BigFloat(rate_at(death_rate,(cuts[j]+cuts[j+1])/2)))*BigFloat(cuts[j+1]-cuts[j])
+                for j in 1:length(cuts)-1;init=big(0.0))
+        end
+        rhs! = (du,u,p,t) -> begin
+            value=rate_at(birth_rate,t)+rate_at(death_rate,t)
+            isfinite(value) || throw(ArgumentError("combined event rate exceeds Float64 range"))
+            du[1]=value
+        end
+        problem=ODEProblem(rhs!,[0.0],(a,b))
+        sol=solve(problem,Tsit5();reltol=min(1e-8,tol/10),abstol=min(1e-10,tol/100))
+        occursin("Success",string(sol.retcode)) && isfinite(sol.u[end][1]) && sol.u[end][1]>=0 ||
+            throw(ErrorException("integrated conditional exit hazard solve failed: $(sol.retcode)"))
+        BigFloat(n)*BigFloat(sol.u[end][1])
+    end
+    function likelihood(time,population)
+        population<0 && return big(0.0)
+        time>=T && return population==target ? big(1.0) : big(0.0)
+        tr=transition_piecewise(model,time,T)
+        trbig=LFTransition(BigFloat(tr.ξ),BigFloat(tr.β),BigFloat(tr.η))
+        BigFloat(transition_coefficient(trbig,population,target;admissibility=:probability))
+    end
+    initial_likelihood=likelihood(0.0,n)
+    initial_likelihood>0 || throw(ArgumentError("terminal population has zero probability from the initial state"))
+    states=NamedTuple[(time=0.0,population=n,event=:initial)]
+    events=Symbol[]; time=0.0; steps=0; bisection_steps=0; max_bracket_width=0.0
+    while time<T
+        steps+=1
+        exit_now=rate_at(birth_rate,time)+rate_at(death_rate,time)
+        isfinite(exit_now) || throw(ArgumentError("combined event rate exceeds Float64 range"))
+        local_exit=BigFloat(exit_now)*n
+        if iszero(local_exit) && integrated_exit_rate(time,T)==0
+            n==target || throw(ErrorException("zero conditional exit rate before a required endpoint change"))
+            break
+        end
+        current_likelihood=likelihood(time,n)
+        current_likelihood>0 || throw(ErrorException("conditional bridge reached a state with zero endpoint likelihood"))
+        function survival(v)
+            lv=likelihood(v,n)
+            exp(-integrated_exit_rate(time,v))*lv/current_likelihood
+        end
+        tail=survival(T)
+        tail<=1+big"1e-12" || throw(ErrorException("conditional no-jump survival exceeds one"))
+        u=BigFloat(rand(rng))
+        if u<=tail
+            time=T
+            break
+        end
+        lo=time; hi=T
+        for _ in 1:max_bisections
+            bisection_steps+=1
+            mid=lo+(hi-lo)/2
+            (mid==lo || mid==hi) && break
+            if survival(mid)>u
+                lo=mid
+            else
+                hi=mid
+            end
+            hi-lo<=tol*max(1.0,T) && break
+        end
+        hi-lo<=tol*max(1.0,T) || throw(ErrorException("waiting-time bisection did not meet time_tolerance=$tol"))
+        max_bracket_width=max(max_bracket_width,hi-lo)
+        event_time=lo+(hi-lo)/2
+        event_time>time && event_time<T || throw(ErrorException("conditional waiting time is below Float64 time resolution"))
+        birth_weight=n==typemax(Int) ? big(0.0) : BigFloat(rate_at(birth_rate,event_time))*n*likelihood(event_time,n+1)
+        death_weight=BigFloat(rate_at(death_rate,event_time))*n*likelihood(event_time,n-1)
+        total=birth_weight+death_weight
+        total>0 || throw(ErrorException("no endpoint-compatible birth or death event at sampled time"))
+        length(events)<max_events || throw(ErrorException("conditional bridge exceeded max_events=$max_events"))
+        if BigFloat(rand(rng))*total<birth_weight
+            n+=1; push!(events,:birth); push!(states,(time=event_time,population=n,event=:birth))
+        else
+            n-=1; push!(events,:death); push!(states,(time=event_time,population=n,event=:death))
+        end
+        time=event_time
+    end
+    n==target || throw(ErrorException("conditional bridge ended at population $n instead of $target"))
+    push!(states,(time=T,population=target,event=:terminal))
+    (events=events,event_times=[x.time for x in states[2:end-1]],states=states,
+     terminal_population=target,steps=steps,
+     diagnostics=(time_tolerance=tol,max_bracket_width=max_bracket_width,
+        bisection_steps=bisection_steps,max_bisections=Int(max_bisections),
+        rate_kinds=(birth=typeof(birth_rate),death=typeof(death_rate))))
+end
+
 """Pair analytical forward and backward messages without truncating the population.
 
 The returned probability and quantile functions extract individual coefficients;
