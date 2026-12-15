@@ -13,14 +13,15 @@ Goal specification: [overnight_development_specification.md](overnight_developme
 
 ### Implemented
 
-- Added `analytical_ffbs_sample` for an LF interval transition. It forms the previous-state conditional weights from the positive forward coefficient and the coefficient of `g'(z)^k g(z)^i`; it checks the mixture coefficient identity and exposes `max_previous` and `tail_tolerance`.
+- Added `analytical_ffbs_sample` for an LF interval transition. It forms the previous-state conditional weights from the positive forward coefficient and the coefficient of `g'(z)^k g(z)^i`; it checks the mixture coefficient identity and exposes extraction controls. It now refuses unless all forward mass is included: `next` is not a valid support bound for an infinite-support process.
 - Added `analytical_bffs_sample` using the propagated single-state PGF paired with the derivative-basis backward likelihood.
+- Added `analytical_ffbs_pmf` and `analytical_bffs_pmf` to expose the normalized one-step conditional laws for finite support, so they can be compared directly with independent enumerations.
 - Both APIs take an explicit RNG. Finite support is sampled exactly. Infinite-support BFFS is refused when the implementation cannot certify a tail bound; no truncated PMF is silently renormalised.
 - Added `test/generalized/conditional_sampling.jl` and included it in `test/runtests.jl`.
 
 ### Validation evidence
 
-- `julia --project=. test/generalized/conditional_sampling.jl`: **4/4 passed** (2026-12-15; 2.5 s). Cases: deterministic FFBS state, deterministic finite-support BFFS endpoint, explicit refusal for uncertified infinite-support BFFS, and FFBS extraction-limit refusal.
+- `julia --project=. test/generalized/conditional_sampling.jl`: **7/7 passed** (current iteration; 3.2 s). Cases: deterministic FFBS/BFFS PMFs and draws, independent neutral finite-state transition matrix, explicit refusal for uncertified infinite-support BFFS, and FFBS support-limit refusal.
 - `julia --project=. -e 'using Pkg; Pkg.test()'`: **14,805 tests passed**, including 4,138 analytical C2e comparisons and 4 new conditional sampling checks.
 - `julia --project=. -e 'using Pkg; Pkg.precompile(); using BDUtils; println("BDUtils loaded")'`: passed.
 - `git diff --check`: passed.
@@ -30,7 +31,7 @@ Goal specification: [overnight_development_specification.md](overnight_developme
 
 | Package | Implemented functionality | Independent validation | Numerical tolerances / limits | Runtime and memory | Git checkpoint | Status / outstanding |
 |---|---|---|---|---|---|---|
-| A — R16 analytical conditional sampling | Partial: one-step LF FFBS/BFFS state kernels | Deterministic endpoint examples; mixture coefficient identity checked; no independent stochastic transition-law matrix comparison yet | FFBS has finite support at fixed next state; BFFS rejects infinite support absent a proof; no silent renormalization | Focused test 2.5 s; full suite 14,805 tests; memory not separately measured | Pending | Incomplete: arbitrary schedules, observation outcomes, integrated FFBS/BFFS and independent marginal/joint validation |
+| A — R16 analytical conditional sampling | Partial: one-step LF FFBS/BFFS samplers and finite-support PMFs | Deterministic endpoint examples; independent neutral finite-state transition check; no non-degenerate stochastic transition-law comparison yet | FFBS requires zero omitted forward mass; BFFS rejects infinite support absent a bound; no silent renormalization | Focused test 3.2 s; historical full suite 14,805 tests; memory not separately measured | Pending commit | Incomplete: arbitrary schedules, observation outcomes, integrated FFBS/BFFS, stochastic-law and joint-distribution validation |
 | B — R17 continuous-time conditional simulation | None | None | None | None | `22991a3` baseline | Not started |
 | C — cumulative analytical inference | Existing marked primitives only; no cumulative analytical filtering/backward smoothing integration | Existing focused recovery evidence only | Cumulative APIs currently rejected by analytical filter | Not measured for this package | `22991a3` baseline | Not started; implement C3c/C3d/C4/C5 and remaining fixtures |
 | D — cumulative conditional trajectories | None | None | None | None | `22991a3` baseline | Not started |
