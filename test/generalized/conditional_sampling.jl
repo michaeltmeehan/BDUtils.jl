@@ -130,6 +130,23 @@ using Test, BDUtils, Random, LinearAlgebra
         post.hidden==pre.hidden-only(path.latent_outcomes).outcome.hidden_removed
     end,scheduled_paths)
 
+    # A random finite initial population law is sampled from its origin
+    # posterior; with a static process and no observations this is the prior.
+    random_initial=positive_forward(positive_sum(positive_monomial(0.4,1),
+        positive_monomial(0.6,3)))
+    random_initial_paths=[analytical_birth_death_trajectory_sample(MersenneTwister(7300+i),
+        0.0,0.0,random_initial,LikelihoodObservation[],1.0) for i in 1:100]
+    @test all(path->first(path.states).hidden in (1,3)&&last(path.states).hidden in (1,3),random_initial_paths)
+    @test abs(count(path->first(path.states).hidden==3,random_initial_paths)/length(random_initial_paths)-0.6)<0.18
+    @test all(path->only(filter(d->hasproperty(d,:stage)&&d.stage==:initial,path.diagnostics)).endpoint_tail_bound==0,
+        random_initial_paths)
+    @test all(path->count(s->s.event==:terminal,path.states)==1,random_initial_paths)
+    random_initial_record=analytical_birth_death_trajectory_sample(MersenneTwister(7350),
+        0.0,0.0,random_initial,[LikelihoodObservation(0.0,:count;value=3)],1.0)
+    @test first(random_initial_record.states).hidden==3
+    @test only(random_initial_record.latent_outcomes).outcome.recorded_count==3
+    @test last(random_initial_record.states).hidden==3
+
     # The continuous API can also carry a fixed reconstructed-lineage count.
     # Total population remains hidden plus lineages through survey removals.
     lineage_survey=[LikelihoodObservation(0.5,:count;value=1,detection=0.7,

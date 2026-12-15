@@ -235,22 +235,28 @@ end
 
 """Sample a continuous birth-death path with scheduled survey observations.
 
-The initial hidden population is fixed. Analytical BFFS draws the hidden
-population at each observation or query boundary conditional on the later
-record, and `birth_death_endpoint_bridge_sample` fills each interval with a
-continuous-time Doob bridge. Supported scheduled observations are finite count,
-survey, unrecorded survey, presence, absence and threshold records. Genealogy
-and exact continuous-occurrence records are not included.
+The initial state may be fixed or supplied as a `PositiveForwardLikelihood`
+population PGF. In the latter case, the initial state is sampled from its
+smoothed origin distribution, subject to `max_population`, `tail_tolerance`
+and `allow_approximation`. Analytical BFFS draws hidden populations at later
+observation or query boundaries conditional on the later record, and
+`birth_death_endpoint_bridge_sample` fills each interval with a continuous-time
+Doob bridge. Supported scheduled observations are finite count, survey,
+unrecorded survey, presence, absence and threshold records. Genealogy and exact
+continuous-occurrence records are not included.
 """
 function analytical_birth_death_trajectory_sample(rng::AbstractRNG,birth_rate,
-        death_rate,initial_population::Integer,observations::AbstractVector{<:LikelihoodObservation},
+        death_rate,initial_population::Union{Integer,PositiveForwardLikelihood},observations::AbstractVector{<:LikelihoodObservation},
         horizon::Real;origin::Real=0.0,initial_lineages::Integer=0,query_times=Float64[],
         terminal_likelihood::BackwardLikelihood=backward_basis(1.0,0),
         max_next::Integer=10000,tail_tolerance::Real=1e-10,
-        allow_approximation::Bool=false,time_tolerance::Real=1e-10,
+        allow_approximation::Bool=false,max_initial_population::Integer=max_next,
+        time_tolerance::Real=1e-10,
         max_bisections::Integer=128,max_events::Integer=100000)
     isfinite(origin)&&isfinite(horizon)&&origin<=horizon || throw(ArgumentError("invalid trajectory interval"))
-    0<=initial_population<=typemax(Int) || throw(ArgumentError("initial population must fit nonnegative Int"))
+    if initial_population isa Integer
+        0<=initial_population<=typemax(Int) || throw(ArgumentError("initial population must fit nonnegative Int"))
+    end
     0<=initial_lineages<=typemax(Int) || throw(ArgumentError("initial lineage count must fit nonnegative Int"))
     supported=(:count,:survey,:unrecorded_survey,:presence,:absence,:threshold)
     all(o->o.kind in supported,observations) ||
@@ -258,12 +264,23 @@ function analytical_birth_death_trajectory_sample(rng::AbstractRNG,birth_rate,
     model=GeneralizedBDModel(MarkedBranchingMechanism[
         MarkedBranchingMechanism(:birth,birth_rate,[BranchingOutcome(2,1.0)];role=DemographicEvent),
         MarkedBranchingMechanism(:death,death_rate,[BranchingOutcome(0,1.0)];role=DemographicEvent)],0)
-    initial=positive_forward(positive_monomial(1.0,initial_population))
+    initial=initial_population isa PositiveForwardLikelihood ? initial_population :
+        positive_forward(positive_monomial(1.0,initial_population))
     result=analytical_smooth(model,initial,observations,horizon;origin,query_times,initial_lineages,
         terminal_likelihood)
     result.impossible && throw(ArgumentError("cannot sample a path for an impossible record"))
-    hidden=Int(initial_population); k=Int(initial_lineages)
+    k=Int(initial_lineages)
+    initial_draw=if initial_population isa Integer
+        (value=Int(initial_population),tail_bound=0.0,approximate=false,max_population=Int(initial_population))
+    else
+        _analytical_sample_pmf(rng,result.smoothed[Float64(origin)].pre;
+            max_population=max_initial_population,tail_tolerance,allow_approximation)
+    end
+    hidden=initial_draw.value
     times=result.times; states=NamedTuple[]; latent=NamedTuple[]; diagnostics=NamedTuple[]
+    push!(diagnostics,(start=Float64(origin),stop=Float64(origin),stage=:initial,
+        endpoint_tail_bound=initial_draw.tail_bound,endpoint_approximate=initial_draw.approximate,
+        max_population=initial_draw.max_population))
     function sample_observations_at!(t)
         for e in filter(x->x.event.time==t,result.history)
             obs=e.event.observation
@@ -296,7 +313,9 @@ function analytical_birth_death_trajectory_sample(rng::AbstractRNG,birth_rate,
         hidden=endpoint.value
         sample_observations_at!(right)
     end
-    push!(states,(time=Float64(horizon),hidden=hidden,k=k,total=hidden+k,event=:terminal))
+    if isempty(states) || states[end].time!=Float64(horizon) || states[end].event!=:terminal
+        push!(states,(time=Float64(horizon),hidden=hidden,k=k,total=hidden+k,event=:terminal))
+    end
     (states=states,latent_outcomes=latent,diagnostics=diagnostics,loglik=result.loglik,
         approximate=any(x->x.endpoint_approximate,diagnostics),
         max_tail_bound=maximum((x.endpoint_tail_bound for x in diagnostics);init=0.0),
