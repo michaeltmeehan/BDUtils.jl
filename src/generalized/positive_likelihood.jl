@@ -160,8 +160,16 @@ function positive_apply_observation(f::PositiveForwardLikelihood, model::General
         isfinite(p) && 0<=p<=1 && isfinite(r) && 0<=r<=1 || throw(ArgumentError("invalid survey detection or removal probability"))
         removal=get(obs.options,:removal,:unknown)
         removal in (:unknown,:known) || throw(ArgumentError("invalid survey removal status"))
-        if obs.kind!=:count && (removal==:known || get(obs.options,:removed_count,nothing)!==nothing)
-            throw(ArgumentError("known removals are supported only for finite count observations"))
+        dknown=get(obs.options,:removed_count,nothing)
+        dknown!==nothing && (!(dknown isa Integer)||dknown<0) && throw(ArgumentError("removed_count must be non-negative"))
+        if obs.kind in (:presence,:absence,:survey,:unrecorded_survey) &&
+                (removal==:known || dknown!==nothing)
+            removal==:known && dknown===nothing && throw(ArgumentError("known removal requires removed_count"))
+            ex=_positive_known_removal_update(ex,p,r,k,Int(something(dknown,0)),obs.kind,
+                obs.kind==:presence ? Bool(obs.value) : nothing)
+            return PositiveForwardLikelihood(ex;normalized=false,logscale=f.logscale)
+        elseif obs.kind!=:count && (removal==:known || dknown!==nothing)
+            throw(ArgumentError("known removals are supported only for count, presence, absence and unconditional survey observations"))
         end
         if obs.kind==:presence
             ex=Bool(obs.value) ? _positive_presence_update(ex,p,r,k) :
@@ -330,6 +338,24 @@ function _positive_presence_update(f::PositiveLikelihood,p,r,k::Integer=0)
     A=(p*r,1-p*r); B=(0.0,1-p); ca=(1-p*r)^k; cb=(1-p)^k
     positive_sum(positive_product(positive_constant(ca-cb),positive_affine_compose(f,B...)),
         positive_product(positive_constant(ca),_positive_affine_difference(f,A,B)))
+end
+
+function _positive_known_removal_update(f::PositiveLikelihood,p::Real,r::Real,k::Integer,d::Integer,
+        kind::Symbol,present)
+    d>=0 || throw(ArgumentError("removed_count must be non-negative"))
+    a=Float64(p*r); b=1-a; b0=1-Float64(p)
+    ca=b^k; cb=b0^k
+    if kind in (:survey,:unrecorded_survey) || (kind==:presence && present && d>0)
+        return positive_product(positive_constant(ca*a^d/factorial(big(d))),
+            positive_affine_compose(positive_differentiate(f,d),0.0,b))
+    elseif kind==:presence && present && d==0
+        return positive_sum(
+            positive_product(positive_constant(ca-cb),positive_affine_compose(f,0.0,b0)),
+            positive_product(positive_constant(ca),_positive_affine_difference(f,(0.0,b),(0.0,b0))))
+    elseif (kind==:absence || (kind==:presence && !present)) && d==0
+        return positive_product(positive_constant(cb),positive_affine_compose(f,0.0,b0))
+    end
+    positive_constant(0.0)
 end
 
 function _positive_count_update(f::PositiveLikelihood,y::Integer,p::Real,r::Real,k::Integer;removed_count=nothing)

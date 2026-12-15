@@ -113,12 +113,38 @@ end
 @testset "unsupported survey combinations" begin
     m=GeneralizedBDModel([MarkedBranchingMechanism(:birth,0.1,[BranchingOutcome(2,1.0)])],0)
     f=positive_forward(positive_monomial(1.0,1)); b=backward_basis(1.0,0)
-    for obs in (LikelihoodObservation(0.5,:presence;value=true,detection=0.5,removal=:known,removed_count=0),
-                LikelihoodObservation(0.5,:survey;detection=0.5,removed_count=0),
+    for obs in (LikelihoodObservation(0.5,:presence;value=true,detection=0.5,removal=:known),
+                LikelihoodObservation(0.5,:survey;detection=0.5,removal=:known),
                 LikelihoodObservation(0.5,:absence;detection=1.2),
                 LikelihoodObservation(0.5,:count;value=1,detection=0.5,removal=:removed))
         @test_throws ArgumentError positive_apply_observation(f,m,obs)
         @test_throws ArgumentError backward_apply_observation(b,m,obs)
         @test_throws ArgumentError backward_apply_observation(BackwardLikelihood(),m,obs)
+    end
+end
+
+@testset "known-removal scheduled analytical operators" begin
+    model=GeneralizedBDModel([MarkedBranchingMechanism(:neutral,0.0,
+        [BranchingOutcome(1,1.0)])],0)
+    records=(
+        LikelihoodObservation(0.5,:presence;value=true,detection=0.7,removal_probability=0.3,removed_count=0),
+        LikelihoodObservation(0.5,:presence;value=true,detection=0.7,removal_probability=0.3,removal=:known,removed_count=1),
+        LikelihoodObservation(0.5,:absence;detection=0.7,removal_probability=0.3,removed_count=0),
+        LikelihoodObservation(0.5,:absence;detection=0.7,removal_probability=0.3,removed_count=1),
+        LikelihoodObservation(0.5,:survey;detection=0.7,removal_probability=0.3,removal=:known,removed_count=1),
+        LikelihoodObservation(0.5,:unrecorded_survey;detection=0.7,removal_probability=0.3,removed_count=0))
+    nmax=8; k=2; backward=backward_basis(0.6,2)
+    for obs in records
+        K=observation_operator(model,obs,nmax;k)
+        for i in 0:4
+            f=positive_forward(positive_monomial(1.0,i))
+            updated=positive_apply_observation(f,model,obs;k)
+            for j in 0:nmax
+                @test positive_coefficient(updated,j) ≈ K[j+1,i+1] atol=1e-11
+            end
+            adjoint=backward_apply_observation(backward,model,obs;k)
+            reference=sum(K[j+1,i+1]*backward_value(backward,j) for j in 0:nmax)
+            @test backward_value(adjoint,i) ≈ reference atol=1e-10
+        end
     end
 end

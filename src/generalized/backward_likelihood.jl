@@ -199,13 +199,35 @@ function _backward_apply_observation(L::BackwardLikelihood,model::GeneralizedBDM
             0<=p<=1 && 0<=r<=1 || throw(ArgumentError("invalid survey detection or removal probability"))
             removal=get(obs.options,:removal,:unknown)
             removal in (:unknown,:known) || throw(ArgumentError("invalid survey removal status"))
-            if kind!=:count && (removal==:known || get(obs.options,:removed_count,nothing)!==nothing)
-                throw(ArgumentError("known removals are supported only for finite count observations"))
+            dknown=get(obs.options,:removed_count,nothing)
+            if kind in (:presence,:absence,:survey,:unrecorded_survey) &&
+                    (removal==:known || dknown!==nothing)
+                removal==:known && dknown===nothing && throw(ArgumentError("known removal requires removed_count"))
+                dknown isa Integer && 0<=dknown<=typemax(Int) || throw(ArgumentError("invalid removed_count"))
+                d=Int(dknown); a=p*r; b=1-a; b0=1-p; ca=b^k; cb=b0^k
+                function add_basis(node,order,value)
+                    key=(BigFloat(node),Int(order))
+                    result[key]=get(result,key,big(0.0))+BigFloat(value)
+                end
+                if kind in (:survey,:unrecorded_survey)
+                    add_basis(u*b,j+d,BigFloat(c)*ca*a^d*b^j/factorial(big(d)))
+                elseif kind==:presence && Bool(obs.value)
+                    if d==0
+                        add_basis(u*b,j,BigFloat(c)*ca*b^j)
+                        add_basis(u*b0,j,-BigFloat(c)*cb*b0^j)
+                    else
+                        add_basis(u*b,j+d,BigFloat(c)*ca*a^d*b^j/factorial(big(d)))
+                    end
+                elseif d==0
+                    add_basis(u*b0,j,BigFloat(c)*cb*b0^j)
+                end
+                continue
+            elseif kind!=:count && (removal==:known || dknown!==nothing)
+                throw(ArgumentError("known removals are supported only for count, presence, absence and unconditional survey observations"))
             end
             if kind==:count
                 lo=get(obs.options,:lower,obs.value); hi=get(obs.options,:upper,obs.value)
                 lo isa Integer && hi isa Integer && 0<=lo<=hi || throw(ArgumentError("finite count bounds required"))
-                dknown=get(obs.options,:removed_count,nothing)
                 get(obs.options,:removal,:unknown) in (:known,:unknown) || throw(ArgumentError("invalid removal status"))
                 get(obs.options,:removal,:unknown)==:known && dknown===nothing && throw(ArgumentError("known removal requires removed_count"))
                 dknown===nothing || (dknown isa Integer && dknown>=0) || throw(ArgumentError("invalid removed_count"))
