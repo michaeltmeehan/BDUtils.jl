@@ -6,4 +6,4 @@
 - Both pairs reproduce the complete returned state sequence and latent-outcome sequence exactly.
 - The check uses explicit `MersenneTwister` seeds and compares sampled records rather than only checking isolated random draws.
 - `julia --project=. test/generalized/conditional_sampling.jl`: **3,130/3,130 passed** in 3m12.9s.
-- Full `Pkg.test()` remains to be run after this addition.
+- Full `Pkg.test()` passed with exit code 0; the 62 suite summaries total **21,852 assertions**, including **3,130/3,130** conditional-sampling checks.
