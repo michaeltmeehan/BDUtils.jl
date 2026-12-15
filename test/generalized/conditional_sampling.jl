@@ -114,6 +114,30 @@ using Test, BDUtils, Random, LinearAlgebra
     # DKW 95% bound for n=250 is 0.086; 0.10 also covers finite-state tail error.
     @test maximum(abs.(piecewise_empirical.-piecewise_ref_cdf))<0.10
 
+    # Callable-rate birth-death paths are compared with an independent
+    # finite-state midpoint smoother, again at two population cutoffs.
+    callable_b=t->0.55+0.15t
+    callable_d=t->0.25+0.10t
+    callable_bd=GeneralizedBDModel([
+        MarkedBranchingMechanism(:birth,callable_b,[BranchingOutcome(2,1.0)];role=DemographicEvent),
+        MarkedBranchingMechanism(:death,callable_d,[BranchingOutcome(0,1.0)];role=DemographicEvent)],0)
+    function callable_bd_reference(cutoff)
+        initial=zeros(cutoff+1); initial[3]=1.0
+        endpoint=zeros(cutoff+1); endpoint[3]=1.0
+        finite_state_smooth(callable_bd,initial,LikelihoodObservation[],1.0,cutoff;
+            query_times=[0.5],terminal_likelihood=endpoint).smoothed[0.5].post.hidden_pmf
+    end
+    callable_ref_lo=callable_bd_reference(30)
+    callable_ref_hi=callable_bd_reference(50)
+    callable_ref_cdf=cumsum(callable_ref_hi)
+    @test maximum(abs.(cumsum(callable_ref_lo).-callable_ref_cdf[1:length(callable_ref_lo)]))<1e-8
+    callable_paths=[birth_death_endpoint_bridge_sample(MersenneTwister(6700+i),
+        callable_b,callable_d,1.0,2,2).states for i in 1:160]
+    callable_empirical=[count(path->last(filter(s->s.time<=0.5,path)).population<=n,
+        callable_paths)/length(callable_paths) for n in 0:50]
+    # 95% DKW radius is 0.108 for 160 paths; 0.14 includes reference-tail margin.
+    @test maximum(abs.(callable_empirical.-callable_ref_cdf))<0.14
+
     # Mix continuous hidden births/deaths with a scheduled count observation
     # and a fixed terminal endpoint.
     scheduled_record=[LikelihoodObservation(0.5,:count;value=1,detection=0.8,removal_probability=0.25)]

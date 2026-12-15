@@ -1,0 +1,16 @@
+# Callable-rate birth-death bridge distribution — 2026-12-16
+
+## Scenario
+
+A linear birth-death process starts at population 2 and is conditioned to return to population 2 at time 1. The per-capita callable rates are `lambda(t)=0.55+0.15t` and `mu(t)=0.25+0.10t`. The target is the midpoint (`t=0.5`) smoothed hidden-population CDF.
+
+## Independent reference and sampling check
+
+- Reference: finite-state smoother at population cutoffs 30 and 50; maximum CDF difference on the shared range was `7.382983113757291e-14`.
+- Bridge paths: 160 seeds (`MersenneTwister(6701)` through `MersenneTwister(6860)`).
+- Maximum empirical/reference midpoint CDF error: `0.012090440813879`.
+- The two-sided 95% DKW radius for 160 paths is about `0.108`; the test uses a conservative `0.14` allowance for that sampling uncertainty and the negligible reference tail.
+- Focused conditional suite passed **3,147/3,147** in 5m14.8s.
+- Full `Pkg.test()` after this check remains to be run.
+
+This validates one callable birth-death rate pair and one endpoint regime. Rare callable-rate endpoints and broader callable-rate regimes remain open.
