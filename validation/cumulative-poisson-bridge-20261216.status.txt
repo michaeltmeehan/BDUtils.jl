@@ -1,0 +1,14 @@
+Programme: Aim 1 Package D / static homogeneous Poisson cumulative bridge
+Date: 2026-12-16 Australia/Brisbane
+
+API: `homogeneous_poisson_cumulative_bridge_sample(rng, windows; rate, origin, horizon, max_allocations)` conditions one homogeneous Poisson event process on exact `CumulativeCountObservation` totals. Windows must describe the same mechanism. The algorithm partitions the horizon at all window boundaries, exactly enumerates feasible integer event allocations over the disjoint segments with weights ∏(rate×duration)^n/n!, samples an allocation proportionally, draws conditional uniform event times in constrained segments, and simulates unconstrained gaps independently. It returns exact segment counts, event times and cumulative-record log likelihood.
+
+Independent two-window case: windows [0,0.7) and [0.25,1) both record one event; rate is 2. Segment durations are 0.25, 0.45 and 0.30. Feasible allocations are (1,0,1) with weight 0.30 and (0,1,0) with weight 0.90, hence P(one event in the overlap)=0.75. The exact log likelihood is `-2 + log(1.2)`.
+
+Single-window case: three events on [0,1) at rate 0.8. Exact log likelihood is `-0.8 + 3log(0.8) - log(3!)`; event times are ordered uniforms on the window.
+
+Validation: `julia --project=. test/generalized/cumulative_poisson_bridge.jl` passed **12/12**. This includes 1,200 seeded overlapping-window paths, allocation-frequency tolerance 0.06 (95% Hoeffding bound <0.05), conditional overlap-time uniformity tolerance 0.08, 500 single-window three-event paths with uniform-time tolerance 0.06, exact count and likelihood checks, deterministic RNG replay, zero-rate impossible-record rejection, and allocation-limit rejection.
+
+Full validation: `julia --project=. -e 'using Pkg; Pkg.test()'` passed **18,585/18,585** after including the new test file. Package precompilation/loading passed through the run.
+
+Scope limit: this is an elementary static-population/self-event subcase. It does not implement BD population-state bridges, analytical FFBS/BFFS, population-changing event classes, lineage shifts or general cumulative trajectory schedules.

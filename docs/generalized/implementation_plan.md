@@ -397,3 +397,16 @@ activation/extraction adjoints, cumulative backward messages and smoothing are
 not yet implemented.
 Independent evidence and tolerances are recorded in the overnight development
 progress register.
+
+## Current cumulative conditional-trajectory seed case
+
+`homogeneous_poisson_cumulative_bridge_sample` samples event times for a
+single homogeneous Poisson process conditioned on one or more exact
+cumulative windows, including overlapping windows. It enumerates the
+compatible event counts over disjoint boundary segments using exact Poisson
+weights, samples event times uniformly within each segment, simulates
+unconstrained gaps independently, and reports the exact cumulative-record log
+likelihood. This is an elementary static-population/self-event law; it does
+not implement a birth-death Doob bridge, analytical FFBS/BFFS over population
+states, or population-changing events. The event-allocation enumeration has an
+explicit `max_allocations` cap.

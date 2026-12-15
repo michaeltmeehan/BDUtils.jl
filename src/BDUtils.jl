@@ -27,6 +27,7 @@ include("generalized/observations.jl")
 include("generalized/filter_smoothing.jl")
 include("generalized/analytical_smoothing.jl")
 include("generalized/cumulative_counts.jl")
+include("generalized/cumulative_poisson_bridge.jl")
 include("generalized/treesim_schedule.jl")
 include("tree_statistics.jl")
 include("likelihood_constant.jl")
@@ -256,6 +257,7 @@ export BranchingOutcome,
        pure_death_endpoint_bridge_sample,
        birth_death_endpoint_bridge_sample,
        analytical_birth_death_trajectory_sample,
+       homogeneous_poisson_cumulative_bridge_sample,
        PositiveMarkerMessage, positive_marker_message, positive_marker_convolve,
        positive_marker_extract, positive_marker_value, positive_marker_lf_compose,
        positive_marker_apply_observation, positive_marker_apply_genealogy_observation,
