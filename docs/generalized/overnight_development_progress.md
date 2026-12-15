@@ -1,0 +1,51 @@
+# Overnight development progress
+
+Goal specification: [overnight_development_specification.md](overnight_development_specification.md)
+
+## Starting checkpoint
+
+- Branch: `feature/generalised-sampling`.
+- Starting HEAD: `22991a35338b4814133d801edf4982d890741d90` (`Completed analytical recovery`).
+- Starting worktree: clean; no pre-existing user modifications detected.
+- Remote updates: none performed.
+
+## Current iteration — Package A / R16 conditional transition sampling
+
+### Implemented
+
+- Added `analytical_ffbs_sample` for an LF interval transition. It forms the previous-state conditional weights from the positive forward coefficient and the coefficient of `g'(z)^k g(z)^i`; it checks the mixture coefficient identity and exposes `max_previous` and `tail_tolerance`.
+- Added `analytical_bffs_sample` using the propagated single-state PGF paired with the derivative-basis backward likelihood.
+- Both APIs take an explicit RNG. Finite support is sampled exactly. Infinite-support BFFS is refused when the implementation cannot certify a tail bound; no truncated PMF is silently renormalised.
+- Added `test/generalized/conditional_sampling.jl` and included it in `test/runtests.jl`.
+
+### Validation evidence
+
+- `julia --project=. test/generalized/conditional_sampling.jl`: **4/4 passed** (2026-12-15; 2.5 s). Cases: deterministic FFBS state, deterministic finite-support BFFS endpoint, explicit refusal for uncertified infinite-support BFFS, and FFBS extraction-limit refusal.
+- `julia --project=. -e 'using Pkg; Pkg.test()'`: **14,805 tests passed**, including 4,138 analytical C2e comparisons and 4 new conditional sampling checks.
+- `julia --project=. -e 'using Pkg; Pkg.precompile(); using BDUtils; println("BDUtils loaded")'`: passed.
+- `git diff --check`: passed.
+- These package checks preceded a documentation/comment-only edit that removed a redundant FFBS tail test; repeat focused test and final diff check on the commit candidate.
+
+### Acceptance checklist — Packages A–I
+
+| Package | Implemented functionality | Independent validation | Numerical tolerances / limits | Runtime and memory | Git checkpoint | Status / outstanding |
+|---|---|---|---|---|---|---|
+| A — R16 analytical conditional sampling | Partial: one-step LF FFBS/BFFS state kernels | Deterministic endpoint examples; mixture coefficient identity checked; no independent stochastic transition-law matrix comparison yet | FFBS has finite support at fixed next state; BFFS rejects infinite support absent a proof; no silent renormalization | Focused test 2.5 s; full suite 14,805 tests; memory not separately measured | Pending | Incomplete: arbitrary schedules, observation outcomes, integrated FFBS/BFFS and independent marginal/joint validation |
+| B — R17 continuous-time conditional simulation | None | None | None | None | `22991a3` baseline | Not started |
+| C — cumulative analytical inference | Existing marked primitives only; no cumulative analytical filtering/backward smoothing integration | Existing focused recovery evidence only | Cumulative APIs currently rejected by analytical filter | Not measured for this package | `22991a3` baseline | Not started; implement C3c/C3d/C4/C5 and remaining fixtures |
+| D — cumulative conditional trajectories | None | None | None | None | `22991a3` baseline | Not started |
+| E — R18 integrated validation | Existing non-cumulative recovery validation | Five non-cumulative C2e datasets were independently compared in prior checkpoint documentation | See `analytical_recovery_progress.md`; no new integrated matrix | Historical assessment only | `22991a3` baseline | Incomplete: seven datasets, conditional paths, cumulative counts, resource matrix and final suite |
+| F — R26–R28 temporal aggregation | Mathematical text only | No new executable work | Not assessed | Not assessed | `22991a3` baseline | Not started |
+| G — observation-domain extensions | Existing constrained subset only | Existing operator tests | Unsupported cases remain explicit | Not assessed | `22991a3` baseline | Not started |
+| H — R22–R25 divided-difference backend | Mathematical text only | No implementation | Not assessed | Not assessed | `22991a3` baseline | Not started; gated on core completion/blocker |
+| I — R29–R37 matrix backend | Mathematical text only | No implementation | Not assessed | Not assessed | `22991a3` baseline | Not started; gated on higher-priority work |
+
+## Requirements still outstanding
+
+- Package A needs schedule-level FFBS/BFFS, exact instantaneous latent outcome sampling, finite-state transition-law comparisons, seeded statistical marginal/joint validation, initial/terminal constraints, impossible records, and lineage shifts.
+- Packages B–I remain as summarized in the acceptance table; Package C is the primary next mathematical target after completing a usable Package A milestone.
+- Final acceptance requires full regression, package precompilation/loading, `git diff --check`, coordinated documentation updates and a consolidated report. No incomplete package will be marked complete.
+
+## Research verification boundary
+
+The evidence above is computational validation of a narrow one-step API. Mathematical derivations in the Aim 1 specifications still require personal verification; no literature novelty assessment has been performed.

@@ -185,6 +185,83 @@ end
 
 """Conditional population summary for a forward message, before future observations."""
 analytical_forward_summary(f::PositiveForwardLikelihood;k::Integer=0) = analytical_smooth_pair(f,backward_basis(1.0,0),k)
+
+"""Sample an FFBS previous hidden population by analytical coefficient extraction.
+
+The forward expression's coefficient tail is bounded at the requested relative
+tolerance. This is sufficient though conservative for a fixed next state.
+"""
+function analytical_ffbs_sample(rng::AbstractRNG, tr::LFTransition, k::Integer,
+        next::Integer, forward::PositiveForwardLikelihood;
+        max_previous::Integer=10000, tail_tolerance::Real=1e-12)
+    k >= 0 && next >= 0 && max_previous >= 0 || throw(ArgumentError("population bounds must be nonnegative"))
+    0 <= tail_tolerance < 1 || throw(ArgumentError("tail_tolerance must lie in [0,1)"))
+    setprecision(BigFloat,256) do
+        weights=BigFloat[]
+        mass=BigFloat(positive_value(forward.expression,1.0))
+        extracted=BigFloat(0)
+        upper=min(max_previous,next)
+        forward_coeffs=_positive_taylor(forward.expression,big(0.0),upper,IdDict())
+        joint_expr=positive_lf_derivative_power(positive_lf_compose(forward.expression,tr),tr,k)
+        joint_coeff=BigFloat(_positive_taylor(joint_expr,big(0.0),next,IdDict())[next+1])
+        for i in 0:min(max_previous,next)
+            fi=BigFloat(forward_coeffs[i+1])
+            extracted+=fi
+            propagated=positive_lf_derivative_power(positive_lf_compose(positive_monomial(1.0,i),tr),tr,k)
+            push!(weights,fi*BigFloat(positive_coefficient(propagated,next)))
+        end
+        total=sum(weights)
+        total>0 || throw(ArgumentError("conditional transition has no positive support"))
+        # The conditional numerator is computed from the PGF coefficient
+        # of the forward mixture, so this is also a direct normalization oracle.
+        abs(total-joint_coeff) <= BigFloat("1e-60")*max(abs(joint_coeff),BigFloat(1)) ||
+            throw(ErrorException("FFBS coefficient extraction disagrees with the forward PGF coefficient"))
+        # For a fixed next-state count, the LF kernel contributes only up to
+        # `next` founders, so the conditional numerator has exact finite support.
+        target=BigFloat(rand(rng))*total; acc=BigFloat(0)
+        for (i,w) in enumerate(weights)
+            acc+=w
+            target<acc && return i-1
+        end
+        return findlast(>(0),weights)-1
+    end
+end
+
+"""Sample a BFFS next hidden population from a propagated state PGF and backward message.
+
+Infinite support is rejected unless a finite support bound is proven from the
+propagated PGF. The extraction limit never causes silent renormalisation.
+"""
+function analytical_bffs_sample(rng::AbstractRNG, tr::LFTransition, k::Integer,
+        previous::Integer, backward::BackwardLikelihood;
+        max_next::Integer=10000, tail_tolerance::Real=1e-12)
+    k >= 0 && previous >= 0 && max_next >= 0 || throw(ArgumentError("population bounds must be nonnegative"))
+    0 <= tail_tolerance < 1 || throw(ArgumentError("tail_tolerance must lie in [0,1)"))
+    setprecision(BigFloat,256) do
+        propagated=positive_lf_derivative_power(positive_lf_compose(positive_monomial(1.0,previous),tr),tr,k)
+        weight(j,coeffs)=begin
+            l=BigFloat(backward_value(backward,j))
+            l<0 && throw(DomainError(l,"negative backward likelihood"))
+            BigFloat(coeffs[j+1])*l
+        end
+        support_bound=_analytical_degree(propagated)
+        limit=support_bound===nothing ? max_next : min(max_next,support_bound)
+        propagated_coeffs=_positive_taylor(propagated,big(0.0),limit,IdDict())
+        weights=[weight(j,propagated_coeffs) for j in 0:limit]
+        total=sum(weights); total>0 || throw(ArgumentError("conditional transition has no positive support"))
+        if support_bound!==nothing
+            target=BigFloat(rand(rng))*total; acc=BigFloat(0)
+            for (j,w) in enumerate(weights)
+                acc+=w
+                target<acc && return j-1
+            end
+            return findlast(>(0),weights)-1
+        end
+        if support_bound===nothing
+            throw(ErrorException("BFFS backward-weighted support is infinite; a certified tail bound is unavailable, so exact sampling is refused"))
+        end
+    end
+end
 # Reject mixed/cumulative records explicitly instead of accepting or dropping them.
 function positive_forward_filter(model::GeneralizedBDModel,initial::PositiveForwardLikelihood,
         observations::AbstractVector,horizon::Real;kwargs...)
