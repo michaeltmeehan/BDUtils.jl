@@ -1,0 +1,9 @@
+# Full regression — rare birth-death endpoint milestone
+
+Date: 2026-12-16
+Commit under test: `ab37419` (`Validate rare birth-death endpoint bridge`)
+Command: `julia --project=. -e 'using Pkg; Pkg.test()'` via equivalent Julia script invocation.
+Result: exit code 0; **21,860 assertions passed**.
+Conditional sampling summary: **3,138/3,138 passed** (5m25.1s).
+Package summary: BDUtils constant-rate core **9,337/9,337 passed**; package test runner reported `BDUtils tests passed`.
+Logs were captured under the system temporary directory and are not required for reproduction.
