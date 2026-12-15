@@ -896,9 +896,9 @@ function analytical_bffs_trajectory_sample(rng::AbstractRNG,model::GeneralizedBD
             hidden=draw.value
             push!(diagnostics,(stage=:interval,start=previous,stop=t,tail_bound=draw.tail_bound,
                 approximate=draw.approximate,max_next=draw.max_next))
-            push!(states,(time=t,phase=:pre,hidden=hidden,k=k))
+            push!(states,(time=t,phase=:pre,hidden=hidden,k=k,total=hidden+k))
         else
-            push!(states,(time=t,phase=:pre,hidden=hidden,k=k))
+            push!(states,(time=t,phase=:pre,hidden=hidden,k=k,total=hidden+k))
         end
         events=filter(e->e.event.time==t,result.history)
         for e in events
@@ -907,9 +907,9 @@ function analytical_bffs_trajectory_sample(rng::AbstractRNG,model::GeneralizedBD
             hidden=outcome.post_hidden
             k=obs.kind==:tip ? outcome.k_post : _next_k(k,obs)
             push!(latent,(time=t,observation=obs,outcome=outcome,k_post=k))
-            push!(states,(time=t,phase=:event_post,hidden=hidden,k=k))
+            push!(states,(time=t,phase=:event_post,hidden=hidden,k=k,total=hidden+k))
         end
-        push!(states,(time=t,phase=:post,hidden=hidden,k=k))
+        push!(states,(time=t,phase=:post,hidden=hidden,k=k,total=hidden+k))
         previous=t
     end
     (states=states,latent_outcomes=latent,diagnostics=diagnostics,loglik=result.loglik,
@@ -956,7 +956,8 @@ function analytical_ffbs_trajectory_sample(rng::AbstractRNG,model::GeneralizedBD
             push!(diagnostics,(time=t,stage=:observation,tail_bound=draw.tail_bound,
                 approximate=draw.approximate,max_previous=draw.max_previous))
         end
-        timeline[t]=(pre=(hidden=hidden,k=k),post=(hidden=post_hidden,k=k_post))
+        timeline[t]=(pre=(hidden=hidden,k=k,total=hidden+k),
+            post=(hidden=post_hidden,k=k_post,total=post_hidden+k_post))
         s=result.times[j-1]
         f=result.forward_result.forward[s].post.message
         tr=result.forward_result.genealogy_observed ? _genealogy_interval_transition(model,s,t,genealogy_mechanisms) :
@@ -964,11 +965,11 @@ function analytical_ffbs_trajectory_sample(rng::AbstractRNG,model::GeneralizedBD
         draw=analytical_ffbs_sample(rng,tr,k,hidden,f;max_previous,tail_tolerance,
             allow_approximation,return_diagnostics=true)
         hidden=draw.value
-        timeline[s]=(pre=(hidden=hidden,k=k),post=(hidden=hidden,k=k))
+        timeline[s]=(pre=(hidden=hidden,k=k,total=hidden+k),post=(hidden=hidden,k=k,total=hidden+k))
         push!(diagnostics,(time=s,tail_bound=draw.tail_bound,approximate=draw.approximate,
             max_previous=draw.max_previous))
     end
-    t0=Float64(origin); post0=(hidden=hidden,k=k)
+    t0=Float64(origin); post0=(hidden=hidden,k=k,total=hidden+k)
     events0=filter(e->e.event.time==t0,result.history)
     for e in reverse(events0)
         draw=analytical_ffbs_observation_outcome(rng,model,e.event.observation,hidden,k,
@@ -978,7 +979,7 @@ function analytical_ffbs_trajectory_sample(rng::AbstractRNG,model::GeneralizedBD
         push!(diagnostics,(time=t0,stage=:observation,tail_bound=draw.tail_bound,
             approximate=draw.approximate,max_previous=draw.max_previous))
     end
-    timeline[t0]=(pre=(hidden=hidden,k=k),post=post0)
+    timeline[t0]=(pre=(hidden=hidden,k=k,total=hidden+k),post=post0)
     reverse_states=[(time=t,pre=timeline[t].pre,post=timeline[t].post) for t in sort!(collect(keys(timeline)))]
     reverse!(latent)
     sort!(diagnostics;by=x->x.time)
