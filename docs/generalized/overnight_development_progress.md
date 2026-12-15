@@ -16,23 +16,23 @@ Goal specification: [overnight_development_specification.md](overnight_developme
 - Added `analytical_ffbs_sample` for an LF interval transition. It forms the previous-state conditional weights from the positive forward coefficient and the coefficient of `g'(z)^k g(z)^i`; it checks the mixture coefficient identity and exposes extraction controls. It now refuses unless all forward mass is included: `next` is not a valid support bound for an infinite-support process.
 - Added `analytical_bffs_sample` using the propagated single-state PGF paired with the derivative-basis backward likelihood.
 - Added `analytical_ffbs_pmf` and `analytical_bffs_pmf` to expose the normalized one-step conditional laws for finite support, so they can be compared directly with independent enumerations.
-- Both APIs take an explicit RNG. Finite support is sampled exactly. Infinite-support BFFS is refused when the implementation cannot certify a tail bound; no truncated PMF is silently renormalised.
+- Both APIs take an explicit RNG. Infinite-support FFBS/BFFS compute the remaining conditional weight from a complete forward coefficient or propagated backward likelihood. Tails over tolerance fail; nonzero-tail sampling requires explicit opt-in and returns the extraction limit, tail bound and approximation flag.
 - Added `test/generalized/conditional_sampling.jl` and included it in `test/runtests.jl`.
 - Added `analytical_sample_observation_outcome` for finite count, presence, absence and unrecorded survey outcomes, complementary occurrence outcomes, and genealogy tips. It returns sampled hidden/reconstructed detection counts, removal status, biological outcome class and post-event hidden state, with weights multiplied by the supplied backward likelihood.
 
 ### Validation evidence
 
-- `julia --project=. test/generalized/conditional_sampling.jl`: **16/16 passed** (current iteration; 4.7 s). Cases include seeded 5,000-draw validation of count-removal outcomes, 3,000-draw checks each for occurrence offspring and tip removal outcomes, presence/absence latent detection consistency, and impossible support.
+- `julia --project=. test/generalized/conditional_sampling.jl`: **20/20 passed** (current iteration; 5.2 s). Cases include seeded latent outcome laws, finite-state identity, and explicit residual-tail behavior for infinite-support FFBS/BFFS.
 - `julia --project=. -e 'using Pkg; Pkg.test()'`: **14,891 tests passed** after latent presence/absence outcome checks, including 4,138 analytical C2e comparisons and the conditional sampling/marker suites.
 - `julia --project=. -e 'using Pkg; Pkg.precompile(); using BDUtils; println("BDUtils loaded")'`: passed.
 - `git diff --check`: passed.
-- Latest full-suite pass (14,891 tests) includes count, occurrence, tip, presence and absence latent outcome validation. Mark-index validation also passed the focused 16-test conditional suite after the full run.
+- `julia --project=. -e 'using Pkg; Pkg.test()'`: **14,895 tests passed** on the residual-tail implementation, including 4,138 C2e comparisons.
 
 ### Acceptance checklist — Packages A–I
 
 | Package | Implemented functionality | Independent validation | Numerical tolerances / limits | Runtime and memory | Git checkpoint | Status / outstanding |
 |---|---|---|---|---|---|---|
-| A — R16 analytical conditional sampling | Partial: one-step LF kernels and finite-support PMFs; latent count, presence/absence, occurrence, and tip outcomes | Deterministic transition checks; seeded latent-outcome comparisons with direct finite enumeration; no non-degenerate interval-law comparison yet | FFBS requires zero omitted forward mass; BFFS rejects infinite support absent a bound; no silent renormalization | Focused conditional suite 4.7 s; full suite 14,891 tests; memory not separately measured | `648930a` plus current validation | Incomplete: arbitrary schedule FFBS/BFFS, other outcome classes, integrated marginal/joint validation |
+| A — R16 analytical conditional sampling | Partial: one-step LF kernels and conditional PMFs; latent count, presence/absence, occurrence, and tip outcomes | Deterministic transition checks; seeded latent-outcome comparisons with direct finite enumeration; no non-degenerate interval-law comparison yet | Residual conditional mass is computed analytically; nonzero-tail approximation requires explicit opt-in and returned diagnostics | Focused conditional suite 5.2 s; full suite 14,895 tests; memory not separately measured | Pending | Incomplete: arbitrary schedule FFBS/BFFS, other outcome classes, integrated marginal/joint validation |
 | B — R17 continuous-time conditional simulation | None | None | None | None | `22991a3` baseline | Not started |
 | C — cumulative analytical inference | Existing marked primitives only; no cumulative analytical filtering/backward smoothing integration | Existing focused recovery evidence only | Cumulative APIs currently rejected by analytical filter | Not measured for this package | `22991a3` baseline | Not started; implement C3c/C3d/C4/C5 and remaining fixtures |
 | D — cumulative conditional trajectories | None | None | None | None | `22991a3` baseline | Not started |

@@ -188,26 +188,23 @@ analytical_forward_summary(f::PositiveForwardLikelihood;k::Integer=0) = analytic
 
 """Sample an FFBS previous hidden population using analytical kernel coefficients.
 
-For an infinite-support forward expression this routine refuses sampling unless
-the caller supplies a finite `max_previous` and the entire forward tail beyond
-that limit is exactly zero. It never treats `next` as a support bound.
+For infinite support, omitted conditional mass is computed from the complete
+forward PGF coefficient. Approximation requires explicit opt-in and diagnostics.
 """
 function analytical_ffbs_sample(rng::AbstractRNG, tr::LFTransition, k::Integer,
         next::Integer, forward::PositiveForwardLikelihood;
-        max_previous::Integer=10000, tail_tolerance::Real=1e-12)
+        max_previous::Integer=10000, tail_tolerance::Real=1e-12,
+        allow_approximation::Bool=false,return_diagnostics::Bool=false)
     k >= 0 && next >= 0 && max_previous >= 0 || throw(ArgumentError("population bounds must be nonnegative"))
     0 <= tail_tolerance < 1 || throw(ArgumentError("tail_tolerance must lie in [0,1)"))
     setprecision(BigFloat,256) do
         weights=BigFloat[]
-        mass=BigFloat(positive_value(forward.expression,1.0))
-        extracted=BigFloat(0)
         upper=max_previous
         forward_coeffs=_positive_taylor(forward.expression,big(0.0),upper,IdDict())
         joint_expr=positive_lf_derivative_power(positive_lf_compose(forward.expression,tr),tr,k)
         joint_coeff=BigFloat(_positive_taylor(joint_expr,big(0.0),next,IdDict())[next+1])
         for i in 0:max_previous
             fi=BigFloat(forward_coeffs[i+1])
-            extracted+=fi
             propagated=positive_lf_derivative_power(positive_lf_compose(positive_monomial(1.0,i),tr),tr,k)
             push!(weights,fi*BigFloat(positive_coefficient(propagated,next)))
         end
@@ -215,33 +212,44 @@ function analytical_ffbs_sample(rng::AbstractRNG, tr::LFTransition, k::Integer,
         total>0 || throw(ArgumentError("conditional transition has no positive support"))
         # The conditional numerator is computed from the PGF coefficient
         # of the forward mixture, so this is also a direct normalization oracle.
-        abs(total-joint_coeff) <= BigFloat("1e-60")*max(abs(joint_coeff),BigFloat(1)) ||
-            throw(ErrorException("FFBS coefficient extraction disagrees with the forward PGF coefficient"))
-        omitted=max(BigFloat(0),mass-extracted)
-        omitted==0 || throw(ErrorException("FFBS extraction limit leaves forward mass $omitted; supply a valid exact support bound"))
+        residual=max(BigFloat(0),joint_coeff-total)
+        total-joint_coeff > BigFloat("1e-50")*max(abs(joint_coeff),BigFloat(1)) &&
+            throw(ErrorException("FFBS extracted weights exceed the analytical joint coefficient"))
+        residual<=BigFloat("1e-50")*max(abs(joint_coeff),BigFloat(1)) && (residual=0)
+        tail_bound=joint_coeff>0 ? residual/joint_coeff : BigFloat(0)
+        tail_bound<=BigFloat(tail_tolerance) || throw(ErrorException("FFBS extraction omits conditional mass at most $tail_bound; increase max_previous"))
+        residual>0 && !allow_approximation && throw(ErrorException("FFBS prefix is approximate with omitted mass $tail_bound; explicitly enable approximation and diagnostics"))
+        residual>0 && !return_diagnostics && throw(ArgumentError("approximate FFBS sampling requires return_diagnostics=true"))
         target=BigFloat(rand(rng))*total; acc=BigFloat(0)
         for (i,w) in enumerate(weights)
             acc+=w
-            target<acc && return i-1
+            if target<acc
+                value=i-1
+                return return_diagnostics ? (value=value,tail_bound=Float64(tail_bound),approximate=residual>0,
+                    max_previous=Int(max_previous),tail_tolerance=Float64(tail_tolerance)) : value
+            end
         end
-        return findlast(>(0),weights)-1
+        value=findlast(>(0),weights)-1
+        return return_diagnostics ? (value=value,tail_bound=Float64(tail_bound),approximate=residual>0,
+            max_previous=Int(max_previous),tail_tolerance=Float64(tail_tolerance)) : value
     end
 end
 
 """Sample a BFFS next hidden population from a propagated state PGF and backward message.
 
-Infinite support is rejected unless a finite support bound is proven from the
-propagated PGF. The extraction limit never causes silent renormalisation.
+Infinite support uses the analytically propagated backward likelihood to bound
+omitted weighted mass. Approximation requires explicit opt-in and diagnostics.
 """
 function analytical_bffs_sample(rng::AbstractRNG, tr::LFTransition, k::Integer,
         previous::Integer, backward::BackwardLikelihood;
-        max_next::Integer=10000, tail_tolerance::Real=1e-12)
+        max_next::Integer=10000, tail_tolerance::Real=1e-12,
+        allow_approximation::Bool=false,return_diagnostics::Bool=false)
     k >= 0 && previous >= 0 && max_next >= 0 || throw(ArgumentError("population bounds must be nonnegative"))
     0 <= tail_tolerance < 1 || throw(ArgumentError("tail_tolerance must lie in [0,1)"))
     setprecision(BigFloat,256) do
         propagated=positive_lf_derivative_power(positive_lf_compose(positive_monomial(1.0,previous),tr),tr,k)
         weight(j,coeffs)=begin
-            l=BigFloat(backward_value(backward,j))
+            l=_backward_value_big(backward,j)
             l<0 && throw(DomainError(l,"negative backward likelihood"))
             BigFloat(coeffs[j+1])*l
         end
@@ -250,17 +258,36 @@ function analytical_bffs_sample(rng::AbstractRNG, tr::LFTransition, k::Integer,
         propagated_coeffs=_positive_taylor(propagated,big(0.0),limit,IdDict())
         weights=[weight(j,propagated_coeffs) for j in 0:limit]
         total=sum(weights); total>0 || throw(ArgumentError("conditional transition has no positive support"))
-        if support_bound!==nothing
-            target=BigFloat(rand(rng))*total; acc=BigFloat(0)
-            for (j,w) in enumerate(weights)
-                acc+=w
-                target<acc && return j-1
+        full=BigFloat(_backward_value_big(backward_apply_interval(backward,tr;genealogy_k=k),previous))
+        residual=max(BigFloat(0),full-total)
+        total-full > BigFloat("1e-50")*max(abs(full),BigFloat(1)) &&
+            throw(ErrorException("BFFS extracted weights exceed the analytically propagated backward likelihood"))
+        residual<=BigFloat("1e-50")*max(abs(full),BigFloat(1)) && (residual=0)
+        tail_bound=full>0 ? residual/full : BigFloat(0)
+        tail_bound<=BigFloat(tail_tolerance) || throw(ErrorException("BFFS extraction omits conditional mass at most $tail_bound; increase max_next"))
+        residual>0 && !allow_approximation && throw(ErrorException("BFFS prefix is approximate with omitted mass $tail_bound; explicitly enable approximation and diagnostics"))
+        residual>0 && !return_diagnostics && throw(ArgumentError("approximate BFFS sampling requires return_diagnostics=true"))
+        target=BigFloat(rand(rng))*total; acc=BigFloat(0)
+        for (j,w) in enumerate(weights)
+            acc+=w
+            if target<acc
+                value=j-1
+                return return_diagnostics ? (value=value,tail_bound=Float64(tail_bound),approximate=residual>0,
+                    max_next=Int(max_next),tail_tolerance=Float64(tail_tolerance)) : value
             end
-            return findlast(>(0),weights)-1
         end
-        if support_bound===nothing
-            throw(ErrorException("BFFS backward-weighted support is infinite; a certified tail bound is unavailable, so exact sampling is refused"))
-        end
+        value=findlast(>(0),weights)-1
+        return return_diagnostics ? (value=value,tail_bound=Float64(tail_bound),approximate=residual>0,
+            max_next=Int(max_next),tail_tolerance=Float64(tail_tolerance)) : value
+    end
+end
+
+function _backward_value_big(L::BackwardLikelihood,i::Integer)
+    setprecision(BigFloat,max(256,2i+64,maximum((precision(v) for v in values(L.coefficients));init=0))) do
+        value=sum((BigFloat(c)*(i<j ? big(0.0) : prod((BigFloat(i-r) for r in 0:j-1);init=big(1.0))*BigFloat(u)^(i-j))
+                   for ((u,j),c) in L.coefficients);init=big(0.0))
+        value>=0 || throw(DomainError(value,"negative backward likelihood"))
+        value*exp(BigFloat(L.logscale))
     end
 end
 

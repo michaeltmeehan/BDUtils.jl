@@ -30,6 +30,18 @@ using Test, BDUtils, Random, LinearAlgebra
     @test_throws ErrorException analytical_ffbs_sample(rng,LFTransition(0.0,0.8,0.0),0,1,
         positive_forward(positive_resolvent(1.0,0.9));max_previous=2,tail_tolerance=0.0)
 
+    f_inf=positive_forward(positive_resolvent(1.0,0.5))
+    approx_f=analytical_ffbs_sample(rng,LFTransition(0.2,0.5,0.2),0,0,f_inf;
+        max_previous=2,tail_tolerance=0.002,allow_approximation=true,return_diagnostics=true)
+    @test approx_f.approximate && approx_f.tail_bound <= 0.002
+    @test_throws ErrorException analytical_ffbs_sample(rng,LFTransition(0.2,0.5,0.2),0,0,f_inf;
+        max_previous=2,tail_tolerance=1e-5,allow_approximation=true,return_diagnostics=true)
+    b_inf=analytical_bffs_sample(rng,tr,0,1,backward_basis(0.5,0);
+        max_next=12,tail_tolerance=1e-8,allow_approximation=true,return_diagnostics=true)
+    @test b_inf.approximate && b_inf.tail_bound <= 1e-8
+    @test_throws ErrorException analytical_bffs_sample(rng,tr,0,1,backward_basis(0.5,0);
+        max_next=2,tail_tolerance=1e-12,allow_approximation=true,return_diagnostics=true)
+
     # Conditional count outcomes: enumerate the same finite biological law
     # independently and compare seeded frequencies across removal counts.
     survey=LikelihoodObservation(0.5,:count;value=1,detection=0.7,removal_probability=0.35)
