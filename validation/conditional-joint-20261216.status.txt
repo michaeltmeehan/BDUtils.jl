@@ -1,0 +1,30 @@
+Aim 1 Package A heterogeneous-schedule validation
+Date: 2026-12-16
+Branch: feature/generalised-sampling
+
+Focused command:
+  julia --project=. test/generalized/conditional_sampling.jl
+Result: all conditional-sampling testsets passed, 3,103 assertions total.
+
+Full regression command:
+  julia --project=. -e 'using Pkg; Pkg.test()'
+Result: BDUtils tests passed, 18,526 assertions total.
+
+Package load command:
+  julia --project=. -e 'using Pkg; Pkg.precompile(); using BDUtils; println("BDUtils loaded")'
+Result: precompile succeeded and printed BDUtils loaded.
+
+Whitespace check:
+  git diff --check
+Result: passed.
+
+Independent joint-law oracle:
+  For a fixed-terminal birth-death process with later presence and count
+  observations, separately assembled finite-state interval and observation
+  kernels give the two-query-time bridge joint distribution. 1,200 seeded
+  FFBS samples from precomputed analytical messages have maximum two-dimensional
+  joint-CDF error below 0.09 over the 25×25 grid. Hoeffding's inequality and a
+  union bound give a simultaneous 95% tolerance below 0.07.
+
+Scope limit: this adds one heterogeneous observation schedule. Full joint-law
+coverage across all observation/genealogy classes and schedules remains open.

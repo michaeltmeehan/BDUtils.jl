@@ -253,6 +253,51 @@ using Test, BDUtils, Random, LinearAlgebra
         @test abs(empirical-p)<0.05
     end
 
+    # A heterogeneous observation schedule: compare the FFBS two-time joint
+    # law directly with a separately assembled finite-state bridge kernel.
+    mixed_model=GeneralizedBDModel([
+        MarkedBranchingMechanism(:birth,0.35,[BranchingOutcome(2,1.0)]),
+        MarkedBranchingMechanism(:death,0.2,[BranchingOutcome(0,1.0)])],0)
+    mixed_obs=[LikelihoodObservation(0.65,:presence;value=true,detection=0.7,
+                    removal_probability=0.2),
+               LikelihoodObservation(0.85,:count;value=1,detection=0.8,
+                    removal_probability=0.25)]
+    mixed_T=1.0; mixed_t1=0.15; mixed_t2=0.5; mixed_cutoff=24
+    mixed_initial=zeros(mixed_cutoff+1); mixed_initial[3]=1.0
+    mixed_terminal=zeros(mixed_cutoff+1); mixed_terminal[3]=1.0
+    mixed_ref=finite_state_smooth(mixed_model,mixed_initial,mixed_obs,mixed_T,mixed_cutoff;
+        query_times=[mixed_t1,mixed_t2],terminal_likelihood=mixed_terminal)
+    Q(a,b)=Matrix(finite_state_interval_generator(mixed_model,(a+b)/2,mixed_cutoff))
+    K(a,b)=exp(Q(a,b)*(b-a))
+    K12=K(mixed_t1,mixed_t2)
+    forward_t1=mixed_ref.forward[mixed_t1].post.vector
+    backward_t2=mixed_ref.backward[mixed_t2].pre.vector
+    mixed_joint=Diagonal(forward_t1)*transpose(K12)*Diagonal(backward_t2)
+    mixed_joint ./= sum(mixed_joint)
+    mixed_analytical=analytical_smooth(mixed_model,
+        positive_forward(positive_monomial(1.0,2)),mixed_obs,mixed_T;
+        query_times=[mixed_t1,mixed_t2],terminal_likelihood=backward_fixed_endpoint(2))
+    mixed_transition=transition_piecewise(mixed_model,mixed_t1,mixed_t2)
+    mixed_draws=[begin
+        rng=MersenneTwister(30_000+i)
+        n2=BDUtils._analytical_sample_pmf(rng,mixed_analytical.smoothed[mixed_t2].post;
+            max_population=mixed_cutoff,tail_tolerance=1e-10,allow_approximation=true).value
+        n1=analytical_ffbs_sample(rng,mixed_transition,0,n2,
+            mixed_analytical.forward[mixed_t1].post.message;
+            max_previous=mixed_cutoff,tail_tolerance=1e-10,allow_approximation=true,
+            return_diagnostics=true).value
+        (n1,n2)
+    end for i in 1:1200]
+    mixed_empirical=zeros(mixed_cutoff+1,mixed_cutoff+1)
+    for (n1,n2) in mixed_draws
+        mixed_empirical[n1+1,n2+1]+=1/length(mixed_draws)
+    end
+    mixed_cdf=cumsum(cumsum(mixed_joint,dims=1),dims=2)
+    mixed_empirical_cdf=cumsum(cumsum(mixed_empirical,dims=1),dims=2)
+    # Hoeffding plus a union bound over 25×25 CDF entries at n=1,200 gives
+    # a 95% simultaneous tolerance below 0.07.
+    @test maximum(abs.(mixed_cdf.-mixed_empirical_cdf))<0.09
+
     ffbs_draws=[analytical_ffbs_trajectory_sample(MersenneTwister(i),yule,
         positive_forward(positive_monomial(1.0,1)),T;query_times=[t],
         terminal_likelihood=backward_fixed_endpoint(2),max_population=8,max_previous=8,
