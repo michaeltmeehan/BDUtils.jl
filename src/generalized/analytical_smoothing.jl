@@ -373,7 +373,7 @@ end
 
 The outcome probabilities are multiplied by the supplied subsequent
 backward likelihood. Supported kinds are finite-count/survey outcomes,
-complementary occurrences and genealogical tips. The result includes the
+complementary occurrences and genealogical events. The result includes the
 latent detections/removals or mechanism outcome and post-event hidden state.
 """
 function analytical_sample_observation_outcome(rng::AbstractRNG,model::GeneralizedBDModel,
@@ -448,6 +448,22 @@ function analytical_sample_observation_outcome(rng::AbstractRNG,model::Generaliz
             _matches_removal(status,removed) || continue
             add((kind=:tip,removed=removed,post_hidden=dest,k_post=k-1),ψ*q,dest)
         end
+    elseif obs.kind==:branching
+        raw=get(obs.options,:branching_rate,NaN)
+        λ=raw isa Real ? BigFloat(raw) : applicable(raw,obs.time) ? BigFloat(raw(obs.time)) : BigFloat(NaN)
+        isfinite(λ) && λ>=0 || throw(ArgumentError("invalid branching rate"))
+        k>0 || throw(ArgumentError("a genealogical branching event requires k>0"))
+        add((kind=:branching,post_hidden=hidden,k_post=k+1),λ,hidden)
+    elseif obs.kind==:ancestor
+        raw=get(obs.options,:sampling_rate,NaN)
+        ψ=raw isa Real ? BigFloat(raw) : applicable(raw,obs.time) ? BigFloat(raw(obs.time)) : BigFloat(NaN)
+        r=BigFloat(get(obs.options,:removal_probability,0.0))
+        isfinite(ψ) && ψ>=0 && 0<=r<=1 || throw(ArgumentError("invalid ancestor rate or removal probability"))
+        add((kind=:ancestor,post_hidden=hidden,k_post=k),BigFloat(k)*ψ*(1-r),hidden)
+    elseif obs.kind==:terminal
+        ρ=BigFloat(get(obs.options,:sampling_probability,NaN))
+        isfinite(ρ) && 0<=ρ<=1 || throw(ArgumentError("sampling_probability must lie in [0,1]"))
+        add((kind=:terminal,post_hidden=hidden,k_post=k),ρ^k*(1-ρ)^hidden,hidden)
     else
         throw(ArgumentError("latent outcome sampling is not implemented for $(obs.kind)"))
     end
@@ -594,7 +610,7 @@ function analytical_bffs_trajectory_sample(rng::AbstractRNG,model::GeneralizedBD
         terminal_likelihood::BackwardLikelihood=backward_basis(1.0,0),
         genealogy_mechanisms=Symbol[],query_times=Float64[],max_population::Integer=10000,
         max_next::Integer=10000,tail_tolerance::Real=1e-10,allow_approximation::Bool=false)
-    supported=(:count,:survey,:unrecorded_survey,:presence,:absence,:threshold,:occurrence,:tip)
+    supported=(:count,:survey,:unrecorded_survey,:presence,:absence,:threshold,:occurrence,:tip,:branching,:ancestor,:terminal)
     gevents=genealogy===nothing ? LikelihoodObservation[] : genealogy isa GenealogySchedule ? genealogy.events :
         throw(ArgumentError("genealogy must be a GenealogySchedule"))
     all(o->o.kind in supported,vcat(collect(observations),gevents)) ||

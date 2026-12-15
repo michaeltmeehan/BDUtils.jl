@@ -206,4 +206,27 @@ using Test, BDUtils, Random, LinearAlgebra
     tpoint=only(filter(x->x.time==0.5,geo_path.states))
     @test tpoint.pre.k==1 && tpoint.post.k==0
     @test tpoint.post.hidden==tpoint.pre.hidden+(geo_path.latent_outcomes[1].outcome.removed ? 0 : 1)
+
+    # BFFS can carry deterministic genealogical branching, ancestor and
+    # terminal outcomes through the same sampled path representation.
+    branch_record=GenealogySchedule([LikelihoodObservation(0.5,:branching;branching_rate=0.8)])
+    branch_path=analytical_bffs_trajectory_sample(MersenneTwister(102),geo_model,
+        positive_forward(positive_monomial(1.0,0)),LikelihoodObservation[],1.0;
+        genealogy=branch_record,initial_lineages=1,max_population=3,max_next=3)
+    @test branch_path.latent_outcomes[1].outcome.kind==:branching
+    @test branch_path.latent_outcomes[1].k_post==2
+    ancestor_record=GenealogySchedule([LikelihoodObservation(0.5,:ancestor;
+        sampling_rate=0.8,removal_probability=0.25)])
+    ancestor_path=analytical_bffs_trajectory_sample(MersenneTwister(103),geo_model,
+        positive_forward(positive_monomial(1.0,0)),LikelihoodObservation[],1.0;
+        genealogy=ancestor_record,initial_lineages=1,max_population=3,max_next=3)
+    @test ancestor_path.latent_outcomes[1].outcome.kind==:ancestor
+    @test ancestor_path.latent_outcomes[1].k_post==1
+    terminal_record=GenealogySchedule([LikelihoodObservation(0.5,:terminal;
+        sampling_probability=0.5)])
+    terminal_path=analytical_bffs_trajectory_sample(MersenneTwister(104),geo_model,
+        positive_forward(positive_monomial(1.0,1)),LikelihoodObservation[],1.0;
+        genealogy=terminal_record,initial_lineages=1,max_population=3,max_next=3)
+    @test terminal_path.latent_outcomes[1].outcome.kind==:terminal
+    @test terminal_path.latent_outcomes[1].k_post==1
 end
