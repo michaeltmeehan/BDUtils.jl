@@ -578,20 +578,133 @@ function _pm_power(a::PositiveMarkerMessage,n::Integer)
     out
 end
 
-"Exact finite marker expansion of `1/(1-η(w)z)` around its constant marker coefficient."
-function positive_marker_resolvent(eta::PositiveMarkerMessage; D=sum(eta.bounds))
+"Exact finite marker expansion of `(1-η(w)z)^(-exponent)` around its constant marker coefficient."
+function positive_marker_resolvent(eta::PositiveMarkerMessage; D=sum(eta.bounds),exponent::Integer=1)
+    exponent>=1 || throw(ArgumentError("resolvent power must be positive"))
     zeroidx=ntuple(_->0,length(eta.bounds)); η0=get(eta.coefficients,zeroidx,positive_forward(positive_constant(0.0)))
     delta=PositiveMarkerMessage(Dict(k=>v for (k,v) in eta.coefficients if k!=zeroidx),eta.bounds,eta.logscale)
     out=PositiveMarkerMessage(Dict{Tuple,PositiveForwardLikelihood}(),eta.bounds,0.0)
     for j in 0:D
-        power=_pm_power(delta,j)
-        for (idx,p) in power.coefficients
+        markerpower=_pm_power(delta,j)
+        for (idx,p) in markerpower.coefficients
             η0.expression isa PositiveConstant || throw(ArgumentError("marked resolvent requires scalar constant η₀"))
             pole=BigFloat(η0.expression.value)*exp(BigFloat(η0.logscale)+BigFloat(eta.logscale))
-            h=pole==0 ? positive_constant(1.0) : _resolvent_power(positive_resolvent(pole),j+1)
-            term=PositiveForwardLikelihood(positive_product(p.expression,positive_monomial(1.0,j),h);logscale=p.logscale+power.logscale)
+            h=pole==0 ? positive_constant(1.0) : _resolvent_power(positive_resolvent(pole),Int(exponent)+j)
+            multiplier=Float64(binomial(big(exponent)+j-1,j))
+            term=PositiveForwardLikelihood(positive_product(p.expression,positive_constant(multiplier),positive_monomial(1.0,j),h);logscale=p.logscale+markerpower.logscale)
             out=_pm_sum(out,PositiveMarkerMessage(Dict(idx=>term),eta.bounds,0.0))
         end
+    end
+    out
+end
+
+function _pm_scalar_coefficients(values::AbstractArray{<:Real},bounds::Tuple)
+    dims=Tuple(x+1 for x in bounds)
+    size(values)==dims || throw(DimensionMismatch("marker coefficient array and bounds disagree"))
+    coefficients=Dict{Tuple,PositiveForwardLikelihood}()
+    for (linear,index) in enumerate(CartesianIndices(dims))
+        value=Float64(values[linear])
+        value>=0 && isfinite(value) || throw(ArgumentError("marker LF coefficients must be finite and nonnegative"))
+        iszero(value) && continue
+        key=Tuple(index[d]-1 for d in eachindex(dims))
+        coefficients[key]=positive_forward(positive_constant(value))
+    end
+    PositiveMarkerMessage(coefficients,bounds,0.0)
+end
+
+function _pm_population_multiply(a::PositiveMarkerMessage,f::PositiveLikelihood)
+    PositiveMarkerMessage(Dict(k=>PositiveForwardLikelihood(positive_product(v.expression,f);logscale=v.logscale)
+        for (k,v) in a.coefficients),a.bounds,a.logscale)
+end
+
+function _pm_shift_index(a::PositiveMarkerMessage,shift::Tuple)
+    length(shift)==length(a.bounds) || throw(DimensionMismatch("marker shift and bounds disagree"))
+    out=Dict{Tuple,PositiveForwardLikelihood}()
+    for (index,value) in a.coefficients
+        key=_marker_add(index,shift,a.bounds)
+        key===nothing && continue
+        out[key]=haskey(out,key) ? _marker_scaled_sum(out[key],value) : value
+    end
+    PositiveMarkerMessage(out,a.bounds,a.logscale)
+end
+
+function _pm_expr_power(f::PositiveLikelihood,n::Integer)
+    n>=0 || throw(ArgumentError("expression power must be nonnegative"))
+    out=positive_constant(1.0); base=f; q=n
+    while q>0
+        isodd(q) && (out=positive_product(out,base))
+        q>>=1
+        q>0 && (base=positive_product(base,base))
+    end
+    out
+end
+
+function _pm_compose_expression(f::PositiveLikelihood,g::PositiveMarkerMessage,tr::LFTransition)
+    f isa PositiveConstant && return positive_marker_message(positive_forward(f),g.bounds)
+    f isa PositiveMonomial && return _pm_power(g,f.power) |>
+        x->PositiveMarkerMessage(Dict(k=>PositiveForwardLikelihood(positive_product(v.expression,positive_constant(f.coefficient));logscale=v.logscale)
+            for (k,v) in x.coefficients),x.bounds,x.logscale)
+    if f isa PositiveResolvent
+        zeroidx=ntuple(_->0,length(g.bounds))
+        delta=PositiveMarkerMessage(Dict(k=>v for (k,v) in g.coefficients if k!=zeroidx),g.bounds,0.0)
+        out=PositiveMarkerMessage(Dict{Tuple,PositiveForwardLikelihood}(),g.bounds,0.0)
+        base=positive_lf_compose(positive_resolvent(1.0,f.pole),tr)
+        for j in 0:sum(g.bounds)
+            power=_pm_power(delta,j)
+            isempty(power.coefficients) && continue
+            basepower=_pm_expr_power(base,j+1)
+            weighted=PositiveMarkerMessage(Dict(k=>PositiveForwardLikelihood(
+                positive_product(v.expression,basepower,positive_constant(f.coefficient*f.pole^j));logscale=v.logscale)
+                for (k,v) in power.coefficients),g.bounds,power.logscale)
+            out=_pm_sum(out,weighted)
+        end
+        return out
+    elseif f isa PositiveSum
+        out=PositiveMarkerMessage(Dict{Tuple,PositiveForwardLikelihood}(),g.bounds,0.0)
+        for term in f.terms
+            out=_pm_sum(out,_pm_compose_expression(term,g,tr))
+        end
+        return out
+    elseif f isa PositiveProduct
+        out=positive_marker_message(positive_forward(positive_constant(1.0)),g.bounds)
+        for factor in f.factors
+            out=_pm_convolve(out,_pm_compose_expression(factor,g,tr))
+        end
+        return out
+    end
+    error("unknown positive likelihood node")
+end
+
+"""Compose a rational population PGF with a finite marker-series LF transition.
+
+The marker truncation is exact. Each marker coefficient remains a positive
+rational population PGF, including for source resolvents, which use the finite
+geometric expansion around the marker-zero LF transition.
+"""
+function positive_marker_lf_compose(message::PositiveMarkerMessage,series;
+        genealogy_k::Integer=0)
+    genealogy_k>=0 || throw(ArgumentError("genealogy_k must be nonnegative"))
+    bounds=message.bounds
+    ξ=_pm_scalar_coefficients(series.ξ,bounds)
+    β=_pm_scalar_coefficients(series.β,bounds)
+    η=_pm_scalar_coefficients(series.η,bounds)
+    resolvent=positive_marker_resolvent(η)
+    g=_pm_sum(ξ,_pm_population_multiply(_pm_convolve(β,resolvent),positive_monomial(1.0,1)))
+    zeroidx=ntuple(_->0,length(bounds))
+    ξ0=positive_value(get(ξ.coefficients,zeroidx,positive_forward(positive_constant(0.0))).expression,1.0)
+    β0=positive_value(get(β.coefficients,zeroidx,positive_forward(positive_constant(0.0))).expression,1.0)
+    η0=positive_value(get(η.coefficients,zeroidx,positive_forward(positive_constant(0.0))).expression,1.0)
+    tr=LFTransition(ξ0,β0,η0)
+    out=PositiveMarkerMessage(Dict{Tuple,PositiveForwardLikelihood}(),bounds,0.0)
+    for (index,f) in message.coefficients
+        composed=_pm_compose_expression(f.expression,g,tr)
+        scaled=PositiveMarkerMessage(composed.coefficients,bounds,composed.logscale+f.logscale)
+        out=_pm_sum(out,_pm_shift_index(scaled,index))
+    end
+    out=PositiveMarkerMessage(out.coefficients,bounds,out.logscale+message.logscale)
+    if genealogy_k>0
+        derivative=_pm_convolve(β,positive_marker_resolvent(η;exponent=2))
+        out=_pm_convolve(out,_pm_power(derivative,genealogy_k))
     end
     out
 end

@@ -15,6 +15,52 @@ const B = BDUtils
     end
 end
 
+@testset "marker-valued LF composition" begin
+    model=GeneralizedBDModel([MarkedBranchingMechanism(:report,0.4,
+        [BranchingOutcome(1,0.5,[0]),BranchingOutcome(2,0.5,[1])])],1)
+    s=0.0; t=0.6; orders=[2]
+    series=transition_marker_series(model,s,t,orders)
+    initial=positive_forward(positive_sum(positive_monomial(0.7,2),
+        positive_product(positive_resolvent(1.0,0.2),positive_resolvent(1.0,0.1))))
+    marked=positive_marker_message(initial,(2,))
+    propagated=positive_marker_lf_compose(marked,series)
+    for count in 0:2, n in 0:8
+        direct=sum(positive_coefficient(initial,n0)*
+            marked_transition_coefficient(model,s,t,n0,n,[count]) for n0 in 0:80)
+        @test positive_marker_population_value(propagated,n,(count,)) ≈ direct rtol=3e-8 atol=2e-11
+    end
+    premarked=PositiveMarkerMessage(Dict{Tuple,PositiveForwardLikelihood}(
+        (1,)=>positive_forward(positive_monomial(1.0,1))),(2,),0.0)
+    shifted=positive_marker_lf_compose(premarked,series)
+    for count in 0:1, n in 0:8
+        @test positive_marker_population_value(shifted,n,(count+1,)) ≈
+            marked_transition_coefficient(model,s,t,1,n,[count]) rtol=3e-8 atol=2e-11
+    end
+
+    # The fixed-lineage factor is the marker-valued derivative of the same LF.
+    geneal=positive_marker_lf_compose(positive_marker_message(
+        positive_forward(positive_monomial(1.0,1)),(2,)),series;genealogy_k=1)
+    for count in 0:2, n in 0:8
+        direct=sum(marked_transition_coefficient(model,s,t,1,j,[left]) *
+            (n-j+1)*marked_transition_coefficient(model,s,t,1,n-j+1,[count-left])
+            for left in 0:count for j in 0:n)
+        @test positive_marker_population_value(geneal,n,(count,)) ≈ direct rtol=3e-8 atol=2e-11
+    end
+end
+
+@testset "multivariate marker-valued LF composition" begin
+    model=GeneralizedBDModel([MarkedBranchingMechanism(:report,0.3,
+        [BranchingOutcome(2,0.4,[1,0]),BranchingOutcome(1,0.6,[0,1])])],2)
+    s=0.0; t=0.5; orders=[1,1]
+    series=transition_marker_series(model,s,t,orders)
+    initial=positive_marker_message(positive_forward(positive_monomial(1.0,2)),(1,1))
+    propagated=positive_marker_lf_compose(initial,series)
+    for a in 0:1, b in 0:1, n in 0:10
+        @test positive_marker_population_value(propagated,n,(a,b)) ≈
+            marked_transition_coefficient(model,s,t,2,n,[a,b]) rtol=4e-8 atol=2e-11
+    end
+end
+
 
 @testset "multivariate marked resolvent" begin
     f(c,s=0.0) = B.PositiveForwardLikelihood(B.positive_constant(c); logscale=s)
