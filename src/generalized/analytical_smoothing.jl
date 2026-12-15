@@ -340,10 +340,15 @@ function analytical_sample_observation_outcome(rng::AbstractRNG,model::Generaliz
         removal in (:unknown,:known) || throw(ArgumentError("removal must be :known or :unknown"))
         removal==:known && dknown===nothing && throw(ArgumentError("known removal requires removed_count"))
         dknown===nothing || (dknown isa Integer && dknown>=0) || throw(ArgumentError("invalid removed_count"))
+        hidden_range=0:hidden
+        if obs.kind==:presence && Bool(obs.value)
+            hidden_range=0:hidden
+        end
         for rec in 0:k
             prec=BigFloat(binomial(big(k),rec))*BigFloat(1-p)^(k-rec)*BigFloat(p*(1-r))^rec
-            for q in 0:hidden
+            for q in hidden_range
                 y=rec+q; lo<=y<=hi || continue
+                obs.kind==:presence && Bool(obs.value) && y==0 && continue
                 ph=BigFloat(binomial(big(hidden),q))*BigFloat(p)^q*BigFloat(1-p)^(hidden-q)
                 for d in 0:q
                     dknown!==nothing && d!=dknown && continue

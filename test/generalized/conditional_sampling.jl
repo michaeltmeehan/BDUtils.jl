@@ -62,4 +62,12 @@ using Test, BDUtils, Random, LinearAlgebra
     @test all(x->x.post_hidden in (1,2),tips)
     @test abs(count(x->x.removed,tips)/length(tips)-0.2)<0.04
     @test_throws ArgumentError analytical_sample_observation_outcome(rs,model,occurrence,0,0,after)
+
+    # Presence and absence retain the full latent detection allocation.
+    present=LikelihoodObservation(0.7,:presence;value=true,detection=0.6,removal_probability=0.25)
+    pres=[analytical_sample_observation_outcome(rs,model,present,3,1,after) for _ in 1:3500]
+    @test all(x->x.recorded_count>0,pres)
+    absent=LikelihoodObservation(0.8,:absence;detection=0.6,removal_probability=0.25)
+    absdraw=[analytical_sample_observation_outcome(rs,model,absent,3,1,after) for _ in 1:500]
+    @test all(x->x.recorded_count==0 && x.hidden_removed==0 && x.reconstructed_detected==0,absdraw)
 end
