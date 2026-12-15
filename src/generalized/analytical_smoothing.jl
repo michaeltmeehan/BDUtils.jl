@@ -363,8 +363,9 @@ function analytical_sample_observation_outcome(rng::AbstractRNG,model::Generaliz
         source=get(obs.options,:source,:both); source in (:both,:hidden,:reconstructed) || throw(ArgumentError("invalid occurrence source"))
         status=get(obs.options,:removal,:unknown); status in (:unknown,:removed,:retained) || throw(ArgumentError("invalid removal status"))
         mark=get(obs.options,:mark_index,model.nmarks==0 ? nothing : 1)
+        mark===nothing || (mark isa Integer && 1<=mark<=model.nmarks) || throw(ArgumentError("invalid mark_index"))
         for (oi,out) in enumerate(mech.outcomes)
-            mark!==nothing && (mark>model.nmarks || out.marks[mark]==0) && continue
+            mark!==nothing && out.marks[mark]==0 && continue
             removed=out.offspring==0
             _matches_removal(status,removed) || continue
             if source in (:both,:hidden)

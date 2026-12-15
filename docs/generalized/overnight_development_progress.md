@@ -26,7 +26,7 @@ Goal specification: [overnight_development_specification.md](overnight_developme
 - `julia --project=. -e 'using Pkg; Pkg.test()'`: **14,891 tests passed** after latent presence/absence outcome checks, including 4,138 analytical C2e comparisons and the conditional sampling/marker suites.
 - `julia --project=. -e 'using Pkg; Pkg.precompile(); using BDUtils; println("BDUtils loaded")'`: passed.
 - `git diff --check`: passed.
-- These package checks preceded a documentation/comment-only edit that removed a redundant FFBS tail test; repeat focused test and final diff check on the commit candidate.
+- Latest full-suite pass (14,891 tests) includes count, occurrence, tip, presence and absence latent outcome validation. Mark-index validation also passed the focused 16-test conditional suite after the full run.
 
 ### Acceptance checklist — Packages A–I
 
