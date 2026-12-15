@@ -24,7 +24,11 @@ Goal specification: [overnight_development_specification.md](overnight_developme
 
 ### Validation evidence
 
-- `julia --project=. test/generalized/conditional_sampling.jl`: **37/37 passed** (current iteration; 23.3 s). Includes 1,200 seeded Yule midpoint bridges in both directions compared with the analytic law and finite-state smoother, count-survey path consistency, and genealogy-tip hidden/lineage shifts.
+- `julia --project=. test/generalized/conditional_sampling.jl`: **39/39 passed** (current iteration). Includes 1,200 seeded Yule midpoint bridges in both directions compared with the analytic law and finite-state smoother, count-survey path consistency, genealogy-tip hidden/lineage shifts, and invalid occurrence mark/source rejection.
+- `julia --project=. -e 'using Pkg; Pkg.test()'`: **14,914 tests passed** after the FFBS occurrence validation fix. This includes 4,138 independent C2e comparisons and 39 conditional-sampling checks.
+- Added a two-time FFBS joint-distribution check against the independent Yule order-statistic/multinomial law using 1,800 seeded paths; all sampled paths satisfy the fixed terminal constraint and monotone population ordering.
+- `julia --project=. test/generalized/conditional_sampling.jl`: **1,849/1,849 passed** after the two-time joint-law test.
+- `julia --project=. -e 'using Pkg; Pkg.test()'`: **16,724 tests passed** with the expanded conditional-sampling suite (1,849 checks) and 4,138 C2e comparisons.
 - `julia --project=. -e 'using Pkg; Pkg.test()'`: **14,912 tests passed**, including 4,138 C2e comparisons and 37 conditional sampling checks.
 - `julia --project=. -e 'using Pkg; Pkg.test()'`: **14,891 tests passed** after latent presence/absence outcome checks, including 4,138 analytical C2e comparisons and the conditional sampling/marker suites.
 - `julia --project=. -e 'using Pkg; Pkg.precompile(); using BDUtils; println("BDUtils loaded")'`: passed.
@@ -35,7 +39,7 @@ Goal specification: [overnight_development_specification.md](overnight_developme
 
 | Package | Implemented functionality | Independent validation | Numerical tolerances / limits | Runtime and memory | Git checkpoint | Status / outstanding |
 |---|---|---|---|---|---|---|
-| A — R16 analytical conditional sampling | Partial: one-step kernels/PMFs, schedule-level FFBS/BFFS through supported non-cumulative observations, latent survey/occurrence/tip outcomes | Yule bridge Monte Carlo in both directions vs analytic law and finite-state smoother; count path and genealogy-tip consistency; direct latent-outcome enumeration | Residual conditional mass is computed analytically; nonzero-tail approximation requires explicit opt-in and diagnostics | Focused conditional suite 23.3 s; full suite 14,912 tests | Pending | Incomplete: broad joint path validation, edge cases across heterogeneous observations, fully verified all event classes |
+| A — R16 analytical conditional sampling | Partial: one-step kernels/PMFs, schedule-level FFBS/BFFS through supported non-cumulative observations, latent survey/occurrence/tip outcomes | Yule bridge Monte Carlo in both directions vs analytic law and finite-state smoother; two-time FFBS joint law vs independent multinomial/order-statistic law; count path and genealogy-tip consistency; direct latent-outcome enumeration | Residual conditional mass is computed analytically; nonzero-tail approximation requires explicit opt-in and diagnostics | Focused conditional suite 1,849 checks; full suite 16,724 tests | Pending | Incomplete: heterogeneous schedule joint validation, exact-zero residual/support nuances, and full event-class validation remain |
 | B — R17 continuous-time conditional simulation | None | None | None | None | `22991a3` baseline | Not started |
 | C — cumulative analytical inference | Existing marked primitives only; no cumulative analytical filtering/backward smoothing integration | Existing focused recovery evidence only | Cumulative APIs currently rejected by analytical filter | Not measured for this package | `22991a3` baseline | Not started; implement C3c/C3d/C4/C5 and remaining fixtures |
 | D — cumulative conditional trajectories | None | None | None | None | `22991a3` baseline | Not started |
@@ -47,7 +51,7 @@ Goal specification: [overnight_development_specification.md](overnight_developme
 
 ## Requirements still outstanding
 
-- Package A needs schedule-level FFBS/BFFS, exact instantaneous latent outcome sampling, finite-state transition-law comparisons, seeded statistical marginal/joint validation, initial/terminal constraints, impossible records, and lineage shifts.
+- Package A has schedule-level FFBS/BFFS and supported instantaneous latent outcome sampling. It still needs broader finite-state joint path comparisons, seeded validation across heterogeneous observation schedules, explicit initial/terminal constraint coverage, impossible-record coverage, and complete event-class verification.
 - Packages B–I remain as summarized in the acceptance table; Package C is the primary next mathematical target after completing a usable Package A milestone.
 - Final acceptance requires full regression, package precompilation/loading, `git diff --check`, coordinated documentation updates and a consolidated report. No incomplete package will be marked complete.
 

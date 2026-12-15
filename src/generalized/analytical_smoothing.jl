@@ -494,8 +494,10 @@ function analytical_ffbs_observation_outcome(rng::AbstractRNG,model::Generalized
         mech=_observation_mechanism(model,obs); rate=BigFloat(mechanism_rate(mech,obs.time))
         source=get(obs.options,:source,:both); status=get(obs.options,:removal,:unknown)
         mark=get(obs.options,:mark_index,model.nmarks==0 ? nothing : 1)
+        source in (:both,:hidden,:reconstructed) || throw(ArgumentError("invalid occurrence source"))
+        mark===nothing || (mark isa Integer && 1<=mark<=model.nmarks) || throw(ArgumentError("invalid mark_index"))
         for i in 0:max_previous, (oi,out) in enumerate(mech.outcomes)
-            mark!==nothing && (mark>model.nmarks || out.marks[mark]==0) && continue
+            mark!==nothing && out.marks[mark]==0 && continue
             removed=out.offspring==0; _matches_removal(status,removed) || continue
             if source in (:both,:hidden) && i>0 && i-1+out.offspring==post_hidden
                 add(i,(kind=:occurrence,source=:hidden,outcome_index=oi,offspring=out.offspring),

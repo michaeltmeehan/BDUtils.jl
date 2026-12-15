@@ -74,6 +74,12 @@ using Test, BDUtils, Random, LinearAlgebra
     @test all(x->x.post_hidden in (1,2),tips)
     @test abs(count(x->x.removed,tips)/length(tips)-0.2)<0.04
     @test_throws ArgumentError analytical_sample_observation_outcome(rs,model,occurrence,0,0,after)
+    @test_throws ArgumentError analytical_ffbs_observation_outcome(rs,sample_model,
+        LikelihoodObservation(0.4,:occurrence;mechanism=:sample,mark_index=2),1,0,
+        positive_forward(positive_monomial(1.0,1)))
+    @test_throws ArgumentError analytical_ffbs_observation_outcome(rs,sample_model,
+        LikelihoodObservation(0.4,:occurrence;mechanism=:sample,source=:invalid),1,0,
+        positive_forward(positive_monomial(1.0,1)))
 
     # Presence and absence retain the full latent detection allocation.
     present=LikelihoodObservation(0.7,:presence;value=true,detection=0.6,removal_probability=0.25)
@@ -109,6 +115,30 @@ using Test, BDUtils, Random, LinearAlgebra
         query_times=[t],terminal_likelihood=terminal_f)
     @test reference.smoothed[t].post.hidden_pmf[3] ≈ F atol=1e-8
     @test abs(yule_probability-reference.smoothed[t].post.hidden_pmf[3])<0.04
+
+    # Two-time joint law: conditioned Yule birth times are iid order statistics
+    # with CDF F(t), so the counts in the three time bands are multinomial.
+    t1=0.3; t2=0.7; terminal_population=4
+    F1=(exp(λ*t1)-1)/(exp(λ*T)-1); F2=(exp(λ*t2)-1)/(exp(λ*T)-1)
+    joint_draws=[analytical_ffbs_trajectory_sample(MersenneTwister(10_000+i),yule,
+        positive_forward(positive_monomial(1.0,1)),T;query_times=[t1,t2],
+        terminal_likelihood=backward_fixed_endpoint(terminal_population),
+        max_population=10,max_previous=10,tail_tolerance=1e-10,allow_approximation=true).states for i in 1:1800]
+    band_counts=Dict{Tuple{Int,Int},Int}()
+    for path in joint_draws
+        n1=only(filter(x->x.time==t1,path)).post.hidden
+        n2=only(filter(x->x.time==t2,path)).post.hidden
+        band_counts[(n1,n2)]=get(band_counts,(n1,n2),0)+1
+        @test n1<=n2<=terminal_population
+    end
+    for x1 in 0:terminal_population-1, x2 in 0:terminal_population-1-x1
+        p=Float64(factorial(big(terminal_population-1)) /
+            (factorial(big(x1))*factorial(big(x2))*factorial(big(terminal_population-1-x1-x2)))) *
+            F1^x1*(F2-F1)^x2*(1-F2)^(terminal_population-1-x1-x2)
+        empirical=get(band_counts,(x1+1,x1+x2+1),0)/length(joint_draws)
+        @test abs(empirical-p)<0.04
+    end
+
     ffbs_draws=[analytical_ffbs_trajectory_sample(MersenneTwister(i),yule,
         positive_forward(positive_monomial(1.0,1)),T;query_times=[t],
         terminal_likelihood=backward_fixed_endpoint(2),max_population=8,max_previous=8,
