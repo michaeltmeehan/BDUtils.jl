@@ -138,6 +138,24 @@ using Test, BDUtils, Random, LinearAlgebra
         empirical=get(band_counts,(x1+1,x1+x2+1),0)/length(joint_draws)
         @test abs(empirical-p)<0.04
     end
+    bffs_joint=[analytical_bffs_trajectory_sample(MersenneTwister(20_000+i),yule,
+        positive_forward(positive_monomial(1.0,1)),LikelihoodObservation[],T;
+        query_times=[t1,t2],terminal_likelihood=backward_fixed_endpoint(terminal_population),
+        max_population=10,max_next=10,tail_tolerance=1e-10,allow_approximation=true).states for i in 1:1200]
+    bffs_band_counts=Dict{Tuple{Int,Int},Int}()
+    for path in bffs_joint
+        n1=only(filter(x->x.time==t1 && x.phase==:post,path)).hidden
+        n2=only(filter(x->x.time==t2 && x.phase==:post,path)).hidden
+        bffs_band_counts[(n1,n2)]=get(bffs_band_counts,(n1,n2),0)+1
+        @test n1<=n2<=terminal_population
+    end
+    for x1 in 0:terminal_population-1, x2 in 0:terminal_population-1-x1
+        p=Float64(factorial(big(terminal_population-1)) /
+            (factorial(big(x1))*factorial(big(x2))*factorial(big(terminal_population-1-x1-x2)))) *
+            F1^x1*(F2-F1)^x2*(1-F2)^(terminal_population-1-x1-x2)
+        empirical=get(bffs_band_counts,(x1+1,x1+x2+1),0)/length(bffs_joint)
+        @test abs(empirical-p)<0.05
+    end
 
     ffbs_draws=[analytical_ffbs_trajectory_sample(MersenneTwister(i),yule,
         positive_forward(positive_monomial(1.0,1)),T;query_times=[t],
