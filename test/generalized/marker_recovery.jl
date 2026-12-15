@@ -85,22 +85,63 @@ end
             [BranchingOutcome(0,0.35),BranchingOutcome(1,0.65)])],0)
     windows=[CumulativeCountObservation(:sample,0.0,0.7,1),
              CumulativeCountObservation(:birth,0.25,1.0,1)]
-    message=positive_marker_message(positive_forward(positive_monomial(1.0,1)),(1,1))
-    message=positive_marker_apply_interval(message,model,0.0,0.25,windows;active=[true,false])
-    message=positive_marker_apply_interval(message,model,0.25,0.7,windows;active=[true,true])
-    message=positive_marker_select(message,1,1)
-    message=positive_marker_apply_interval(message,model,0.7,1.0,windows;active=[false,true])
-    message=positive_marker_select(message,2,1)
+    initial=positive_forward(positive_monomial(1.0,1))
+    result=positive_cumulative_forward_filter(model,initial,LikelihoodObservation[],windows,1.0)
+    message=result.message
     initial=zeros(41); initial[2]=1.0
     reference=finite_state_cumulative_smooth(model,initial,
         LikelihoodObservation[],windows,1.0,40;query_times=[1.0])
     mass=sum(positive_marker_value(message,1.0,(1,1)))
     @test log(mass) ≈ reference.loglik atol=3e-8
+    @test result.loglik ≈ reference.loglik atol=3e-8
     for n in 0:20
         @test positive_marker_population_value(message,n,(1,1))/mass ≈
             reference.smoothed[1.0].post.hidden_pmf[n+1] atol=3e-8
     end
     @test_throws ArgumentError positive_marker_apply_interval(message,model,0.0,0.8,windows;active=[true,false])
+end
+
+@testset "piecewise-rate marker transition composition" begin
+    model=GeneralizedBDModel([MarkedBranchingMechanism(:event,
+        PiecewiseConstantRate([0.4],[0.1,0.7]),
+        [BranchingOutcome(2,1.0,[1])])],1)
+    initial=positive_marker_message(positive_forward(positive_monomial(1.0,1)),(2,))
+    whole=positive_marker_lf_compose(initial,transition_marker_series(model,0.0,1.0,[2]))
+    split=positive_marker_lf_compose(initial,transition_marker_series(model,0.0,0.4,[2]))
+    split=positive_marker_lf_compose(split,transition_marker_series(model,0.4,1.0,[2]))
+    for count in 0:2, n in 0:12
+        @test positive_marker_population_value(whole,n,(count,)) ≈
+            positive_marker_population_value(split,n,(count,)) rtol=3e-9 atol=2e-11
+    end
+end
+
+@testset "time-varying cumulative window with survey" begin
+    model=GeneralizedBDModel([
+        MarkedBranchingMechanism(:birth,PiecewiseConstantRate([0.5],[0.2,0.45]),
+            [BranchingOutcome(2,1.0)]),
+        MarkedBranchingMechanism(:sample,t->0.1+0.1t,
+            [BranchingOutcome(0,0.25),BranchingOutcome(1,0.75)])],0)
+    window=[CumulativeCountObservation(:sample,0.0,1.0,1)]
+    survey=LikelihoodObservation(0.6,:presence;value=true,detection=0.75)
+    result=positive_cumulative_forward_filter(model,
+        positive_forward(positive_monomial(1.0,1)),[survey],window,1.0)
+    message=result.message
+    initial=zeros(41); initial[2]=1.0
+    reference=finite_state_cumulative_smooth(model,initial,[survey],window,1.0,40;
+        query_times=[1.0])
+    mass=sum(positive_marker_value(message,1.0,(1,)))
+    @test log(mass) ≈ reference.loglik atol=2e-7
+    @test result.loglik ≈ reference.loglik atol=2e-7
+    for n in 0:20
+        @test positive_marker_population_value(message,n,(1,))/mass ≈
+            reference.smoothed[1.0].post.hidden_pmf[n+1] atol=2e-7
+    end
+    @test_throws ArgumentError positive_cumulative_forward_filter(model,
+        positive_forward(positive_monomial(1.0,1)),
+        [LikelihoodObservation(0.7,:occurrence;mechanism=:sample)],window,1.0)
+    @test_throws ArgumentError positive_cumulative_forward_filter(model,
+        positive_forward(positive_monomial(1.0,1)),
+        [LikelihoodObservation(1.0,:presence;value=true)],window,1.0)
 end
 
 

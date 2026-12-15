@@ -376,3 +376,17 @@ Non-cumulative analytical forward/backward recursion and smoothing are being
 integrated; cumulative analytical windows, sampling paths, and the later
 positive matrix methods remain deferred. The recovery is not complete until
 all checklist acceptance gates and final regression checks pass.
+
+## Current cumulative analytical forward work
+
+The positive forward representation now has finite marker-valued LF
+composition and `positive_cumulative_forward_filter` for continuous marked
+mechanism counts combined with scheduled count/presence/absence/survey
+observations. It supports multiple overlapping windows, outcome and
+outcome-index selectors, exact count selection at each window's stop, and
+piecewise/callable rates. Marker count truncation is exact; the population PGF
+is untruncated. This is forward-only and keeps all window coordinates over the
+full schedule. Exact occurrence/genealogy point records, marker activation and
+extraction adjoints, cumulative backward messages and smoothing are not yet
+implemented. Independent evidence and tolerances are recorded in the
+overnight development progress register.

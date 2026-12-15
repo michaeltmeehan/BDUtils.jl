@@ -43,10 +43,15 @@ Validation against finite-state kernels covers these operators and the listed
 input PGFs. Cumulative interval propagation now supports finite marker-valued
 LF composition of rational population PGFs, active
 `CumulativeCountObservation` windows with outcome selectors, exact count
-selection, and coefficientwise scheduled survey updates. This is a forward
-interval/operator foundation; a unified cumulative schedule filter,
-exact-event marker point operators, backward recursion, and smoothing remain
-unimplemented.
+selection, and coefficientwise scheduled survey updates. The
+`positive_cumulative_forward_filter` driver combines these operations over
+overlapping windows and scheduled count/presence/absence/survey records. It
+keeps all window coordinates for the schedule and imposes each reported count
+at closure, without population truncation. Piecewise-rate breakpoints split
+the marker LF ODE automatically; callable rates use the adaptive ODE solver.
+The supported driver rejects event-density and genealogy records, whose exact
+point operators need outcome-resolved marker increments. Cumulative backward
+recursion and smoothing remain unimplemented.
 No approximate simplification or pole merging is performed. Diagnostics are
 available through `positive_size`; broader cost estimates and automatic growth
 limits remain future work.

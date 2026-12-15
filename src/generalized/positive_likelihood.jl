@@ -772,6 +772,62 @@ function positive_marker_select(message::PositiveMarkerMessage,dim::Integer,coun
     PositiveMarkerMessage(coefficients,message.bounds,message.logscale)
 end
 
+"""Run a positive analytical forward filter for cumulative windows and surveys.
+
+Continuous mechanism outcomes are counted exactly by finite marker support;
+scheduled count/presence/absence/survey records apply coefficientwise. The
+current driver rejects exact event and genealogy records because their point
+operators must increment outcome-specific active counters.
+"""
+function positive_cumulative_forward_filter(model::GeneralizedBDModel,
+        initial::PositiveForwardLikelihood,
+        observations::AbstractVector{<:LikelihoodObservation},
+        windows::AbstractVector,horizon::Real;
+        origin::Real=0.0,reltol=1e-10,abstol=1e-12,kwargs...)
+    isfinite(origin)&&isfinite(horizon)&&origin<=horizon ||
+        throw(ArgumentError("require finite origin ≤ horizon"))
+    isempty(windows) && throw(ArgumentError("at least one cumulative window is required"))
+    all(c->c isa CumulativeCountObservation,windows) ||
+        throw(ArgumentError("windows must contain CumulativeCountObservation records"))
+    all(c->origin<=c.start<c.stop<=horizon,windows) ||
+        throw(ArgumentError("cumulative window outside process interval"))
+    _cc_check_mechanisms(model,windows)
+    all(o->o isa LikelihoodObservation && origin<=o.time<=horizon,observations) ||
+        throw(ArgumentError("scheduled observation outside process interval"))
+    all(o->o.kind in (:count,:presence,:absence,:survey,:unrecorded_survey),observations) ||
+        throw(ArgumentError("cumulative forward driver currently supports scheduled survey observations only"))
+    any(o->any(c->o.time==c.start||o.time==c.stop,windows),observations) &&
+        throw(ArgumentError("scheduled observation tied to a cumulative boundary is ambiguous under [start, stop)"))
+    bounds=Tuple(c.count for c in windows)
+    message=positive_marker_message(initial,bounds)
+    times=sort!(unique!(vcat(Float64(origin),Float64(horizon),
+        [c.start for c in windows],[c.stop for c in windows],[o.time for o in observations])))
+    history=Dict{Float64,PositiveMarkerMessage}(Float64(origin)=>message)
+    current=Float64(origin)
+    for t in times
+        t>current && begin
+            active=Bool[c.start<=current && t<=c.stop for c in windows]
+            message=positive_marker_apply_interval(message,model,current,t,windows;
+                active,reltol,abstol,kwargs...)
+        end
+        for obs in observations
+            obs.time==t || continue
+            message=positive_marker_apply_observation(message,model,obs)
+        end
+        for j in eachindex(windows)
+            windows[j].stop==t || continue
+            message=positive_marker_select(message,j,windows[j].count)
+        end
+        history[t]=message
+        current=t
+    end
+    finalindex=Tuple(c.count for c in windows)
+    mass=positive_marker_value(message,1.0,finalindex)
+    loglik=mass>0 ? Float64(log(mass)) : -Inf
+    (loglik=loglik,likelihood=mass,impossible=!(mass>0),message,times,history,
+     marker_bounds=bounds,exact_count_index=finalindex)
+end
+
 "Propagate a rational population PGF through a scheduled/density observation."
 function positive_filter_observation(f::PositiveForwardLikelihood,model::GeneralizedBDModel,obs::LikelihoodObservation;k::Integer=0)
     ex=positive_apply_observation(f,model,obs;k)

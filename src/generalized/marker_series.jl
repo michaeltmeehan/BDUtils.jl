@@ -66,7 +66,8 @@ end
 """Integrate LF parameters as truncated multivariate marker power series."""
 function transition_marker_series(model::GeneralizedBDModel, s::Real, t::Real,
                                   orders::AbstractVector{<:Integer};
-                                  alg=Tsit5(), reltol=1e-10, abstol=1e-12, kwargs...)
+                                  alg=Tsit5(), reltol=1e-10, abstol=1e-12,
+                                  rate_change_times=Float64[],kwargs...)
     t >= s || throw(ArgumentError("transition requires s ≤ t."))
     isfinite(s) && isfinite(t) || throw(ArgumentError("transition times must be finite."))
     length(orders) == model.nmarks || throw(ArgumentError("one truncation order is required per marker."))
@@ -76,10 +77,15 @@ function transition_marker_series(model::GeneralizedBDModel, s::Real, t::Real,
     o = Int.(orders); dims = Tuple(o .+ 1); L = prod(dims)
     u0 = zeros(T, 3L); u0[L+1] = one(T)
     t == s && return (ξ=reshape(copy(u0[1:L]), dims), β=reshape(copy(u0[L+1:2L]), dims), η=reshape(copy(u0[2L+1:3L]), dims))
-    prob = ODEProblem(_marker_lf_rhs!, u0, (T(s), T(t)), (model, o, T))
-    sol = solve(prob, alg; reltol, abstol, kwargs...)
-    occursin("Success", string(sol.retcode)) || throw(ErrorException("marker-series ODE failed: $(sol.retcode)"))
-    u = sol.u[end]
+    cuts=_rate_cuts(model,T(s),T(t),rate_change_times)
+    u=u0
+    for j in 1:length(cuts)-1
+        a,b=cuts[j],cuts[j+1]
+        prob = ODEProblem(_marker_lf_rhs!, u, (T(a), T(b)), (model, o, T))
+        sol = solve(prob, alg; reltol, abstol, kwargs...)
+        occursin("Success", string(sol.retcode)) || throw(ErrorException("marker-series ODE failed: $(sol.retcode)"))
+        u=sol.u[end]
+    end
     all(isfinite, u) || throw(ErrorException("marker-series ODE returned non-finite coefficients."))
     return (ξ=reshape(copy(u[1:L]), dims), β=reshape(copy(u[L+1:2L]), dims), η=reshape(copy(u[2L+1:3L]), dims))
 end

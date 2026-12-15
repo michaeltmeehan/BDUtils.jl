@@ -728,3 +728,28 @@ not adequate for backward messages started near state 20: the observed
 boundary bias reached about `2.4e-4` in an occurrence fixture. With the larger
 cutoffs the complete expanded fixture test passed 4,138 comparisons, including
 separate forward-filtered and smoothed TV bounds (`analytical-c2e-converged.log`).
+
+## C3c/C3d positive cumulative forward milestone
+
+`positive_marker_lf_compose` composes positive rational population-PGF
+expressions with finite multivariate marker-valued LF transitions. Source
+resolvents use the exact bounded expansion around the zero-marker LF
+transition; genealogy-compatible derivative factors can be applied in the
+same marker algebra. `positive_marker_apply_interval` maps cumulative-window
+mechanism/outcome selectors to active marker increments, and
+`positive_cumulative_forward_filter` composes intervals, exact count selection
+at window closures, and coefficientwise scheduled survey operators. Marker
+support is exact; population PGFs have no artificial cutoff. The driver
+currently rejects exact occurrence and genealogy point observations and does
+not implement cumulative backward messages or smoothing.
+
+Independent augmented finite-state checks compare the overlapping sample and
+birth count fixture's log likelihood and final hidden-population PMF within
+`3e-8`, and the callable-sampling/piecewise-birth cumulative fixture with an
+intervening presence survey within `2e-7`. One- and two-marker interval
+coefficients, resolvent source messages, pre-existing marker offsets,
+genealogy derivative factors, and automatic piecewise-rate splitting also
+have focused tests. See the overnight development progress register for the
+latest full-suite and focused counts. These tests validate the implemented
+forward domain only; they do not establish cumulative backward/smoothing
+correctness or a computational speed advantage.
