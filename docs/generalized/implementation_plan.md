@@ -388,7 +388,10 @@ piecewise/callable rates. Marker count truncation is exact; the population PGF
 is untruncated. This is forward-only and keeps all window coordinates over the
 full schedule. Complementary exact occurrences are supported when the
 mechanism outcomes encode removal as offspring 0 and retention as offspring
-1. Genealogy point records, other event classes, marker activation/extraction
-adjoints, cumulative backward messages and smoothing are not yet implemented.
+1. A fixed reconstructed-lineage count can be propagated through all
+continuous intervals using the existing genealogy derivative factor.
+Lineage-changing genealogy point records, other event classes, marker
+activation/extraction adjoints, cumulative backward messages and smoothing are
+not yet implemented.
 Independent evidence and tolerances are recorded in the overnight development
 progress register.

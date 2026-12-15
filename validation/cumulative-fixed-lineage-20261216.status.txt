@@ -1,0 +1,12 @@
+Programme: Aim 1 Package C / C3d marker-valued cumulative forward filter
+Date: 2026-12-16 Australia/Brisbane
+
+Change: `positive_marker_apply_interval` accepts `genealogy_k` and applies the marker-valued fixed-lineage `g'(z)^k` factor. `positive_cumulative_forward_filter` accepts and validates a nonnegative fixed `genealogy_k`, forwarding it over all continuous intervals.
+
+Independent case: one-lineage model with a genealogical sampling mechanism, cumulative exact count of one sample event on [0,1), initial hidden population one. The positive marker likelihood and final hidden-population PMF were compared to `finite_state_cumulative_smooth` with an empty genealogy schedule, `k0=1`, and population cutoff 30.
+
+Results: 18 focused assertions passed; log-likelihood and PMF tolerances are `2e-8`. Negative `genealogy_k` rejection passed. `julia --project=. test/generalized/marker_recovery.jl` passed all testsets.
+
+Full `julia --project=. -e 'using Pkg; Pkg.test()'` passed **18,549/18,549** tests after the change. Package precompilation/loading completed through the Pkg.test run; `git diff --check` passed for the final documentation and code diff.
+
+Scope: lineage count is fixed over the schedule. No genealogy point events, cumulative backward recursion, or smoothing are supported by this addition.

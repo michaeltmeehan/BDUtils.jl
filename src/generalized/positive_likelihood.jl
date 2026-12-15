@@ -785,12 +785,15 @@ end
 `windows` fixes marker-coordinate order for the full calculation. `active[j]`
 indicates whether coordinate `j` counts events on `[s,t)`; callers split at all
 window boundaries and retain closed coordinates until their exact count is
-selected. Outcome-index and offspring-class selectors are honored.
+selected. Outcome-index and offspring-class selectors are honored. A fixed
+`genealogy_k` multiplies the compatible fixed-lineage derivative factor over
+the interval.
 """
 function positive_marker_apply_interval(message::PositiveMarkerMessage,
         model::GeneralizedBDModel,s::Real,t::Real,
         windows::AbstractVector;
-        active=trues(length(windows)),reltol=1e-10,abstol=1e-12,kwargs...)
+        active=trues(length(windows)),genealogy_k::Integer=0,
+        reltol=1e-10,abstol=1e-12,kwargs...)
     isfinite(s)&&isfinite(t)&&s<=t || throw(ArgumentError("interval requires finite s ≤ t"))
     length(windows)==length(message.bounds)==length(active) ||
         throw(DimensionMismatch("one marker bound and active flag are required per cumulative window"))
@@ -814,7 +817,7 @@ function positive_marker_apply_interval(message::PositiveMarkerMessage,
     end
     marked_model=GeneralizedBDModel(marked_mechanisms,length(windows))
     series=transition_marker_series(marked_model,s,t,collect(message.bounds);reltol,abstol,kwargs...)
-    positive_marker_lf_compose(message,series)
+    positive_marker_lf_compose(message,series;genealogy_k)
 end
 
 "Retain only a reported marker count while keeping its coordinate in the message."
@@ -829,17 +832,20 @@ end
 
 Continuous mechanism outcomes are counted exactly by finite marker support;
 complementary occurrence point records increment every matching active window,
-and scheduled count/presence/absence/survey records apply coefficientwise. The
-current driver rejects genealogy point records.
+and scheduled count/presence/absence/survey records apply coefficientwise. A
+fixed `genealogy_k` applies the fixed-lineage derivative factor over all
+intervals; lineage-changing genealogy point records remain unsupported.
 """
 function positive_cumulative_forward_filter(model::GeneralizedBDModel,
         initial::PositiveForwardLikelihood,
         observations::AbstractVector{<:LikelihoodObservation},
         windows::AbstractVector,horizon::Real;
-        origin::Real=0.0,reltol=1e-10,abstol=1e-12,kwargs...)
+        origin::Real=0.0,genealogy_k::Integer=0,
+        reltol=1e-10,abstol=1e-12,kwargs...)
     isfinite(origin)&&isfinite(horizon)&&origin<=horizon ||
         throw(ArgumentError("require finite origin ≤ horizon"))
     isempty(windows) && throw(ArgumentError("at least one cumulative window is required"))
+    genealogy_k>=0 || throw(ArgumentError("genealogy_k must be nonnegative"))
     all(c->c isa CumulativeCountObservation,windows) ||
         throw(ArgumentError("windows must contain CumulativeCountObservation records"))
     all(c->origin<=c.start<c.stop<=horizon,windows) ||
@@ -861,7 +867,7 @@ function positive_cumulative_forward_filter(model::GeneralizedBDModel,
         t>current && begin
             active=Bool[c.start<=current && t<=c.stop for c in windows]
             message=positive_marker_apply_interval(message,model,current,t,windows;
-                active,reltol,abstol,kwargs...)
+                active,genealogy_k,reltol,abstol,kwargs...)
         end
         for obs in observations
             obs.time==t || continue

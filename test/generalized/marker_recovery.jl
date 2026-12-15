@@ -78,6 +78,28 @@ end
         LikelihoodObservation(0.5,:occurrence;mechanism=:sample))
 end
 
+@testset "cumulative filtering with fixed genealogy lineages" begin
+    model=GeneralizedBDModel([MarkedBranchingMechanism(:sample,0.4,
+        [BranchingOutcome(0,0.4,[1]),BranchingOutcome(1,0.6,[1])];
+        role=GenealogicalSampling)],1)
+    windows=[CumulativeCountObservation(:sample,0.0,1.0,1)]
+    initial=positive_forward(positive_monomial(1.0,1))
+    result=positive_cumulative_forward_filter(model,initial,LikelihoodObservation[],
+        windows,1.0;genealogy_k=1)
+    cutoff=30; initial_finite=zeros(cutoff+1); initial_finite[2]=1.0
+    reference=finite_state_cumulative_smooth(model,initial_finite,
+        LikelihoodObservation[],windows,1.0,cutoff;k0=1,
+        genealogy=GenealogySchedule(LikelihoodObservation[]),query_times=[1.0])
+    @test result.loglik ≈ reference.loglik atol=2e-8
+    mass=result.likelihood
+    for n in 0:15
+        @test positive_marker_population_value(result.message,n,(1,))/mass ≈
+            reference.smoothed[1.0].post.hidden_pmf[n+1] atol=2e-8
+    end
+    @test_throws ArgumentError positive_cumulative_forward_filter(model,initial,
+        LikelihoodObservation[],windows,1.0;genealogy_k=-1)
+end
+
 @testset "overlapping cumulative windows against augmented reference" begin
     model=GeneralizedBDModel([
         MarkedBranchingMechanism(:birth,0.32,[BranchingOutcome(2,1.0)]),
