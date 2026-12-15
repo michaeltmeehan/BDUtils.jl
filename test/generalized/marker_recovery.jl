@@ -37,3 +37,18 @@ end
     sum=B._pm_sum(a,b)
     @test log(B.positive_marker_value(sum,0.0,(0,))) ≈ -1000.0
 end
+
+@testset "marked LF population message composition" begin
+    model=GeneralizedBDModel([MarkedBranchingMechanism(:report,0.4,
+        [BranchingOutcome(1,0.5,[0]),BranchingOutcome(2,0.5,[1])])],1)
+    s=0.0; t=0.6; tr=transition_matrix(model,s,t)
+    initial=positive_marker_message(positive_forward(positive_monomial(1.0,1)),(2,))
+    propagated=positive_marker_lf_compose(initial,tr)
+    for markcount in 0:2, n in 0:8
+        analytical=positive_marker_population_value(propagated,n,(markcount,))
+        direct=markcount==0 ? transition_coefficient(tr,1,n) : 0.0
+        @test analytical ≈ direct rtol=2e-9 atol=1e-12
+    end
+    coeffs=positive_marker_population_coefficient(propagated,2)
+    @test positive_marker_value(coeffs,0.3,(1,)) ≈ positive_marker_population_value(propagated,2,(1,))
+end

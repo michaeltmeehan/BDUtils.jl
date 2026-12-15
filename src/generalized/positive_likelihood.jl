@@ -491,6 +491,47 @@ function positive_marker_value(a::PositiveMarkerMessage,z::Real,idx::Tuple)
 end
 
 positive_marker_activate(f::PositiveForwardLikelihood,bounds::Tuple)=positive_marker_message(f,bounds)
+
+"""Compose each population-PGF marker coefficient with an LF transition.
+
+`genealogy_k` applies the fixed-lineage derivative factor `g'(z)^k` after
+composition, matching the unmarked analytical forward interval operation.
+Marker truncation is exact in the bounded coefficient algebra.
+"""
+function positive_marker_lf_compose(message::PositiveMarkerMessage,tr::LFTransition;genealogy_k::Integer=0)
+    genealogy_k>=0 || throw(ArgumentError("genealogy_k must be nonnegative"))
+    coefficients=Dict{Tuple,PositiveForwardLikelihood}()
+    for (index,f) in message.coefficients
+        # A scalar LFTransition has no marker coordinates. It can propagate
+        # population PGFs independently in each existing marker cell, but it
+        # cannot create marker increments; those require transition_marker_series.
+        expr=positive_lf_compose(f.expression,tr)
+        genealogy_k>0 && (expr=positive_lf_derivative_power(expr,tr,genealogy_k))
+        coefficients[index]=PositiveForwardLikelihood(expr;logscale=f.logscale)
+    end
+    PositiveMarkerMessage(coefficients,message.bounds,message.logscale)
+end
+
+"""Extract a population coefficient from every marker coefficient."""
+function positive_marker_population_coefficient(message::PositiveMarkerMessage,n::Integer)
+    n>=0 || throw(ArgumentError("population coefficient index must be nonnegative"))
+    PositiveMarkerMessage(Dict(index=>PositiveForwardLikelihood(
+        positive_constant(positive_coefficient(f.expression,n));logscale=f.logscale)
+        for (index,f) in message.coefficients),message.bounds,message.logscale)
+end
+
+"""Return a finite marker PMF coefficient at population index `n`.
+
+The tuple index contains exact counts for all active markers. Missing tuples
+have coefficient zero. The outer and per-coefficient scales are both included.
+"""
+function positive_marker_population_value(message::PositiveMarkerMessage,n::Integer,index::Tuple)
+    n>=0 || throw(ArgumentError("population coefficient index must be nonnegative"))
+    f=get(message.coefficients,index,nothing)
+    f===nothing && return 0.0
+    positive_coefficient(f.expression,n)*exp(f.logscale+message.logscale)
+end
+
 function _pm_add(a,b,bounds)
     c=ntuple(i->a[i]+b[i],length(bounds)); all(i->c[i]<=bounds[i],eachindex(bounds)) ? c : nothing
 end

@@ -50,3 +50,10 @@ Goal specification: [overnight_development_specification.md](overnight_developme
 ## Research verification boundary
 
 The evidence above is computational validation of a narrow one-step API. Mathematical derivations in the Aim 1 specifications still require personal verification; no literature novelty assessment has been performed.
+
+## Continued work — C3c marked forward composition
+
+- Added `positive_marker_lf_compose`, which propagates each marker coefficient through a scalar LF transition and optionally applies the fixed-lineage `g'(z)^k` factor. Added population coefficient extraction helpers with scale retention.
+- This API intentionally does not create marker increments: a scalar transition has no marked coordinates. Those require the outcome-resolved `transition_marker_series` path; general marked rational-PGF-valued composition is still outstanding.
+- Added 28 independent coefficient comparisons against `transition_coefficient` and population coefficient extraction checks in `test/generalized/marker_recovery.jl`; focused marker suite passed **73/73** (6 + 3 + 36 + 28).
+- The initial test draft caught an incorrect model/oracle assumption and an incorrectly constructed scaled coefficient message; both were corrected before passing. No broad cumulative analytical filter claim is made.
