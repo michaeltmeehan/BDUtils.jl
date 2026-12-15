@@ -1,0 +1,17 @@
+# BFFS scheduled survey latent removal law — 2026-12-16
+
+## Scenario and independent oracle
+
+- Linear birth-death process with per-capita rates 0.4 and 0.2, initial hidden population 2, survey at time 0.5, and terminal hidden population fixed at 2 at time 1.
+- Survey reports exactly one detection with detection probability 0.7 and unknown removal probability 0.4.
+- The independent reference enumerates pre-survey hidden states using a separately assembled finite-state interval propagator, then sums each compatible hidden detection/removal allocation and the post-survey transition weight to terminal state 2. The oracle population cutoff is 18.
+- Exact conditional probability of one hidden removal: **0.16974574690262448**.
+
+## Sampling and result
+
+- Draw 600 BFFS trajectories with deterministic seeds, `max_population=8`, `max_next=8`, `tail_tolerance=1e-10`, and explicit bounded-tail approximation opt-in.
+- Every path satisfies the recorded count and terminal population constraints. The empirical hidden-removal proportion is checked against the independent probability with absolute tolerance 0.07; the test passes.
+- `julia --project=. test/generalized/conditional_sampling.jl`: **3,121/3,121 passed** in 3m27.0s.
+- Full `Pkg.test()` remains to be run after this validation addition.
+
+The finite-state oracle and its independent enumeration script are preserved in [`latent-removal-enumeration.jl`](latent-removal-enumeration.jl).

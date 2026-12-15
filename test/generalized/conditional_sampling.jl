@@ -429,6 +429,42 @@ using Test, BDUtils, Random, LinearAlgebra
     @test count_ffbs.states[2].post.hidden==2
     @test count_ffbs.latent_outcomes[1].outcome.recorded_count==1
 
+    # BFFS trajectory survey outcomes agree with direct finite-state kernel
+    # enumeration when initial and terminal populations are fixed.
+    bffs_removal_record=[LikelihoodObservation(0.5,:count;value=1,detection=0.7,
+        removal_probability=0.4,removal=:unknown)]
+    removal_model=GeneralizedBDModel([
+        MarkedBranchingMechanism(:birth,0.4,[BranchingOutcome(2,1.0)];role=DemographicEvent),
+        MarkedBranchingMechanism(:death,0.2,[BranchingOutcome(0,1.0)];role=DemographicEvent)],0)
+    bffs_removal_paths=[analytical_bffs_trajectory_sample(MersenneTwister(52_000+i),
+        removal_model,positive_forward(positive_monomial(1.0,2)),bffs_removal_record,1.0;
+        terminal_likelihood=backward_fixed_endpoint(2),max_population=8,max_next=8,
+        tail_tolerance=1e-10,allow_approximation=true) for i in 1:600]
+    removal_cutoff=18
+    removal_transition=Matrix(finite_state_propagator(
+        finite_state_interval_generator(removal_model,0.25,removal_cutoff),0.5))
+    exact_outcome_weights=Tuple{Int,Float64}[]
+    for pre in 0:removal_cutoff
+        incoming=removal_transition[pre+1,3]
+        for detected in 0:pre, removed in 0:detected
+            detected==1 || continue
+            post=pre-removed
+            outgoing=removal_transition[3,post+1]
+            w=incoming*binomial(pre,detected)*0.7^detected*0.3^(pre-detected)*
+                binomial(detected,removed)*0.4^removed*0.6^(detected-removed)*outgoing
+            w>0 && push!(exact_outcome_weights,(removed,w))
+        end
+    end
+    exact_removed_fraction=sum(w for (d,w) in exact_outcome_weights if d==1)/
+        sum(last,exact_outcome_weights)
+    sampled_removed_fraction=count(x->only(x.latent_outcomes).outcome.hidden_removed==1,
+        bffs_removal_paths)/length(bffs_removal_paths)
+    @test 0<exact_removed_fraction<1
+    # A 95% Hoeffding allowance for 600 Bernoulli paths is below 0.056.
+    @test abs(sampled_removed_fraction-exact_removed_fraction)<0.07
+    @test all(x->last(x.states).hidden==2 &&
+        only(x.latent_outcomes).outcome.recorded_count==1,bffs_removal_paths)
+
     geo_model=GeneralizedBDModel([MarkedBranchingMechanism(:fossil,0.0,
         [BranchingOutcome(1,1.0)];role=GenealogicalSampling)],0)
     tip=LikelihoodObservation(0.5,:tip;sampling_rate=0.5,removal_probability=0.4)
