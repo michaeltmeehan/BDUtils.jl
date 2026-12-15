@@ -398,6 +398,15 @@ not yet implemented.
 Independent evidence and tolerances are recorded in the overnight development
 progress register.
 
+The backward derivative-basis API now includes
+`backward_linear_event_count(rate, duration, count)` for the exact offspring-1
+case: conditional on population `n`, each individual contributes an
+independent Poisson event process and the observation is an exact total count.
+The finite likelihood is expanded as a positive combination of falling
+factorials at node `exp(-rate*duration)`. This is an independently checked
+C3c subcase only; marked population-changing interval adjoints, counter
+activation/extraction adjoints, and general cumulative smoothing remain open.
+
 ## Current cumulative conditional-trajectory seed case
 
 `homogeneous_poisson_cumulative_bridge_sample` samples event times for a

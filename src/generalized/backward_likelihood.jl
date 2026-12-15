@@ -23,6 +23,42 @@ end
 BackwardLikelihood()=BackwardLikelihood(Dict{Tuple{BigFloat,Int},BigFloat}())
 backward_basis(u::Real,j::Integer,c::Real=1)=BackwardLikelihood(Dict((BigFloat(u),Int(j))=>BigFloat(c)))
 
+"""Exact backward likelihood for `count` state-preserving Poisson events.
+
+Each of `population` individuals experiences events at constant rate `rate`;
+condition on exactly `count` events over `duration`. The resulting function
+of population is represented in the derivative basis without a population
+cutoff. This covers the offspring-1 cumulative-count subcase, not a general
+population-changing marked interval.
+"""
+function backward_linear_event_count(rate::Real,duration::Real,count::Integer)
+    isfinite(rate) && rate>=0 || throw(ArgumentError("rate must be finite and nonnegative"))
+    isfinite(duration) && duration>=0 || throw(ArgumentError("duration must be finite and nonnegative"))
+    0<=count<=typemax(Int) || throw(ArgumentError("count must be a nonnegative Int"))
+    x=BigFloat(rate)*BigFloat(duration)
+    if count>0 && iszero(x)
+        return BackwardLikelihood()
+    end
+    node=exp(-x)
+    count==0 && return backward_basis(node,0)
+    n=Int(count)
+    # Stirling numbers of the second kind expand population^count into falling
+    # factorials, which are exactly the derivative-basis population factors.
+    stirling=zeros(BigInt,n+1,n+1)
+    stirling[1,1]=1 # S(0,0)
+    for r in 1:n, j in 1:r
+        stirling[r+1,j+1]=stirling[r,j]+j*stirling[r,j+1]
+    end
+    common=x^n/factorial(big(n))
+    coefficients=Dict{Tuple{BigFloat,Int},BigFloat}()
+    for j in 1:n
+        s=stirling[n+1,j+1]
+        iszero(s) && continue
+        coefficients[(node,j)]=BigFloat(s)*common*node^j
+    end
+    BackwardLikelihood(coefficients)
+end
+
 function _backward_phi(i::Integer,u::Real,j::Integer)
     i < 0 && throw(ArgumentError("lineage count must be nonnegative"))
     j < 0 && throw(ArgumentError("derivative order must be nonnegative"))

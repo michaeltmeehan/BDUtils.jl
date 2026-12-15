@@ -1,0 +1,34 @@
+Aim 1 Package C / C3c exact backward cumulative-count subcase
+Date: 2026-12-16
+Branch: feature/generalised-sampling
+
+Implementation:
+  Exported backward_linear_event_count(rate, duration, count). For fixed
+  population n with independent state-preserving event rate rate per
+  individual, its likelihood is Poisson(rate*duration*n; count). The
+  implementation expands n^count using Stirling numbers of the second kind
+  and writes each falling factorial as a derivative-basis function at node
+  exp(-rate*duration). All coefficients are nonnegative BigFloat values;
+  there is no population cutoff.
+
+Focused command:
+  julia --project=. test/generalized/marker_recovery.jl
+Result: all testsets passed, 424 assertions total. The new C3c test contributes
+71 checks: every combination of count 0–4 and population 0–12 agrees with the
+independently enumerated augmented finite-state generator. The augmented
+generator is constant-population offspring-1 event enumeration with the count
+coordinate capped at 4; target probabilities for counts 0–4 are unaffected
+by that cap. Absolute and relative comparison tolerances are 2e-14 and
+2e-12. Zero-rate, zero-duration and invalid-input cases are included.
+
+Full regression command:
+  julia --project=. -e 'using Pkg; Pkg.test()'
+Result: BDUtils tests passed, 18,658 assertions total. The new 71 checks were
+added to the prior 18,587-test suite. The run also passed the conditional
+bridge suite, all 4,138 non-cumulative C2e comparisons, 22 cumulative C2e
+reference checks and all existing analytical tests.
+
+Scope limit:
+  This is a closed-form backward base case for state-preserving events. It
+  does not yet provide marked birth/death interval propagation, active-window
+  counter adjoints, general cumulative backward filtering or smoothing.

@@ -15,6 +15,29 @@ const B = BDUtils
     end
 end
 
+@testset "C3c backward cumulative count for state-preserving events" begin
+    rate=0.35; duration=0.8; nmax=12; maxcount=4
+    model=GeneralizedBDModel([MarkedBranchingMechanism(:neutral,rate,
+        [BranchingOutcome(1,1.0,[1])])],1)
+    window=[CumulativeCountObservation(:neutral,0.0,duration,maxcount)]
+    generator=cumulative_count_generator(model,0.0,nmax,window)
+    reference=finite_state_propagator(generator,duration)
+    for count in 0:maxcount
+        backward=backward_linear_event_count(rate,duration,count)
+        for population in 0:nmax
+            source=B._cc_state_index(population,(0,),nmax,(maxcount,))
+            target=B._cc_state_index(population,(count,),nmax,(maxcount,))
+            @test backward_value(backward,population) ≈ reference[source,target] rtol=2e-12 atol=2e-14
+        end
+    end
+    @test backward_logvalue(backward_linear_event_count(0.0,duration,0),0)==0.0
+    @test backward_linear_event_count(0.0,duration,1).coefficients==Dict{Tuple{BigFloat,Int},BigFloat}()
+    @test backward_linear_event_count(rate,0.0,0).coefficients==Dict((BigFloat(1),0)=>BigFloat(1))
+    @test_throws ArgumentError backward_linear_event_count(-rate,duration,1)
+    @test_throws ArgumentError backward_linear_event_count(rate,-duration,1)
+    @test_throws ArgumentError backward_linear_event_count(rate,duration,-1)
+end
+
 @testset "marker-valued LF composition" begin
     model=GeneralizedBDModel([MarkedBranchingMechanism(:report,0.4,
         [BranchingOutcome(1,0.5,[0]),BranchingOutcome(2,0.5,[1])])],1)

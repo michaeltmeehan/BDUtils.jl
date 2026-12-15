@@ -784,3 +784,19 @@ have focused tests. See the overnight development progress register for the
 latest full-suite and focused counts. These tests validate the implemented
 forward domain only; they do not establish cumulative backward/smoothing
 correctness or a computational speed advantage.
+
+## C3c exact backward likelihood for state-preserving counts
+
+`backward_linear_event_count(rate, duration, count)` evaluates the exact
+backward likelihood when each individual produces counted offspring-1 events
+at a constant rate and population is otherwise fixed. With
+`x = rate*duration`, the likelihood at population `n` is
+`exp(-xn)(xn)^count/count!`. Expanding `n^count` into falling factorials
+`n^(underline(j))` gives derivative-basis coefficients
+`S(count,j) x^count exp(-xj)/count!` at node `u=exp(-x)`, where `S` is a
+Stirling number of the second kind. The implementation uses BigFloat
+coefficients and does not truncate population support. Its 71 focused checks
+compare counts 0–4 and populations 0–12 against an independently enumerated
+augmented finite-state generator, and cover zero-rate, zero-duration and
+invalid-argument cases. This base case is not a general marked interval
+adjoint or a complete cumulative backward filter.

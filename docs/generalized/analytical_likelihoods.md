@@ -206,3 +206,15 @@ expensive. Querying a finite PMF prefix or using a quantile extraction limit
 does not truncate the underlying analytical propagation.
 `backward_fixed_endpoint(n; k=...)` interprets `n` as the total endpoint and
 uses `n-k` for the hidden endpoint. An endpoint below `k` is impossible.
+
+`backward_linear_event_count(rate, duration, count)` supplies one exact
+cumulative backward special case. Each individual experiences independent
+state-preserving events at constant rate `rate`, and the likelihood is for
+exactly `count` events during `duration`. It represents
+`exp(-rate*duration*n) * (rate*duration*n)^count / count!` as a positive sum
+of derivative-basis terms by expanding `n^count` with Stirling numbers of the
+second kind. The representation has no population cutoff and agrees
+coefficient-by-coefficient with the independently augmented finite-state
+generator for tested populations 0–12 and counts 0–4. It does not propagate
+population-changing events or implement general cumulative backward
+recursion/smoothing.
