@@ -1,0 +1,15 @@
+# Rare constant birth-death endpoint bridge — 2026-12-16
+
+## Scenario
+
+A constant-rate birth-death process starts at 30, with per-capita birth rate 0.45, death rate 0.8, and horizon 1. It is conditioned to end at population 1. The independent analytical linear-fractional transition coefficient gives an unconditioned endpoint probability of `1.1007969788860266e-8`.
+
+## Validation
+
+- Seed: `MersenneTwister(20261216)`.
+- The conditional path has exactly one birth and 30 deaths, with sorted event times strictly inside `(0,1)` and endpoint populations 30 and 1.
+- Maximum waiting-time inversion bracket width is within `1e-8`.
+- Focused conditional suite: **3,138/3,138 passed** in 9m55.4s.
+- The full package regression after this addition remains to be run.
+
+This check exercises a rare endpoint for the constant-rate general birth-death Doob bridge. It does not establish rare-endpoint stability for callable rates or scheduled/genealogical conditioning.

@@ -51,6 +51,18 @@ using Test, BDUtils, Random, LinearAlgebra
     bd_cdf=cumsum(bd_reference_hi.smoothed[0.5].post.hidden_pmf)[1:bd_cutoff+1]
     @test maximum(abs.(bd_empirical.-bd_cdf))<0.09
     @test_throws ArgumentError birth_death_endpoint_bridge_sample(MersenneTwister(1),0.0,0.3,1.0,1,2)
+    # A birth-death endpoint with probability about 1.1e-8 stresses the
+    # Doob bridge where it must combine one compensating birth with 30 deaths.
+    rare_bd=birth_death_endpoint_bridge_sample(MersenneTwister(20261216),0.45,0.8,1.0,30,1;
+        time_tolerance=1e-8)
+    @test transition_coefficient(transition_piecewise(GeneralizedBDModel([
+        MarkedBranchingMechanism(:birth,0.45,[BranchingOutcome(2,1.0)];role=DemographicEvent),
+        MarkedBranchingMechanism(:death,0.8,[BranchingOutcome(0,1.0)];role=DemographicEvent)],0),
+        0.0,1.0),30,1;admissibility=:probability)≈1.1008e-8 rtol=1e-4
+    @test count(==(:birth),rare_bd.events)==1 && count(==(:death),rare_bd.events)==30
+    @test first(rare_bd.states).population==30 && last(rare_bd.states).population==1
+    @test issorted(rare_bd.event_times) && all(t->0<t<1,rare_bd.event_times)
+    @test rare_bd.diagnostics.max_bracket_width<=1e-8
     bd_example=birth_death_endpoint_bridge_sample(MersenneTwister(44),0.6,0.3,1.0,2,2)
     @test bd_example.states[end].population==2
     @test bd_example.diagnostics.max_bracket_width<=1e-10
