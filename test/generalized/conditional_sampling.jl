@@ -26,6 +26,10 @@ using Test, BDUtils, Random, LinearAlgebra
     death_samples=[pure_death_endpoint_bridge_sample(MersenneTwister(3000+i),μ,1.0,5,2).event_times for i in 1:1000]
     empirical_death_fraction=sum(count(t->t<=death_mid,ts) for ts in death_samples)/(3*length(death_samples))
     @test abs(empirical_death_fraction-death_cdf)<0.04
+    rare_death=pure_death_endpoint_bridge_sample(MersenneTwister(2026),0.7,1.0,50,1)
+    @test length(rare_death.event_times)==49
+    @test issorted(rare_death.event_times) && all(t->0<t<1,rare_death.event_times)
+    @test first(rare_death.states).population==50 && last(rare_death.states).population==1
 
     # A true birth-death bridge compared with the independently truncated
     # finite-state smoother at an intermediate time.

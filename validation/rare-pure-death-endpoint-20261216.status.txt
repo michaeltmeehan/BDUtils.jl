@@ -1,0 +1,14 @@
+# Rare pure-death endpoint bridge — 2026-12-16
+
+## Scenario
+
+A pure-death process with per-capita rate 0.7 over one time unit starts at population 50 and is conditioned to end at population 1. Under the unconditioned process, the probability of exactly one survivor is about `50*p*(1-p)^49`, where `p=exp(-0.7)`, which is approximately `1.4e-13`.
+
+## Validation
+
+- The endpoint-conditioned bridge returns exactly 49 death times.
+- Event times are sorted and lie strictly inside `(0,1)`; initial and terminal states are 50 and 1.
+- `julia --project=. test/generalized/conditional_sampling.jl`: **3,133/3,133 passed** in 3m12.7s.
+- Full `Pkg.test()` remains to be run after this addition.
+
+This is a rare endpoint check for the exact pure-death bridge. It does not establish rare-endpoint stability for general linear birth-death or callable-rate bridges.
