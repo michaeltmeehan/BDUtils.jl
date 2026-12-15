@@ -32,6 +32,14 @@ using Test, BDUtils, Random, LinearAlgebra
     endpoint=backward_fixed_endpoint(1)
     @test analytical_bffs_sample(rng,finite,0,1,endpoint;max_next=3,tail_tolerance=1e-12)==1
     @test analytical_bffs_pmf(finite,0,1,endpoint;max_next=3)==[0.0,1.0]
+    @test_throws ArgumentError analytical_ffbs_trajectory_sample(rng,model,initial,1.0;
+        terminal_likelihood=backward_fixed_endpoint(2),max_population=3,max_previous=3)
+    @test_throws ArgumentError analytical_bffs_trajectory_sample(rng,model,initial,
+        LikelihoodObservation[],1.0;terminal_likelihood=backward_fixed_endpoint(2),
+        max_population=3,max_next=3)
+    impossible_obs=[LikelihoodObservation(0.5,:count;value=2,detection=1.0)]
+    @test_throws ArgumentError analytical_ffbs_trajectory_sample(rng,model,initial,1.0;
+        observations=impossible_obs,max_population=3,max_previous=3)
 
     # A nontrivial backward weight gives a directly checkable finite law.
     b=backward_basis(0.5,0)
