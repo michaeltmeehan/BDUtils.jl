@@ -11,8 +11,19 @@ positive_monomial(c::Real,n::Integer) = (_positive(c); n>=0 || throw(ArgumentErr
 positive_resolvent(c::Real) = (_positive(c); c<1 || throw(ArgumentError("resolvent pole must lie in [0,1).")); PositiveResolvent(one(c),c))
 positive_resolvent(scale::Real,pole::Real) = (_positive(scale); _positive(pole); pole<1 || throw(ArgumentError("resolvent pole must lie in [0,1).")); T=promote_type(typeof(scale),typeof(pole)); PositiveResolvent(T(scale),T(pole)))
 
-positive_sum(xs::PositiveLikelihood...) = PositiveSum(collect(xs))
-positive_product(xs::PositiveLikelihood...) = PositiveProduct(collect(xs))
+function positive_sum(xs::PositiveLikelihood...)
+    terms=PositiveLikelihood[x for x in xs if !(x isa PositiveConstant && iszero(x.value))]
+    isempty(terms) && return positive_constant(0.0)
+    length(terms)==1 && return only(terms)
+    PositiveSum(terms)
+end
+function positive_product(xs::PositiveLikelihood...)
+    any(x->x isa PositiveConstant && iszero(x.value),xs) && return positive_constant(0.0)
+    factors=PositiveLikelihood[x for x in xs if !(x isa PositiveConstant && isone(x.value))]
+    isempty(factors) && return positive_constant(1.0)
+    length(factors)==1 && return only(factors)
+    PositiveProduct(factors)
+end
 
 """Distinct primary representation for nonnegative forward likelihoods.
 
@@ -123,6 +134,7 @@ function positive_apply_observation(f::PositiveForwardLikelihood, model::General
         source=get(obs.options,:source,:both); source in (:both,:hidden,:reconstructed) || throw(ArgumentError("unsupported occurrence source."))
         status=get(obs.options,:removal,:unknown); status in (:unknown,:removed,:retained) || throw(ArgumentError("invalid removal status."))
         mark=get(obs.options,:mark_index,model.nmarks==0 ? nothing : 1)
+        mark===nothing || (mark isa Integer && 1<=mark<=model.nmarks) || throw(ArgumentError("invalid mark index"))
         rate=mechanism_rate(mech,obs.time)
         # In the complementary occurrence convention, offspring 0 is removal
         # and offspring 1 is retention. These event classes directly encode r
@@ -145,6 +157,12 @@ function positive_apply_observation(f::PositiveForwardLikelihood, model::General
         ex=positive_product(positive_constant(rate),positive_sum(hidden,reconstructed))
     elseif obs.kind in (:count,:survey,:unrecorded_survey,:presence,:absence)
         p=Float64(get(obs.options,:detection,1.0)); r=Float64(get(obs.options,:removal_probability,0.0))
+        isfinite(p) && 0<=p<=1 && isfinite(r) && 0<=r<=1 || throw(ArgumentError("invalid survey detection or removal probability"))
+        removal=get(obs.options,:removal,:unknown)
+        removal in (:unknown,:known) || throw(ArgumentError("invalid survey removal status"))
+        if obs.kind!=:count && (removal==:known || get(obs.options,:removed_count,nothing)!==nothing)
+            throw(ArgumentError("known removals are supported only for finite count observations"))
+        end
         if obs.kind==:presence
             ex=Bool(obs.value) ? _positive_presence_update(ex,p,r,k) :
                 positive_product(positive_constant((1-p)^k),positive_affine_compose(ex,0.0,1-p))
@@ -177,7 +195,7 @@ function positive_apply_observation(f::PositiveForwardLikelihood, model::General
             status in (:unknown,:removed,:retained) || throw(ArgumentError("invalid tip removal status."))
             removed=_matches_removal(status,true) ? positive_product(positive_constant(ψ*r),ex) : positive_constant(0.0)
             retained=_matches_removal(status,false) ? positive_product(positive_constant(ψ*(1-r)),positive_monomial(1.0,1),ex) : positive_constant(0.0)
-            ex=positive_sum(removed,retained)
+            ex=k==0 ? positive_constant(0.0) : positive_sum(removed,retained)
         elseif obs.kind==:ancestor
             ψ=ratevalue(:sampling_rate); r=Float64(get(obs.options,:removal_probability,0.0))
             0<=r<=1 || throw(ArgumentError("removal_probability must lie in [0,1]."))
@@ -185,7 +203,7 @@ function positive_apply_observation(f::PositiveForwardLikelihood, model::General
         else
             ρ=Float64(get(obs.options,:sampling_probability,NaN))
             isfinite(ρ)&&0<=ρ<=1 || throw(ArgumentError("sampling_probability must lie in [0,1]."))
-            ex=positive_constant(positive_value(ex,1-ρ)*ρ^k)
+            ex=positive_product(positive_constant(ρ^k),positive_affine_compose(ex,0.0,1-ρ))
         end
     else
         throw(ArgumentError("unsupported observation kind $(obs.kind)."))
@@ -206,25 +224,40 @@ end
 
 function positive_coefficient(f::PositiveLikelihood,n::Integer)
     n>=0 || throw(ArgumentError("coefficient order must be non-negative."))
-    f isa PositiveConstant && return n==0 ? f.value : zero(f.value)
-    f isa PositiveMonomial && return n==f.power ? f.coefficient : zero(f.coefficient)
-    f isa PositiveResolvent && return f.coefficient*f.pole^n
-    if f isa PositiveSum; return sum(positive_coefficient(x,n) for x in f.terms;init=0.0); end
-    if f isa PositiveProduct
-        out=[one(Float64);zeros(Float64,n)]
-        for x in f.factors
-            b=[positive_coefficient(x,j) for j in 0:n]; c=zeros(Float64,n+1)
-            for i in 0:n,j in 0:n-i; c[i+j+1]+=out[i+1]*b[j+1]; end
-            out=c
-        end
-        return out[n+1]
-    end
-    error("unknown positive node")
+    _positive_taylor(f,0.0,n,IdDict())[n+1]
 end
 
+function _positive_taylor(f::PositiveLikelihood,z::Number,n::Integer,cache::IdDict)
+    haskey(cache,f) && return cache[f]
+    T=typeof(float(z)); out=zeros(T,n+1)
+    if f isa PositiveConstant
+        out[1]=f.value
+    elseif f isa PositiveMonomial
+        for j in 0:min(n,f.power)
+            out[j+1]=f.coefficient*binomial(big(f.power),j)*z^(f.power-j)
+        end
+    elseif f isa PositiveResolvent
+        d=1-f.pole*z
+        iszero(d) && throw(DomainError(d,"positive resolvent pole"))
+        for j in 0:n; out[j+1]=f.coefficient*f.pole^j/d^(j+1); end
+    elseif f isa PositiveSum
+        for term in f.terms; out .+= _positive_taylor(term,z,n,cache); end
+    elseif f isa PositiveProduct
+        out[1]=one(T)
+        for factor in f.factors
+            coeff=_positive_taylor(factor,z,n,cache); next=zeros(T,n+1)
+            for i in 0:n, j in 0:n-i; next[i+j+1]+=out[i+1]*coeff[j+1]; end
+            out=next
+        end
+    else
+        error("unknown positive node")
+    end
+    cache[f]=out
+    out
+end
 function positive_derivative(f::PositiveLikelihood,z::Number,order::Integer=1)
     order>=0 || throw(ArgumentError("derivative order must be non-negative."))
-    return positive_value(positive_differentiate(f,order),z)
+    _positive_taylor(f,z,order,IdDict())[order+1]*factorial(big(order))
 end
 
 function positive_differentiate(f::PositiveLikelihood,order::Integer=1)
@@ -414,6 +447,15 @@ function _marker_add(a::Tuple,b::Tuple,bounds::Tuple)
     all(i->c[i]<=bounds[i],eachindex(bounds)) ? c : nothing
 end
 
+# Marker coefficients carry their own scales; logscale is a common outer factor.
+function _marker_scaled_sum(a::PositiveForwardLikelihood, b::PositiveForwardLikelihood)
+    scale=max(a.logscale,b.logscale)
+    PositiveForwardLikelihood(positive_sum(
+        positive_product(positive_constant(exp(BigFloat(a.logscale)-BigFloat(scale))),a.expression),
+        positive_product(positive_constant(exp(BigFloat(b.logscale)-BigFloat(scale))),b.expression)); logscale=scale)
+end
+_marker_shift(f::PositiveForwardLikelihood, s::Real) = PositiveForwardLikelihood(f.expression; logscale=f.logscale+s)
+
 "Truncated multivariate convolution of rational-PGF marker messages."
 function positive_marker_convolve(a::PositiveMarkerMessage,b::PositiveMarkerMessage)
     a.bounds==b.bounds || throw(ArgumentError("marker bounds differ"))
@@ -422,7 +464,7 @@ function positive_marker_convolve(a::PositiveMarkerMessage,b::PositiveMarkerMess
         k=_marker_add(i,j,a.bounds); k===nothing && continue
         term=PositiveForwardLikelihood(positive_product(x.expression,y.expression);logscale=x.logscale+y.logscale)
         if haskey(out,k)
-            old=out[k]; out[k]=PositiveForwardLikelihood(positive_sum(old.expression,term.expression);logscale=max(old.logscale,term.logscale))
+            out[k]=_marker_scaled_sum(out[k],term)
         else
             out[k]=term
         end
@@ -437,33 +479,32 @@ function positive_marker_extract(a::PositiveMarkerMessage, dim::Integer, count::
     for (idx,f) in a.coefficients
         idx[dim]==count || continue
         key=Tuple(idx[j] for j in eachindex(idx) if j!=dim)
-        out[key]=haskey(out,key) ? PositiveForwardLikelihood(positive_sum(out[key].expression,f.expression);logscale=max(out[key].logscale,f.logscale)) : f
+        out[key]=haskey(out,key) ? _marker_scaled_sum(out[key],f) : f
     end
     PositiveMarkerMessage(out,Tuple(a.bounds[j] for j in eachindex(a.bounds) if j!=dim),a.logscale)
 end
 
-positive_marker_value(a::PositiveMarkerMessage,z::Real,idx::Tuple)=positive_value(get(a.coefficients,idx,positive_forward(positive_constant(0.0))),z)
+function positive_marker_value(a::PositiveMarkerMessage,z::Real,idx::Tuple)
+    f=get(a.coefficients,idx,nothing)
+    f===nothing && return 0.0
+    positive_value(f.expression,BigFloat(z))*exp(BigFloat(f.logscale)+BigFloat(a.logscale))
+end
 
 positive_marker_activate(f::PositiveForwardLikelihood,bounds::Tuple)=positive_marker_message(f,bounds)
 function _pm_add(a,b,bounds)
     c=ntuple(i->a[i]+b[i],length(bounds)); all(i->c[i]<=bounds[i],eachindex(bounds)) ? c : nothing
 end
 function _pm_sum(a::PositiveMarkerMessage,b::PositiveMarkerMessage)
-    a.bounds==b.bounds || throw(ArgumentError("marker bounds differ")); d=copy(a.coefficients)
+    a.bounds==b.bounds || throw(ArgumentError("marker bounds differ"))
+    scale=max(a.logscale,b.logscale)
+    d=Dict{Tuple,PositiveForwardLikelihood}(k=>_marker_shift(v,a.logscale-scale) for (k,v) in a.coefficients)
     for (k,v) in b.coefficients
-        d[k]=haskey(d,k) ? PositiveForwardLikelihood(positive_sum(d[k].expression,v.expression);logscale=max(d[k].logscale,v.logscale)) : v
+        term=_marker_shift(v,b.logscale-scale)
+        d[k]=haskey(d,k) ? _marker_scaled_sum(d[k],term) : term
     end
-    PositiveMarkerMessage(d,a.bounds,max(a.logscale,b.logscale))
+    PositiveMarkerMessage(d,a.bounds,scale)
 end
-function _pm_convolve(a::PositiveMarkerMessage,b::PositiveMarkerMessage)
-    a.bounds==b.bounds || throw(ArgumentError("marker bounds differ")); d=Dict{Tuple,PositiveForwardLikelihood}()
-    for (i,x) in a.coefficients,(j,y) in b.coefficients
-        k=_pm_add(i,j,a.bounds); k===nothing && continue
-        v=PositiveForwardLikelihood(positive_product(x.expression,y.expression);logscale=x.logscale+y.logscale)
-        d[k]=haskey(d,k) ? PositiveForwardLikelihood(positive_sum(d[k].expression,v.expression);logscale=max(d[k].logscale,v.logscale)) : v
-    end
-    PositiveMarkerMessage(d,a.bounds,a.logscale+b.logscale)
-end
+_pm_convolve(a::PositiveMarkerMessage,b::PositiveMarkerMessage) = positive_marker_convolve(a,b)
 function _pm_power(a::PositiveMarkerMessage,n::Integer)
     out=positive_marker_message(positive_forward(positive_constant(1.0)),a.bounds); b=a; q=n
     while q>0; isodd(q)&&(out=_pm_convolve(out,b)); q>>=1; q>0&&(b=_pm_convolve(b,b)); end
@@ -479,9 +520,9 @@ function positive_marker_resolvent(eta::PositiveMarkerMessage; D=sum(eta.bounds)
         power=_pm_power(delta,j)
         for (idx,p) in power.coefficients
             η0.expression isa PositiveConstant || throw(ArgumentError("marked resolvent requires scalar constant η₀"))
-            pole=Float64(η0.expression.value)
+            pole=BigFloat(η0.expression.value)*exp(BigFloat(η0.logscale)+BigFloat(eta.logscale))
             h=pole==0 ? positive_constant(1.0) : _resolvent_power(positive_resolvent(pole),j+1)
-            term=PositiveForwardLikelihood(positive_product(p.expression,h);logscale=p.logscale)
+            term=PositiveForwardLikelihood(positive_product(p.expression,positive_monomial(1.0,j),h);logscale=p.logscale+power.logscale)
             out=_pm_sum(out,PositiveMarkerMessage(Dict(idx=>term),eta.bounds,0.0))
         end
     end
@@ -491,38 +532,76 @@ end
 "Propagate a rational population PGF through a scheduled/density observation."
 function positive_filter_observation(f::PositiveForwardLikelihood,model::GeneralizedBDModel,obs::LikelihoodObservation;k::Integer=0)
     ex=positive_apply_observation(f,model,obs;k)
-    mass=positive_value(ex,1.0)
+    mass=positive_value(ex.expression,big(1.0))
     mass>0 || return (message=ex,loglik=-Inf,increment=-Inf)
-    return (message=ex,loglik=f.logscale+log(mass),increment=log(mass))
+    previous=positive_value(f.expression,big(1.0))
+    increment=previous>0 ? log(mass)-log(previous) : -Inf
+    return (message=ex,loglik=ex.logscale+log(mass),increment=increment)
+end
+
+# Push a scale into leaves so later compositions cannot underflow an inner leaf.
+_positive_scale(f::PositiveConstant,c::Real)=positive_constant(c*f.value)
+_positive_scale(f::PositiveMonomial,c::Real)=positive_monomial(c*f.coefficient,f.power)
+_positive_scale(f::PositiveResolvent,c::Real)=positive_resolvent(c*f.coefficient,f.pole)
+_positive_scale(f::PositiveSum,c::Real)=positive_sum((_positive_scale(x,c) for x in f.terms)...)
+function _positive_scale(f::PositiveProduct,c::Real)
+    positive_product(_positive_scale(first(f.factors),c),f.factors[2:end]...)
+end
+
+# Rescale only when needed, keeping the represented absolute message unchanged.
+function _forward_stabilize(f::PositiveForwardLikelihood)
+    mass=positive_value(f.expression,big(1.0))
+    iszero(mass) && return f
+    isfinite(mass) && mass>0 || throw(DomainError(mass,"invalid forward message mass"))
+    1e-60 <= mass <= 1e60 && return f
+    PositiveForwardLikelihood(_positive_scale(f.expression,inv(mass));
+        normalized=false,logscale=f.logscale+Float64(log(mass)))
 end
 
 "Filter an analytical rational-PGF message over an observation schedule."
 function positive_forward_filter(model::GeneralizedBDModel,initial::PositiveForwardLikelihood,
         observations::AbstractVector{<:LikelihoodObservation},horizon::Real;
-        genealogy=nothing,evaluation_times=Float64[],genealogy_mechanisms=Symbol[])
-    horizon>=0 || throw(ArgumentError("horizon must be nonnegative"))
-    events=copy(observations)
+        genealogy=nothing,evaluation_times=Float64[],genealogy_mechanisms=Symbol[],
+        origin::Real=0.0, initial_lineages::Integer=(genealogy===nothing ? 0 : 1),
+        cumulative_counts=nothing)
+    cumulative_counts===nothing || isempty(cumulative_counts) || throw(ArgumentError("cumulative-count windows are not supported by the analytical filter"))
+    isfinite(origin) && isfinite(horizon) && horizon>=origin || throw(ArgumentError("invalid process interval"))
+    initial_lineages>=0 || throw(ArgumentError("initial lineages must be nonnegative"))
+    events=LikelihoodObservation[observations...]
     if genealogy!==nothing
-        schedule=genealogy isa GenealogySchedule ? genealogy : throw(ArgumentError("genealogy must be a GenealogySchedule"))
-        append!(events,schedule.events)
+        genealogy isa GenealogySchedule || throw(ArgumentError("genealogy must be a GenealogySchedule"))
+        append!(events,genealogy.events)
     end
-    all(o->0<=o.time<=horizon,events) || throw(ArgumentError("observation outside horizon"))
+    all(o->isfinite(o.time) && origin<=o.time<=horizon,events) || throw(ArgumentError("observation outside horizon"))
     queries=sort!(unique!(Float64.(evaluation_times)))
-    all(t->0<=t<=horizon,queries) || throw(ArgumentError("evaluation time outside horizon"))
-    times=sort!(unique!(vcat(0.0,horizon,queries,[Float64(o.time) for o in events])))
-    f=initial; loglik=initial.logscale; history=NamedTuple[]; k=genealogy===nothing ? 0 : 1
-    for i in 1:length(times)
-        t=times[i]
-        for o in filter(x->x.time==t,events)
+    all(t->isfinite(t) && origin<=t<=horizon,queries) || throw(ArgumentError("evaluation time outside horizon"))
+    times=sort!(unique!(vcat(Float64(origin),Float64(horizon),queries,[Float64(o.time) for o in events])))
+    genealogy_observed=genealogy!==nothing || initial_lineages>0 || any(_is_genealogy_event,events)
+    f=_forward_stabilize(initial); history=NamedTuple[]; k=initial_lineages
+    forward=Dict{Float64,NamedTuple}(); query_messages=Dict{Float64,NamedTuple}()
+    for i in eachindex(times)
+        t=times[i]; pretime=(message=f,k=k)
+        for (order,o) in enumerate(filter(x->x.time==t,events))
+            o.kind==:tip && k<=0 && throw(ArgumentError("genealogical tip occurs with k=0"))
+            pre=f; kpre=k
             r=positive_filter_observation(f,model,o;k)
-            f=r.message; loglik+=r.increment
-            o.kind==:branching && (k+=1); o.kind==:tip && (k-=1)
-            push!(history,(time=t,kind=o.kind,pre=history===[] ? nothing : nothing,post=f,loglik=loglik,k=k))
+            f=_forward_stabilize(r.message)
+            k=_next_k(k,o)
+            k>=0 || throw(ArgumentError("genealogy produces a negative lineage count"))
+            push!(history,(time=t,order=order,observation=o,kind=o.kind,pre=pre,post=f,loglik=r.loglik,k=k,k_pre=kpre,k_post=k))
         end
+        posttime=(message=f,k=k)
+        forward[t]=(pre=pretime,post=posttime)
+        t in queries && (query_messages[t]=posttime)
         if i<length(times)
-            f=positive_apply_interval(f,model,t,times[i+1];genealogy=genealogy!==nothing,genealogy_k=k,genealogy_mechanisms)
+            f=_forward_stabilize(positive_apply_interval(f,model,t,times[i+1];genealogy=genealogy_observed,genealogy_k=k,genealogy_mechanisms))
         end
     end
-    (message=f,loglik=loglik+log(max(positive_value(f.expression,1.0),floatmin(Float64)))+f.logscale,history=history,
-     evaluation_times=queries,diagnostics=positive_diagnostics(f),active_markers=())
+    mass=positive_value(f.expression,big(1.0))
+    mass >= 0 || throw(DomainError(mass, "forward likelihood is negative"))
+    loglik=iszero(mass) ? -Inf : log(mass)+f.logscale
+    (message=f,likelihood=exp(BigFloat(loglik)),loglik=loglik,history=history,forward=forward,times=times,
+     evaluation_times=queries,query_messages=query_messages,diagnostics=positive_diagnostics(f),active_markers=(),
+     genealogy_observed=genealogy_observed,origin=Float64(origin),horizon=Float64(horizon),
+     population=analytical_forward_summary(f;k=k))
 end

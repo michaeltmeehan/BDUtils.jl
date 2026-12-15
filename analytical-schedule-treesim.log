@@ -1,0 +1,87 @@
+Test Summary:                     | Pass  Total   Time
+analytical schedule and endpoints |   15     15  21.8s
+Test Summary:                            | Pass  Total  Time
+static Poisson occurrences and rejection |    4      4  2.4s
+
+TreeSim schedule analytical reconstruction: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:55
+  Expression: ≈((a.smoothed[t]).post.probability_hidden(n), (ref.smoothed[t]).post.hidden_pmf[n + 1], atol = 2.0e-7)
+   Evaluated: 1.0 ≈ 0.0 (atol=2.0e-7)
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:38
+   [2] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [3] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:55 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:758 [inlined]
+
+TreeSim schedule analytical reconstruction: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:55
+  Expression: ≈((a.smoothed[t]).post.probability_hidden(n), (ref.smoothed[t]).post.hidden_pmf[n + 1], atol = 2.0e-7)
+   Evaluated: 0.0 ≈ 0.592959758516591 (atol=2.0e-7)
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:38
+   [2] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [3] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:55 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:758 [inlined]
+
+TreeSim schedule analytical reconstruction: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:55
+  Expression: ≈((a.smoothed[t]).post.probability_hidden(n), (ref.smoothed[t]).post.hidden_pmf[n + 1], atol = 2.0e-7)
+   Evaluated: 0.0 ≈ 0.3145706626381094 (atol=2.0e-7)
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:38
+   [2] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [3] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:55 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:758 [inlined]
+
+TreeSim schedule analytical reconstruction: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:55
+  Expression: ≈((a.smoothed[t]).post.probability_hidden(n), (ref.smoothed[t]).post.hidden_pmf[n + 1], atol = 2.0e-7)
+   Evaluated: 0.0 ≈ 0.07759013751079027 (atol=2.0e-7)
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:38
+   [2] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [3] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:55 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:758 [inlined]
+
+TreeSim schedule analytical reconstruction: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:55
+  Expression: ≈((a.smoothed[t]).post.probability_hidden(n), (ref.smoothed[t]).post.hidden_pmf[n + 1], atol = 2.0e-7)
+   Evaluated: 0.0 ≈ 0.012913422841096013 (atol=2.0e-7)
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:38
+   [2] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [3] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:55 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:758 [inlined]
+
+TreeSim schedule analytical reconstruction: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:55
+  Expression: ≈((a.smoothed[t]).post.probability_hidden(n), (ref.smoothed[t]).post.hidden_pmf[n + 1], atol = 2.0e-7)
+   Evaluated: 0.0 ≈ 0.0017370205116257812 (atol=2.0e-7)
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:38
+   [2] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [3] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:55 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:758 [inlined]
+Test Summary:                              | Pass  Fail  Total   Time
+TreeSim schedule analytical reconstruction |   32     6     38  10.7s
+RNG of the outermost testset: Random.Xoshiro(0xdbd0f5a2472d4ae4, 0x29049385d9904b3c, 0x52a1d215e18cb790, 0x7f49b5aff7e8e2b8, 0x6f0bc27102fbf570)
+ERROR: LoadError: Some tests did not pass: 32 passed, 6 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:37

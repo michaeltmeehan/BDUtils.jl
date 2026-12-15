@@ -1,0 +1,4 @@
+Test Summary:                     | Pass  Total   Time
+analytical schedule and endpoints |   15     15  19.2s
+Test Summary:                            | Pass  Total  Time
+static Poisson occurrences and rejection |    4      4  2.3s

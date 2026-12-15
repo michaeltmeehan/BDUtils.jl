@@ -1,0 +1,51 @@
+
+genealogy_complementary: Error During Test at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:5
+  Got exception outside of a @test
+  MethodError: Cannot `convert` an object of type 
+    LikelihoodObservation{Float64,Nothing,NamedTuple{(:branching_rate,),Tuple{Float64}}} to an object of type 
+    LikelihoodObservation{Float64,Nothing,NamedTuple{(:removal,),Tuple{Symbol}}}
+  The function `convert` exists, but no method is defined for this combination of argument types.
+  Closest candidates are:
+    (::Type{LikelihoodObservation{T, V, O}} where {T, V, O})(::Any, !Matched::Any, !Matched::Any, !Matched::Any, !Matched::Any)
+     @ BDUtils C:\Users\jc213439\Documents\BDUtils.jl\src\generalized\finite_state.jl:11
+    convert(::Type{T}, !Matched::T) where T
+     @ Base Base_compiler.jl:136
+  Stacktrace:
+    [1] push!
+      @ .\array.jl:1344 [inlined]
+    [2] _append!(a::Vector{LikelihoodObservation{Float64, Nothing, @NamedTuple{removal::Symbol}}}, ::Base.HasShape{1}, iter::Vector{LikelihoodObservation{Float64}})
+      @ Base .\array.jl:1424
+    [3] append!
+      @ .\array.jl:1416 [inlined]
+    [4] positive_forward_filter(model::GeneralizedBDModel{Vector{MarkedBranchingMechanism{Float64, Vector{BranchingOutcome{Float64}}}}}, initial::PositiveForwardLikelihood, observations::Vector{LikelihoodObservation{Float64, Nothing, @NamedTuple{removal::Symbol}}}, horizon::Float64; genealogy::GenealogySchedule{Float64}, evaluation_times::Vector{Float64}, genealogy_mechanisms::Vector{Symbol}, origin::Float64, initial_lineages::Int64, cumulative_counts::Nothing)
+      @ BDUtils C:\Users\jc213439\Documents\BDUtils.jl\src\generalized\positive_likelihood.jl:543
+    [5] positive_forward_filter
+      @ C:\Users\jc213439\Documents\BDUtils.jl\src\generalized\positive_likelihood.jl:532 [inlined]
+    [6] analytical_smooth(model::GeneralizedBDModel{Vector{MarkedBranchingMechanism{Float64, Vector{BranchingOutcome{Float64}}}}}, initial::PositiveForwardLikelihood, observations::Vector{LikelihoodObservation{Float64, Nothing, @NamedTuple{removal::Symbol}}}, horizon::Float64; genealogy::GenealogySchedule{Float64}, query_times::Vector{Float64}, origin::Float64, initial_lineages::Int64, terminal_likelihood::BackwardLikelihood, genealogy_mechanisms::Vector{Symbol}, cumulative_counts::Nothing)
+      @ BDUtils C:\Users\jc213439\Documents\BDUtils.jl\src\generalized\analytical_smoothing.jl:57
+    [7] macro expansion
+      @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:7 [inlined]
+    [8] macro expansion
+      @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+    [9] macro expansion
+      @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:6 [inlined]
+   [10] macro expansion
+      @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [11] top-level scope
+      @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:4
+   [12] include(mod::Module, _path::String)
+      @ Base .\Base.jl:309
+   [13] exec_options(opts::Base.JLOptions)
+      @ Base .\client.jl:344
+   [14] _start()
+      @ Base .\client.jl:577
+Test Summary:                          | Pass  Error  Total   Time
+analytical C2e non-cumulative fixtures | 1030      1   1031  40.1s
+  population_occurrences               |  271           271  22.4s
+  scheduled_counts_presence            |  271           271   6.3s
+  combined_partial_removal             |  217           217   3.2s
+  reconstructed_genealogy              |  271           271   4.8s
+  genealogy_complementary              |           1      1   2.9s
+RNG of the outermost testset: Random.Xoshiro(0x9abcbcdd36834c1f, 0x7d0dd17dca74bef6, 0xce5c27caac0c3723, 0x2e616a508c8d8f4b, 0x5e5ce07fc9fd87bd)
+ERROR: LoadError: Some tests did not pass: 1030 passed, 0 failed, 1 errored, 0 broken.
+in expression starting at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:3

@@ -1,0 +1,6 @@
+Test Summary:                            | Pass  Total  Time
+marker scales and resolvent coefficients |    6      6  2.4s
+Test Summary:                 | Pass  Total  Time
+multivariate marked resolvent |    3      3  1.4s
+Test Summary:                                         | Pass  Total  Time
+marker population coefficients and scale cancellation |   36     36  0.4s

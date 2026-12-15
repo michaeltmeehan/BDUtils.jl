@@ -1,0 +1,6 @@
+Julia 1.13.3
+population_occurrences seconds=14.7969 allocated_bytes=1142218869 coefficient_seconds=0.949119 nodes=3421 depth=27 resolvent_multiplicity=131 backward_terms=2 backward_order=2 negative_terms=0 max_cancellation=1 max_abs_loglik=5.77e-15 partial_tv_0_15=5.07e-15
+scheduled_counts_presence seconds=4.00894 allocated_bytes=280886280 coefficient_seconds=0.632602 nodes=3938 depth=23 resolvent_multiplicity=182 backward_terms=2 backward_order=1 negative_terms=1 max_cancellation=Inf max_abs_loglik=1.11e-14 partial_tv_0_15=3.29e-15
+combined_partial_removal seconds=1.23769 allocated_bytes=50168010 coefficient_seconds=0.411584 nodes=293 depth=15 resolvent_multiplicity=13 backward_terms=1 backward_order=1 negative_terms=0 max_cancellation=1 max_abs_loglik=1.73e-14 partial_tv_0_15=4e-15
+reconstructed_genealogy seconds=1.816 allocated_bytes=99306908 coefficient_seconds=0.077139 nodes=597 depth=22 resolvent_multiplicity=27 backward_terms=1 backward_order=0 negative_terms=0 max_cancellation=1 max_abs_loglik=0 partial_tv_0_15=2.38e-16
+genealogy_complementary seconds=0.731851 allocated_bytes=120233370 coefficient_seconds=0.639837 nodes=3573 depth=29 resolvent_multiplicity=159 backward_terms=2 backward_order=1 negative_terms=0 max_cancellation=1 max_abs_loglik=0 partial_tv_0_15=2.75e-16

@@ -1,0 +1,8 @@
+Test Summary:           | Pass  Total  Time
+backward scale and sign |    3      3  0.4s
+Test Summary:            | Pass  Total  Time
+backward basis stability |    5      5  0.1s
+Test Summary:                            | Pass  Total  Time
+marker scales and resolvent coefficients |    6      6  0.8s
+Test Summary:                 | Pass  Total  Time
+multivariate marked resolvent |    3      3  0.4s

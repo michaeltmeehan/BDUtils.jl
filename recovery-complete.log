@@ -1,0 +1,193 @@
+Test Summary:           | Pass  Total  Time
+backward scale and sign |    3      3  1.2s
+Test Summary:            | Pass  Total  Time
+backward basis stability |    5      5  0.4s
+Test Summary:                | Pass  Total  Time
+backward LF interval adjoint |   84     84  2.8s
+Test Summary:              | Pass  Total  Time
+backward likelihood ratios |    3      3  0.2s
+Test Summary:                        | Pass  Total  Time
+extreme backward scales and endpoint |    4      4  0.0s
+Test Summary:                     | Pass  Total  Time
+ratios retain large common scales |    1      1  0.0s
+Test Summary:                             | Pass  Total  Time
+signed cancellation across extreme scales |    5      5  0.7s
+Test Summary:                            | Pass  Total  Time
+marker scales and resolvent coefficients |    6      6  2.0s
+Test Summary:                 | Pass  Total  Time
+multivariate marked resolvent |    3      3  1.3s
+Test Summary:                                         | Pass  Total  Time
+marker population coefficients and scale cancellation |   36     36  0.2s
+Test Summary:                             | Pass  Total   Time
+forward joint mass and impossible records |    9      9  10.0s
+Test Summary:                 | Pass  Total  Time
+backward observation adjoints | 2669   2669  5.7s
+Test Summary:              | Pass  Total  Time
+total population endpoints |    3      3  0.0s
+Test Summary:            | Pass  Total  Time
+long observation scaling |    5      5  7.2s
+Test Summary:                     | Pass  Total  Time
+analytical schedule and endpoints |   16     16  6.6s
+Test Summary:                            | Pass  Total  Time
+static Poisson occurrences and rejection |    4      4  2.4s
+Test Summary:                              | Pass  Total  Time
+TreeSim schedule analytical reconstruction |   38     38  6.9s
+Test Summary:                    | Pass  Total   Time
+analytical interval rate regimes |  111    111  10.0s
+Test Summary:                   | Pass  Total  Time
+cumulative records are rejected |    3      3  0.1s
+Test Summary:             | Pass  Total  Time
+zero-lineage tip operator |    3      3  0.3s
+Test Summary:                            | Pass  Total  Time
+configurable reconstructed lineage count |    9      9  0.3s
+Test Summary:                       | Pass  Total  Time
+unbounded analytical upper quantile |    2      2  0.0s
+Test Summary:                   | Pass  Total  Time
+unsupported survey combinations |   12     12  1.2s
+
+population_occurrences: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:42
+  Expression: ≈(backward_value(ab, n), rb.vector[n + 1] * exp(rb.logscale), atol = 2.0e-7, rtol = 2.0e-6)
+   Evaluated: 14.171314237202226 ≈ 14.171259806668155 (atol=2.0e-7, rtol=2.0e-6)
+  Stacktrace:
+   [1] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:758 [inlined]
+   [2] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:42 [inlined]
+   [3] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:6 [inlined]
+   [5] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [6] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:4
+
+population_occurrences: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:42
+  Expression: ≈(backward_value(ab, n), rb.vector[n + 1] * exp(rb.logscale), atol = 2.0e-7, rtol = 2.0e-6)
+   Evaluated: 15.713086528314065 ≈ 15.712848327816019 (atol=2.0e-7, rtol=2.0e-6)
+  Stacktrace:
+   [1] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:758 [inlined]
+   [2] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:42 [inlined]
+   [3] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:6 [inlined]
+   [5] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [6] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:4
+
+population_occurrences: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:42
+  Expression: ≈(backward_value(ab, n), rb.vector[n + 1] * exp(rb.logscale), atol = 2.0e-7, rtol = 2.0e-6)
+   Evaluated: 14.171314237202226 ≈ 14.171259806668155 (atol=2.0e-7, rtol=2.0e-6)
+  Stacktrace:
+   [1] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:758 [inlined]
+   [2] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:42 [inlined]
+   [3] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:6 [inlined]
+   [5] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [6] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:4
+
+population_occurrences: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:42
+  Expression: ≈(backward_value(ab, n), rb.vector[n + 1] * exp(rb.logscale), atol = 2.0e-7, rtol = 2.0e-6)
+   Evaluated: 15.713086528314065 ≈ 15.712848327816019 (atol=2.0e-7, rtol=2.0e-6)
+  Stacktrace:
+   [1] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:758 [inlined]
+   [2] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:42 [inlined]
+   [3] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:6 [inlined]
+   [5] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [6] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:4
+
+reconstructed_genealogy: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:42
+  Expression: ≈(backward_value(ab, n), rb.vector[n + 1] * exp(rb.logscale), atol = 2.0e-7, rtol = 2.0e-6)
+   Evaluated: 0.005142353741991159 ≈ 0.005142008864489168 (atol=2.0e-7, rtol=2.0e-6)
+  Stacktrace:
+   [1] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:758 [inlined]
+   [2] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:42 [inlined]
+   [3] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:6 [inlined]
+   [5] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [6] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:4
+
+reconstructed_genealogy: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:42
+  Expression: ≈(backward_value(ab, n), rb.vector[n + 1] * exp(rb.logscale), atol = 2.0e-7, rtol = 2.0e-6)
+   Evaluated: 0.005142353741991159 ≈ 0.005142008864489168 (atol=2.0e-7, rtol=2.0e-6)
+  Stacktrace:
+   [1] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:758 [inlined]
+   [2] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:42 [inlined]
+   [3] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:6 [inlined]
+   [5] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [6] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:4
+
+genealogy_complementary: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:42
+  Expression: ≈(backward_value(ab, n), rb.vector[n + 1] * exp(rb.logscale), atol = 2.0e-7, rtol = 2.0e-6)
+   Evaluated: 0.007523490540114853 ≈ 0.007523265132640071 (atol=2.0e-7, rtol=2.0e-6)
+  Stacktrace:
+   [1] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:758 [inlined]
+   [2] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:42 [inlined]
+   [3] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:6 [inlined]
+   [5] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [6] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:4
+
+genealogy_complementary: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:42
+  Expression: ≈(backward_value(ab, n), rb.vector[n + 1] * exp(rb.logscale), atol = 2.0e-7, rtol = 2.0e-6)
+   Evaluated: 0.007523490540114853 ≈ 0.007523265132640071 (atol=2.0e-7, rtol=2.0e-6)
+  Stacktrace:
+   [1] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:758 [inlined]
+   [2] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:42 [inlined]
+   [3] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:6 [inlined]
+   [5] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [6] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:4
+Test Summary:                          | Pass  Fail  Total   Time
+analytical C2e non-cumulative fixtures | 3122     8   3130  28.3s
+  population_occurrences               |  648     4    652  10.5s
+  scheduled_counts_presence            |  652          652   5.8s
+  combined_partial_removal             |  522          522   3.3s
+  reconstructed_genealogy              |  650     2    652   2.1s
+  genealogy_complementary              |  650     2    652   6.6s
+RNG of the outermost testset: Xoshiro(0x4dfe798f9c59a38a, 0x780a9ea90c2d518d, 0x08fbf6b0c144c43c, 0x86c98f18185013ca, 0x928d10a73169f7e3)
+ERROR: LoadError: Some tests did not pass: 3122 passed, 8 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_c2e.jl:3
+in expression starting at C:\Users\jc213439\Documents\BDUtils.jl\test\runtests.jl:13

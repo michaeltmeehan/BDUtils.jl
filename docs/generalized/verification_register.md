@@ -1,5 +1,7 @@
 # Aim 1 verification register
 
+Earlier phase-status entries are historical; see the analytical recovery status and evidence near the end of this document for the current implementation.
+
 ## C3b implementation status (partial)
 
 Added `PositiveForwardLikelihood` with separate normalized-PGF metadata and
@@ -682,3 +684,47 @@ status/exit record:
 `git diff --check` passed. This is milestone evidence only. Lower-threshold
 positive closure, cumulative marker propagation and integrated analytical
 filtering remain incomplete; C3 is not complete.
+
+## Analytical recovery evidence (ongoing)
+
+The independent finite-state observation matrices were used to test the
+analytical backward adjoints across 2,669 combinations. The five
+non-cumulative C2e cases were compared at every query boundary and both sides
+of observations, including likelihoods, forward and backward message values,
+smoothed population coefficients, moments, and quantiles; the extended
+cutoff-20/40 comparison passed 1,594 checks in `analytical-c2e-big.log`.
+One 1,100-event absence benchmark validates forward and backward scaling; it
+is not a general stability guarantee. See the recovery progress checklist for
+commands, recorded results, source revision caveats and remaining work.
+
+The local fixture assessment (`validation/analytical_recovery_assessment.jl`,
+Julia 1.13.3) recorded first-case compilation-inclusive elapsed time of 14.4 s
+and about 1.12 GB of allocations; the remaining cases took 0.70–4.03 s and
+allocated 48–260 MB. Across these fixtures, forward graphs reached 3,938 nodes,
+depth 29 and resolvent multiplicity 182; backward messages had at most two
+basis components and derivative order two. Extracting coefficients 0–10 at
+all query times took 0.054–1.03 s. Maximum log-likelihood difference from
+cutoff 40 was 1.73e-14 and maximum partial TV over states 0–15 was 5.04e-15.
+These machine-specific timings include allocations, not peak resident memory,
+and do not establish accuracy or performance for larger schedules.
+
+The updated assessment in `analytical-assessment-final.log` measured a maximum
+absolute-term cancellation ratio of one in four fixtures. In the
+scheduled-count/presence fixture the diagnostic reaches infinity at an exactly
+zero signed backward value, so a relative cancellation ratio is undefined
+there; this is not evidence of a finite relative error bound. Log scales and
+BigFloat basis parameters extend the representable dynamic range, but signed
+cancellation can still require more precision than the default.
+
+The extended five-fixture test (`analytical-c2e-fulltv.log`) passed 1,642
+checks, including pre/post whole-distribution TV upper bounds formed from
+states 0–20 and both tail masses. The acceptance threshold is `1e-5`; this is
+an empirical fixture comparison to the cutoff-40 reference, not a general
+truncation or floating-point error guarantee.
+
+The expanded final comparison uses cutoff 80 for backward likelihoods at
+states 0–20, and checks cutoff 60 against 80 at each such state. Cutoff 40 was
+not adequate for backward messages started near state 20: the observed
+boundary bias reached about `2.4e-4` in an occurrence fixture. With the larger
+cutoffs the complete expanded fixture test passed 4,138 comparisons, including
+separate forward-filtered and smoothed TV bounds (`analytical-c2e-converged.log`).

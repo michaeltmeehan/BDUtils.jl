@@ -1,0 +1,8 @@
+Test Summary:                     | Pass  Total   Time
+analytical schedule and endpoints |   15     15  19.3s
+Test Summary:                            | Pass  Total  Time
+static Poisson occurrences and rejection |    4      4  2.2s
+Test Summary:                              | Pass  Total  Time
+TreeSim schedule analytical reconstruction |   38     38  7.9s
+Test Summary:                    | Pass  Total   Time
+analytical interval rate regimes |  111    111  10.3s

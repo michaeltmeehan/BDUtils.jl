@@ -1,0 +1,130 @@
+Test Summary:           | Pass  Total  Time
+backward scale and sign |    3      3  1.1s
+Test Summary:            | Pass  Total  Time
+backward basis stability |    5      5  0.2s
+Test Summary:                | Pass  Total  Time
+backward LF interval adjoint |   84     84  2.5s
+Test Summary:              | Pass  Total  Time
+backward likelihood ratios |    3      3  0.2s
+Test Summary:                        | Pass  Total  Time
+extreme backward scales and endpoint |    4      4  0.0s
+Test Summary:                     | Pass  Total  Time
+ratios retain large common scales |    1      1  0.0s
+Test Summary:                             | Pass  Total  Time
+signed cancellation across extreme scales |    1      1  0.1s
+Test Summary:                            | Pass  Total  Time
+marker scales and resolvent coefficients |    6      6  1.8s
+Test Summary:                 | Pass  Total  Time
+multivariate marked resolvent |    3      3  1.1s
+Test Summary:                                         | Pass  Total  Time
+marker population coefficients and scale cancellation |   36     36  0.2s
+Test Summary:                             | Pass  Total  Time
+forward joint mass and impossible records |    9      9  9.6s
+Test Summary:                 | Pass  Total  Time
+backward observation adjoints | 2669   2669  5.4s
+Test Summary:            | Pass  Total  Time
+long observation scaling |    5      5  6.7s
+Test Summary:                     | Pass  Total  Time
+analytical schedule and endpoints |   16     16  6.7s
+Test Summary:                            | Pass  Total  Time
+static Poisson occurrences and rejection |    4      4  2.3s
+Test Summary:                              | Pass  Total  Time
+TreeSim schedule analytical reconstruction |   38     38  7.6s
+Test Summary:                    | Pass  Total   Time
+analytical interval rate regimes |  111    111  10.3s
+
+cumulative records are rejected: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:80
+  Expression: positive_forward_filter(m, initial, counts, 1.0)
+    Expected: ArgumentError
+      Thrown: MethodError
+      MethodError: no method matching positive_forward_filter(::GeneralizedBDModel{Vector{MarkedBranchingMechanism{Float64, Vector{BranchingOutcome{Float64}}}}}, ::PositiveForwardLikelihood, ::Vector{CumulativeCountObservation{Float64}}, ::Float64)
+      The function `positive_forward_filter` exists, but no method is defined for this combination of argument types.
+      Closest candidates are:
+        positive_forward_filter(::GeneralizedBDModel, ::PositiveForwardLikelihood, !Matched::AbstractVector{<:LikelihoodObservation}, ::Real; genealogy, evaluation_times, genealogy_mechanisms, origin, initial_lineages, cumulative_counts)
+         @ BDUtils C:\Users\jc213439\Documents\BDUtils.jl\src\generalized\positive_likelihood.jl:555
+      Stacktrace:
+       [1] top-level scope
+         @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:77
+       [2] macro expansion
+         @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+       [3] macro expansion
+         @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:80 [inlined]
+       [4] macro expansion
+         @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:870 [inlined]
+       [5] macro expansion
+         @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:80 [inlined]
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:915
+   [2] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:77
+   [3] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:80 [inlined]
+
+cumulative records are rejected: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:81
+  Expression: analytical_backward_filter(m, counts, 1.0)
+    Expected: ArgumentError
+      Thrown: MethodError
+      MethodError: no method matching analytical_backward_filter(::GeneralizedBDModel{Vector{MarkedBranchingMechanism{Float64, Vector{BranchingOutcome{Float64}}}}}, ::Vector{CumulativeCountObservation{Float64}}, ::Float64)
+      The function `analytical_backward_filter` exists, but no method is defined for this combination of argument types.
+      Closest candidates are:
+        analytical_backward_filter(::GeneralizedBDModel, !Matched::AbstractVector{<:LikelihoodObservation}, ::Real; genealogy, evaluation_times, origin, initial_lineages, terminal_likelihood, genealogy_mechanisms, cumulative_counts)
+         @ BDUtils C:\Users\jc213439\Documents\BDUtils.jl\src\generalized\analytical_smoothing.jl:110
+      Stacktrace:
+       [1] top-level scope
+         @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:77
+       [2] macro expansion
+         @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+       [3] macro expansion
+         @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:81 [inlined]
+       [4] macro expansion
+         @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:870 [inlined]
+       [5] macro expansion
+         @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:81 [inlined]
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:915
+   [2] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:77
+   [3] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:81 [inlined]
+
+cumulative records are rejected: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:82
+  Expression: analytical_smooth(m, initial, counts, 1.0)
+    Expected: ArgumentError
+      Thrown: MethodError
+      MethodError: no method matching analytical_smooth(::GeneralizedBDModel{Vector{MarkedBranchingMechanism{Float64, Vector{BranchingOutcome{Float64}}}}}, ::PositiveForwardLikelihood, ::Vector{CumulativeCountObservation{Float64}}, ::Float64)
+      The function `analytical_smooth` exists, but no method is defined for this combination of argument types.
+      Closest candidates are:
+        analytical_smooth(::GeneralizedBDModel, ::PositiveForwardLikelihood, !Matched::AbstractVector{<:LikelihoodObservation}, ::Real; genealogy, query_times, origin, initial_lineages, terminal_likelihood, genealogy_mechanisms, cumulative_counts)
+         @ BDUtils C:\Users\jc213439\Documents\BDUtils.jl\src\generalized\analytical_smoothing.jl:74
+      Stacktrace:
+       [1] top-level scope
+         @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:77
+       [2] macro expansion
+         @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+       [3] macro expansion
+         @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:82 [inlined]
+       [4] macro expansion
+         @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:870 [inlined]
+       [5] macro expansion
+         @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:82 [inlined]
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:915
+   [2] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:77
+   [3] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:82 [inlined]
+Test Summary:                   | Fail  Total  Time
+cumulative records are rejected |    3      3  3.4s
+RNG of the outermost testset: Xoshiro(0xb03d2920b9fc82c5, 0xffee5807c7740906, 0xb51560749dcb760d, 0x28e498550fdf0ccc, 0x57b33dd2946b45ac)
+ERROR: LoadError: Some tests did not pass: 0 passed, 3 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\analytical_schedule.jl:76
+in expression starting at C:\Users\jc213439\Documents\BDUtils.jl\test\runtests.jl:12

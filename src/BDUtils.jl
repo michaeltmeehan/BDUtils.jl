@@ -25,6 +25,7 @@ include("generalized/positive_likelihood.jl")
 include("generalized/backward_likelihood.jl")
 include("generalized/observations.jl")
 include("generalized/filter_smoothing.jl")
+include("generalized/analytical_smoothing.jl")
 include("generalized/cumulative_counts.jl")
 include("generalized/treesim_schedule.jl")
 include("tree_statistics.jl")
@@ -247,7 +248,8 @@ export BranchingOutcome,
        positive_apply_observation,
        positive_diagnostics,
        BackwardLikelihood, backward_basis, backward_value, backward_logvalue,
-       backward_diagnostics,
+       backward_diagnostics, backward_apply_interval, backward_ratio, backward_apply_observation, backward_fixed_endpoint,
+       analytical_smooth_pair, analytical_smooth, analytical_backward_filter, analytical_forward_summary, backward_cancellation,
        PositiveMarkerMessage, positive_marker_message, positive_marker_convolve,
        positive_marker_extract, positive_marker_value,
        positive_forward_filter, positive_filter_observation,

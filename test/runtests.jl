@@ -4,6 +4,14 @@ using Random
 using LinearAlgebra
 using TreeSim
 
+include("generalized/backward_arithmetic.jl")
+include("generalized/marker_recovery.jl")
+include("generalized/forward_recovery.jl")
+include("generalized/backward_observations.jl")
+include("generalized/analytical_scaling.jl")
+include("generalized/analytical_schedule.jl")
+include("generalized/analytical_c2e.jl")
+
 @testset "C3a rational likelihood primitives" begin
     f=polynomial_likelihood([1.0,2.0,1.0])
     @test likelihood_value(f,2.0)==9.0

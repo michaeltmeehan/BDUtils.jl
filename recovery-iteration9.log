@@ -1,0 +1,42 @@
+Test Summary:           | Pass  Total  Time
+backward scale and sign |    3      3  1.0s
+Test Summary:            | Pass  Total  Time
+backward basis stability |    5      5  0.3s
+Test Summary:                | Pass  Total  Time
+backward LF interval adjoint |   84     84  2.6s
+Test Summary:              | Pass  Total  Time
+backward likelihood ratios |    3      3  0.0s
+Test Summary:                        | Pass  Total  Time
+extreme backward scales and endpoint |    4      4  0.0s
+
+marker scales and resolvent coefficients: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\marker_recovery.jl:8
+  Expression: B.positive_marker_value(c, 0.4, (1,)) ≈ 65 * (2 * 11 + 3 * 7)
+   Evaluated: 2794.999999999999455875249345132673548380724889148170456837691191800178727478115 ≈ 2795
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\marker_recovery.jl:4
+   [2] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [3] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\marker_recovery.jl:8 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:758 [inlined]
+
+marker scales and resolvent coefficients: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\marker_recovery.jl:10
+  Expression: B.positive_marker_value(d, 0.4, (1,)) ≈ 5 * 3 + 13 * 11
+   Evaluated: 158.000000000000018260744498828632040669881587196990508213498564149470244703697 ≈ 158
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\marker_recovery.jl:4
+   [2] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [3] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\marker_recovery.jl:10 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:758 [inlined]
+Test Summary:                            | Pass  Fail  Total  Time
+marker scales and resolvent coefficients |    4     2      6  3.8s
+RNG of the outermost testset: Xoshiro(0x828448d61bbcad59, 0x24a4dc5599ea040a, 0x820687baece2a941, 0x63deca45018cc6a6, 0x35ab0c6094c17646)
+ERROR: LoadError: Some tests did not pass: 4 passed, 2 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\marker_recovery.jl:3
+in expression starting at C:\Users\jc213439\Documents\BDUtils.jl\test\runtests.jl:8

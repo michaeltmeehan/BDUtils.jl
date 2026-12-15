@@ -1,0 +1,32 @@
+
+backward scale and sign: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\backward_arithmetic.jl:6
+  Expression: B.backward_value(a + b, 0) ≈ 4.0
+   Evaluated: 1.0 ≈ 4.0
+  Stacktrace:
+   [1] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\backward_arithmetic.jl:4
+   [2] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [3] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\backward_arithmetic.jl:6 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:758 [inlined]
+
+backward scale and sign: Test Failed at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\backward_arithmetic.jl:8
+  Expression: B.backward_logvalue(b, 0)
+    Expected: DomainError
+  No exception thrown
+  Stacktrace:
+   [1] do_test_throws(result::Test.ExecutionResult, orig_expr::Any, extype::Any)
+     @ Test C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:915
+   [2] top-level scope
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\backward_arithmetic.jl:4
+   [3] macro expansion
+     @ C:\Users\jc213439\.julia\juliaup\julia-1.13.3+0.x64.w64.mingw32\share\julia\stdlib\v1.13\Test\src\Test.jl:1967 [inlined]
+   [4] macro expansion
+     @ C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\backward_arithmetic.jl:8 [inlined]
+Test Summary:           | Pass  Fail  Total  Time
+backward scale and sign |    1     2      3  1.4s
+RNG of the outermost testset: Random.Xoshiro(0xa7640c341826b803, 0x9656d8448324394d, 0x95a1452c33a146be, 0xb221040a4947c6a7, 0x35760b26a4b03431)
+ERROR: LoadError: Some tests did not pass: 1 passed, 2 failed, 0 errored, 0 broken.
+in expression starting at C:\Users\jc213439\Documents\BDUtils.jl\test\generalized\backward_arithmetic.jl:3

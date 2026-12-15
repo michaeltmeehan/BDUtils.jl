@@ -1,6 +1,9 @@
 # C3b analytical forward likelihoods
 
-## C3b implementation status
+## Earlier C3b implementation status
+
+The paragraphs in this section document the earlier C3b baseline. The recovery
+status below supersedes statements about missing unified filtering.
 
 `PositiveForwardLikelihood` now wraps the positive factor graph and keeps a
 normalization flag separate from its accumulated log scale. `positive_forward`
@@ -146,3 +149,41 @@ mean differences were `3.92e-8`, variance differences `7.30e-7`, quantiles
 were unchanged on tested discrete supports, and boundary mass was below
 `6.6e-21` and `1.7e-45` respectively. These are empirical fixture checks, not
 general truncation bounds. R19–R39 remain provisional mathematical results.
+
+## Recovery implementation status
+
+The non-cumulative analytical recovery adds `analytical_backward_filter` and
+`analytical_smooth`. They use signed derivative-basis backward messages and the
+positive forward expression graph. Both return messages on either side of
+observation boundaries; the smoother exposes conditional PGF, individual
+probability, moment and quantile functions, with a separate reconstructed
+lineage shift. Evaluating a finite set of probabilities does not truncate
+propagation. Forward and backward messages carry separate log scales.
+
+Supported observation operators include complementary occurrences, finite
+count ranges (including known removals), presence/absence, unconditional
+surveys, and reconstructed branching, tips, ancestors and terminal sampling.
+Cumulative windows and lower thresholds remain unsupported by these analytical
+APIs and must be rejected. The finite-state implementation remains independent.
+Five non-cumulative C2e datasets have been compared at pre/post query times
+against cutoff-40 finite-state results; the current evidence and outstanding
+checks are tracked in [the recovery progress checklist](analytical_recovery_progress.md).
+The derivative basis supports signed terms, which can become ill-conditioned
+under severe cancellation; no universal error bound is claimed. Expression
+size and repeated coefficient extraction can grow substantially for long,
+heterogeneous schedules. Analytical cumulative smoothing, path sampling and
+matrix representations remain out of scope.
+Known removal counts are supported for finite count observations. Attaching a
+known removal count to presence, absence, or unconditional survey records is
+explicitly rejected by the analytical APIs. The independent finite-state
+operators can represent some such combinations; they are not silently treated
+as unconstrained by the analytical implementation.
+
+For backward addition, overlapping basis terms with log scales separated by
+more than 1,000,000 natural-log units are rejected to avoid unbounded precision
+allocation. Smaller separations increase BigFloat precision as needed, but
+severe cancellation and very large expression graphs remain computationally
+expensive. Querying a finite PMF prefix or using a quantile extraction limit
+does not truncate the underlying analytical propagation.
+`backward_fixed_endpoint(n; k=...)` interprets `n` as the total endpoint and
+uses `n-k` for the hidden endpoint. An endpoint below `k` is impossible.

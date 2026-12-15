@@ -1,0 +1,8 @@
+Test Summary:           | Pass  Total  Time
+backward scale and sign |    3      3  0.7s
+Test Summary:            | Pass  Total  Time
+backward basis stability |    5      5  0.2s
+Test Summary:                | Pass  Total   Time
+backward LF interval adjoint |   84     84  13.8s
+Test Summary:              | Pass  Total  Time
+backward likelihood ratios |    3      3  0.0s

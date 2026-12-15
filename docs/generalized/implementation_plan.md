@@ -1,5 +1,7 @@
 # Aim 1 generalized implementation plan
 
+Earlier phase-status entries are historical; see the analytical recovery status and evidence near the end of this document for the current implementation.
+
 ## Purpose and boundary
 
 This plan maps the provisional root-level
@@ -364,3 +366,13 @@ removal, genealogy-only and combined genealogy records, overlapping counts,
 and callable/time-varying rates. C2e does not change the legacy genealogy
 likelihood or tree reference measure and does not begin analytical backends.
 
+
+## Analytical recovery status
+
+The recovery specification and current executable-evidence checklist are in
+[`analytical_recovery_specification.md`](analytical_recovery_specification.md)
+and [`analytical_recovery_progress.md`](analytical_recovery_progress.md).
+Non-cumulative analytical forward/backward recursion and smoothing are being
+integrated; cumulative analytical windows, sampling paths, and the later
+positive matrix methods remain deferred. The recovery is not complete until
+all checklist acceptance gates and final regression checks pass.

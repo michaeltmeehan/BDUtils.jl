@@ -1,0 +1,201 @@
+# Upper support bound of a positive expression, or nothing for an infinite tail.
+_analytical_degree(f::PositiveConstant)=0
+_analytical_degree(f::PositiveMonomial)=f.power
+_analytical_degree(f::PositiveResolvent)=iszero(f.pole) ? 0 : nothing
+function _analytical_degree(f::PositiveSum)
+    degrees=map(_analytical_degree,f.terms)
+    any(isnothing,degrees) ? nothing : maximum(degrees;init=0)
+end
+function _analytical_degree(f::PositiveProduct)
+    degrees=map(_analytical_degree,f.factors)
+    any(isnothing,degrees) ? nothing : sum(degrees;init=0)
+end
+
+"""Pair analytical forward and backward messages without truncating the population.
+
+The returned probability and quantile functions extract individual coefficients;
+`hidden_pgf` and `total_pgf` evaluate the full analytical distribution.
+"""
+function _analytical_smooth_pair(f::PositiveForwardLikelihood,b::BackwardLikelihood,k::Integer=0)
+    k>=0 || throw(ArgumentError("k must be nonnegative"))
+    bits=max(256,maximum((precision(c) for c in values(b.coefficients));init=0))
+    function unscaled(z, derivative_order=0)
+        setprecision(BigFloat,bits) do
+            zz=BigFloat(z)
+            sum((BigFloat(c)*zz^j*positive_derivative(f.expression,BigFloat(u)*zz,j)
+                 for ((u,j),c) in b.coefficients);init=big(0.0))
+        end
+    end
+    denominator=unscaled(1)
+    denominator<0 && throw(DomainError(denominator,"negative forward-backward likelihood"))
+    iszero(denominator) && return nothing
+    loglik=Float64(log(denominator)+f.logscale+b.logscale)
+    hidden_pgf=z->Float64(unscaled(z)/denominator)
+    total_pgf=z->Float64(BigFloat(z)^k*unscaled(z)/denominator)
+    function probability(n::Integer)
+        n<0 && return 0.0
+        setprecision(BigFloat,bits) do
+            basis=sum((BigFloat(c)*(n<j ? big(0.0) : prod((BigFloat(n-r) for r in 0:j-1);init=big(1.0))*BigFloat(u)^(n-j))
+                       for ((u,j),c) in b.coefficients);init=big(0.0))
+            Float64(_positive_taylor(f.expression,big(0.0),n,IdDict())[n+1]*basis/denominator)
+        end
+    end
+    function probabilities(nmax::Integer)
+        nmax>=0 || throw(ArgumentError("maximum population must be nonnegative"))
+        setprecision(BigFloat,bits) do
+            coeffs=_positive_taylor(f.expression,big(0.0),nmax,IdDict())
+            [begin
+                basis=sum((c*(n<j ? big(0.0) : prod((BigFloat(n-r) for r in 0:j-1);init=big(1.0))*u^(n-j))
+                           for ((u,j),c) in b.coefficients);init=big(0.0))
+                Float64(coeffs[n+1]*basis/denominator)
+             end for n in 0:nmax]
+        end
+    end
+    first=sum((BigFloat(c)*(BigFloat(u)*positive_derivative(f.expression,BigFloat(u),j+1)+j*positive_derivative(f.expression,BigFloat(u),j))
+               for ((u,j),c) in b.coefficients);init=big(0.0))/denominator
+    factorial2=sum((BigFloat(c)*(BigFloat(u)^2*positive_derivative(f.expression,BigFloat(u),j+2)+
+                 2*j*BigFloat(u)*positive_derivative(f.expression,BigFloat(u),j+1)+j*(j-1)*positive_derivative(f.expression,BigFloat(u),j))
+                 for ((u,j),c) in b.coefficients);init=big(0.0))/denominator
+    variance=factorial2+first-first^2
+    function quantile(p::Real;max_terms::Integer=100000)
+        0<=p<=1 || throw(ArgumentError("quantile probability must lie in [0,1]"))
+        if p==1
+            bound=_analytical_degree(f.expression)
+            all(iszero(u) for ((u,j),c) in b.coefficients) &&
+                (bound=minimum((bound===nothing ? typemax(Int) : bound,maximum((j for ((u,j),c) in b.coefficients);init=0))))
+            bound===nothing && return Inf
+            bound<max_terms || throw(ErrorException("support exceeds extraction limit"))
+            for n in bound:-1:0
+                probability(n)>0 && return n
+            end
+            throw(ErrorException("conditional distribution has no positive support"))
+        end
+        cumulative=0.0
+        for n in 0:max_terms-1
+            v=probability(n)
+            v<0 && throw(DomainError(v,"negative conditional probability"))
+            cumulative+=v
+            cumulative>=p && (p>0 || v>0) && return n
+        end
+        throw(ErrorException("quantile not reached within extraction limit"))
+    end
+    (loglik=loglik,likelihood=exp(BigFloat(loglik)),hidden_pgf=hidden_pgf,total_pgf=total_pgf,
+     probability_hidden=probability,probabilities_hidden=probabilities,
+     probability_total=n->n<k ? 0.0 : probability(n-k),
+     mean_hidden=Float64(first),mean_total=Float64(first)+k,
+     variance_hidden=Float64(variance),variance_total=Float64(variance),
+     quantile_hidden=quantile,quantile_total=p->quantile(p)+k,k=k)
+end
+
+function analytical_smooth_pair(f::PositiveForwardLikelihood,b::BackwardLikelihood,k::Integer=0)
+    bits=max(256,maximum((precision(c) for c in values(b.coefficients));init=0))
+    setprecision(BigFloat,bits) do
+        _analytical_smooth_pair(f,b,k)
+    end
+end
+
+"""Analytical forward–backward filtering and smoothing of non-cumulative records."""
+function analytical_smooth(model::GeneralizedBDModel,initial::PositiveForwardLikelihood,
+        observations::AbstractVector{<:LikelihoodObservation},horizon::Real;
+        genealogy=nothing,query_times=Float64[],origin::Real=0.0,
+        initial_lineages::Integer=(genealogy===nothing ? 0 : 1),
+        terminal_likelihood::BackwardLikelihood=backward_basis(1.0,0),
+        genealogy_mechanisms=Symbol[],cumulative_counts=nothing)
+    forward=positive_forward_filter(model,initial,observations,horizon;genealogy,
+        evaluation_times=query_times,origin,initial_lineages,genealogy_mechanisms,cumulative_counts)
+    backward=analytical_backward_filter(model,observations,horizon;genealogy,
+        evaluation_times=query_times,origin,initial_lineages,terminal_likelihood,
+        genealogy_mechanisms,cumulative_counts)
+    backwards=backward.backward
+    bevents=Dict((e.time,e.order)=>(pre=e.pre,post=e.post) for e in backward.history)
+    smoothed=Dict{Float64,NamedTuple}(); identity_by_time=Dict{Float64,NamedTuple}()
+    for t in forward.times
+        f=forward.forward[t]; r=backwards[t]
+        a=analytical_smooth_pair(f.pre.message,r.pre.message,f.pre.k)
+        z=analytical_smooth_pair(f.post.message,r.post.message,f.post.k)
+        smoothed[t]=(pre=a,post=z)
+        identity_by_time[t]=(pre=a===nothing ? -Inf : a.loglik,post=z===nothing ? -Inf : z.loglik)
+    end
+    event_history=[(event=e,backward_pre=bevents[(e.time,e.order)].pre,
+        backward_post=bevents[(e.time,e.order)].post,
+        smooth_pre=analytical_smooth_pair(e.pre,bevents[(e.time,e.order)].pre,e.k_pre),
+        smooth_post=analytical_smooth_pair(e.post,bevents[(e.time,e.order)].post,e.k_post)) for e in forward.history]
+    final=smoothed[Float64(horizon)].post
+    loglik=final===nothing ? -Inf : final.loglik
+    (loglik=loglik,likelihood=exp(BigFloat(loglik)),impossible=loglik == -Inf,forward=forward.forward,
+     backward=backwards,smoothed=smoothed,history=event_history,identity_by_time=identity_by_time,
+     times=forward.times,forward_result=forward,terminal_likelihood=terminal_likelihood)
+end
+"""Propagate a non-cumulative observation schedule backwards from a terminal likelihood.
+
+At equal times vector observations precede genealogy schedule events, preserving
+input order. Messages are indexed on both sides of each boundary.
+"""
+function analytical_backward_filter(model::GeneralizedBDModel,
+        observations::AbstractVector{<:LikelihoodObservation},horizon::Real;
+        genealogy=nothing,evaluation_times=Float64[],origin::Real=0.0,
+        initial_lineages::Integer=(genealogy===nothing ? 0 : 1),
+        terminal_likelihood::BackwardLikelihood=backward_basis(1.0,0),
+        genealogy_mechanisms=Symbol[],cumulative_counts=nothing)
+    cumulative_counts===nothing || isempty(cumulative_counts) || throw(ArgumentError("cumulative-count windows are not supported by the analytical filter"))
+    isfinite(origin) && isfinite(horizon) && origin<=horizon || throw(ArgumentError("invalid process interval"))
+    initial_lineages>=0 || throw(ArgumentError("initial lineages must be nonnegative"))
+    events=LikelihoodObservation[observations...]
+    if genealogy!==nothing
+        genealogy isa GenealogySchedule || throw(ArgumentError("genealogy must be a GenealogySchedule"))
+        append!(events,genealogy.events)
+    end
+    all(o->isfinite(o.time) && origin<=o.time<=horizon,events) || throw(ArgumentError("observation outside horizon"))
+    queries=sort!(unique!(Float64.(evaluation_times)))
+    all(t->isfinite(t) && origin<=t<=horizon,queries) || throw(ArgumentError("evaluation time outside horizon"))
+    times=sort!(unique!(vcat(Float64(origin),Float64(horizon),queries,[Float64(o.time) for o in events])))
+    genealogy_observed=genealogy!==nothing || initial_lineages>0 || any(_is_genealogy_event,events)
+    trajectory=Dict{Float64,NamedTuple}(); event_info=NamedTuple[]; k=initial_lineages
+    for t in times
+        kpre=k
+        for (order,o) in enumerate(filter(x->x.time==t,events))
+            o.kind==:tip && k<=0 && throw(ArgumentError("genealogical tip occurs with k=0"))
+            before=k; k=_next_k(k,o)
+            k>=0 || throw(ArgumentError("genealogy produces a negative lineage count"))
+            push!(event_info,(time=t,order=order,observation=o,k_pre=before,k_post=k))
+        end
+        trajectory[t]=(pre=kpre,post=k)
+    end
+    b=terminal_likelihood; messages=Dict{Float64,NamedTuple}(); event_messages=Dict{Tuple{Float64,Int},NamedTuple}()
+    for ti in reverse(eachindex(times))
+        t=times[ti]; post=(message=b,k=trajectory[t].post)
+        for event in reverse(filter(e->e.time==t,event_info))
+            bpost=b
+            b=backward_apply_observation(b,model,event.observation;k=event.k_pre)
+            event_messages[(t,event.order)]=(pre=b,post=bpost)
+        end
+        messages[t]=(pre=(message=b,k=trajectory[t].pre),post=post)
+        if ti>1
+            s=times[ti-1]
+            b=backward_apply_interval(b,model,s,t;genealogy=genealogy_observed,
+                genealogy_k=trajectory[s].post,genealogy_mechanisms)
+        end
+    end
+    history=[merge(event,event_messages[(event.time,event.order)]) for event in event_info]
+    (message=b,backward=messages,history=history,times=times,evaluation_times=queries,
+     query_messages=Dict(t=>messages[t].post for t in queries),genealogy_observed=genealogy_observed,
+     diagnostics=Dict(t=>(pre=backward_diagnostics(messages[t].pre.message),
+                           post=backward_diagnostics(messages[t].post.message)) for t in times))
+end
+
+"""Conditional population summary for a forward message, before future observations."""
+analytical_forward_summary(f::PositiveForwardLikelihood;k::Integer=0) = analytical_smooth_pair(f,backward_basis(1.0,0),k)
+# Reject mixed/cumulative records explicitly instead of accepting or dropping them.
+function positive_forward_filter(model::GeneralizedBDModel,initial::PositiveForwardLikelihood,
+        observations::AbstractVector,horizon::Real;kwargs...)
+    all(x->x isa LikelihoodObservation,observations) || throw(ArgumentError("analytical observations must be non-cumulative LikelihoodObservation records"))
+    positive_forward_filter(model,initial,LikelihoodObservation[observations...],horizon;kwargs...)
+end
+function analytical_backward_filter(model::GeneralizedBDModel,observations::AbstractVector,horizon::Real;kwargs...)
+    all(x->x isa LikelihoodObservation,observations) || throw(ArgumentError("analytical observations must be non-cumulative LikelihoodObservation records"))
+    analytical_backward_filter(model,LikelihoodObservation[observations...],horizon;kwargs...)
+end
+function analytical_smooth(model::GeneralizedBDModel,initial::PositiveForwardLikelihood,observations::AbstractVector,horizon::Real;kwargs...)
+    all(x->x isa LikelihoodObservation,observations) || throw(ArgumentError("analytical observations must be non-cumulative LikelihoodObservation records"))
+    analytical_smooth(model,initial,LikelihoodObservation[observations...],horizon;kwargs...)
+end
