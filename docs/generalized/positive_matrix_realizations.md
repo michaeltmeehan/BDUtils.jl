@@ -49,3 +49,18 @@ No general compression or speed advantage is established. Matrix powers,
 near critical resolvents and nonnormal matrices require numerical care.
 The measurement script records process working set separately from allocation
 volume and compares signed, divided and matrix representations.
+## Repeated presence compression
+
+`matrix_repeated_presence` constructs an exact compressed realization for
+independent non-removing surveys on a static population. For a group of `m`
+surveys sharing detection probability `p`, let the state be the number of
+surveys still without a detection. Adding one individual changes state `h` to
+`j` with probability `binomial(h,j) (1-p)^j p^(h-j)`. Start in state `m`
+and accept state zero. After `i` individuals the acceptance probability is
+`[1-(1-p)^i]^m`. Independent groups combine by Kronecker products.
+
+The dimension is the product of `m+1` over distinct probabilities. The
+constructor checks the dimension limit before allocating matrices. Grouping
+requires identical probabilities and independent surveys. This construction
+does not establish a compression rule for arbitrary dynamic or removing
+surveys. See `validation/repeated_presence_benchmark.jl` for comparisons.

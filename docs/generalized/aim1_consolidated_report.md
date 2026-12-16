@@ -27,6 +27,13 @@ study compares endpoint laws, conditional information, score behaviour,
 grid estimates, midpoint coverage and removal times. Its bounds concern
 endpoint laws, not genealogy densities.
 
+Independent complete-history calibration covers 400 pruned trees across two
+regimes and 400 overlapping cumulative records with removing surveys. The
+[calibration and compression status](../../validation/calibration-and-compression-20261216.status.txt)
+records rank diagnostics, resource limits and the repeated presence benchmark.
+The cumulative calibration uses the derivative backward route after the
+forward expression exceeded its memory cap on some records.
+
 ## Limits
 
 Long observation schedules and overlapping cumulative windows exceeded

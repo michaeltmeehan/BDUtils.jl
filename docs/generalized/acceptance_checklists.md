@@ -69,6 +69,8 @@ and literature novelty still require personal review.
   fixtures; reference cutoff and tolerance records in validation.
 - [x] Resource-limited stress matrix over population sizes, observation
   frequencies and heterogeneous schedules; limits and failures recorded.
+- [x] Independent complete-history simulation, genealogy pruning, posterior
+  rank and joint event calibration, including overlapping cumulative records.
 - [ ] Broad cumulative stress matrix and representation growth mitigation.
 - Domain: measured fixtures only; no universal performance claim.
 - Evidence: integrated-stress logs, full-regression-cumulative-6c95226 and
@@ -118,6 +120,8 @@ and literature novelty still require personal review.
   marked coefficients, posterior probabilities and phase draws.
   Focused suite: 4,338 checks.
 - [x] Implement static distinct-pole lower-bound example.
+- [x] Compress identical static non-removing presence surveys and compare
+  against expanded matrices and direct probabilities.
 - [x] Measure presence growth and selected stability regimes; see
   positive-growth and positive-stability status records.
 - [ ] Broader resource and stability assessment remains open.

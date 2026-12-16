@@ -1,0 +1,15 @@
+id=1 failed limit= exit=1 peak_working_set_bytes=749043712 error=ERROR: LoadError: ParseError:
+# Error @ C:\Users\jc213439\Documents\BDUtils.jl\validation\repeated_presence_benchmark.jl:31:34
+
+abspath(PROGRAM_FILE)==@__FILE__ && repeated_presence_benchmark()
+#                                └┘ ── invalid identifier
+Stacktrace:
+ [1] top-level scope
+   @ C:\Users\jc213439\Documents\BDUtils.jl\validation\repeated_presence_benchmark.jl:31
+ [2] include(mod::Module, _path::String)
+   @ Base .\Base.jl:309
+ [3] exec_options(opts::Base.JLOptions)
+   @ Base .\client.jl:344
+ [4] _start()
+   @ Base .\client.jl:577
+in expression starting at C:\Users\jc213439\Documents\BDUtils.jl\validation\repeated_presence_benchmark.jl:31

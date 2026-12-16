@@ -1,0 +1,3 @@
+(replicates = 200, seed = 20261216, rate = 0.8, rho = 0.45, rank_ks = [0.061408807097417806, 0.06261200832624159], rank_mean = [0.5099516820643301, 0.48357241181074234], coverage = [0.985, 1.0], joint_difference = -0.025, empty_frequency = 0.33, empty_probability = 0.3544971533119573, max_tail_bound = 1.0283581091541371e-16)
+(rank_limit = 0.13784867119002348, joint_limit = 0.27569734238004695)
+(replicates = 200, seed = 20261217, rank_ks = [0.04466752800287746, 0.05068980942954593], rank_mean = [0.501329220291904, 0.5151028043486666], coverage = [0.995, 0.985], joint_difference = 0.01, event_counts = Dict(:tip => 68, :branching => 65, :terminal => 200, :ancestor => 46), max_tail_bound = 1.3016689816912947e-16) peak_working_set_bytes=1172127744

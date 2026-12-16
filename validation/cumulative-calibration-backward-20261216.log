@@ -1,0 +1,43 @@
+id=40 failed limit= exit=1 peak_working_set_bytes=1029259264 error=ERROR: LoadError: KeyError: key () not found
+Stacktrace:
+  [1] getindex(h::Dict{Tuple, BackwardLikelihood}, key::Tuple{})
+    @ Base .\dict.jl:479
+  [2] constrained_likelihood(model::GeneralizedBDModel{Vector{MarkedBranchingMechanism{Float64, Vector{BranchingOutcome{Float64}}}}}, obs::Vector{LikelihoodObservation{Float64, Int64, @NamedTuple{detection::Float64, removal_probability::Float64}}}, windows::Vector{CumulativeCountObservation{Float64}}, constraints::Vector{Tuple{Float64, Int64}})
+    @ Main C:\Users\jc213439\Documents\BDUtils.jl\validation\cumulative_calibration.jl:61
+  [3] #17
+    @ C:\Users\jc213439\Documents\BDUtils.jl\validation\cumulative_calibration.jl:89 [inlined]
+  [4] get!(default::var"#17#18"{Vector{Tuple{Float64, Int64}}, Float64, Vector{LikelihoodObservation{Float64, Int64, @NamedTuple{detection::Float64, removal_probability::Float64}}}, Vector{CumulativeCountObservation{Float64}}, GeneralizedBDModel{Vector{MarkedBranchingMechanism{Float64, Vector{BranchingOutcome{Float64}}}}}}, h::Dict{Tuple, Float64}, key::Tuple{Tuple{Float64, Int64}, Tuple{Float64, Int64}, Tuple{Float64, Int64}})
+    @ Base .\dict.jl:460
+  [5] (::var"#probability#16"{Dict{Tuple, Float64}, Float64, Vector{LikelihoodObservation{Float64, Int64, @NamedTuple{detection::Float64, removal_probability::Float64}}}, Vector{CumulativeCountObservation{Float64}}, GeneralizedBDModel{Vector{MarkedBranchingMechanism{Float64, Vector{BranchingOutcome{Float64}}}}}})(constraints::Vector{Tuple{Float64, Int64}})
+    @ Main C:\Users\jc213439\Documents\BDUtils.jl\validation\cumulative_calibration.jl:88
+  [6] #19
+    @ .\none:-1 [inlined]
+  [7] MappingRF
+    @ .\reduce.jl:98 [inlined]
+  [8] _foldl_impl(op::Base.MappingRF{var"#19#20"{var"#probability#16"{Dict{Tuple, Float64}, Float64, Vector{LikelihoodObservation{Float64, Int64, @NamedTuple{detection::Float64, removal_probability::Float64}}}, Vector{CumulativeCountObservation{Float64}}, GeneralizedBDModel{Vector{MarkedBranchingMechanism{Float64, Vector{BranchingOutcome{Float64}}}}}}, Vector{Float64}}, Base.BottomRF{typeof(Base.add_sum)}}, init::Base._InitialValue, itr::Base.Iterators.ProductIterator{Tuple{UnitRange{Int64}, UnitRange{Int64}, UnitRange{Int64}}})
+    @ Base .\reduce.jl:60
+  [9] foldl_impl
+    @ .\reduce.jl:46 [inlined]
+ [10] mapfoldl_impl
+    @ .\reduce.jl:42 [inlined]
+ [11] mapfoldl
+    @ .\reduce.jl:173 [inlined]
+ [12] mapreduce
+    @ .\reduce.jl:306 [inlined]
+ [13] sum
+    @ .\reduce.jl:535 [inlined]
+ [14] sum
+    @ .\reduce.jl:564 [inlined]
+ [15] (::var"#evaluate_group!#13"{Dict{Tuple, Vector{Vector{Int64}}}, Vector{Float64}, Vector{Vector{Float64}}, GeneralizedBDModel{Vector{MarkedBranchingMechanism{Float64, Vector{BranchingOutcome{Float64}}}}}, Vector{Tuple{Float64, Float64}}, Vector{Float64}, MersenneTwister})(key::Tuple{Int64, Int64, Int64})
+    @ Main C:\Users\jc213439\Documents\BDUtils.jl\validation\cumulative_calibration.jl:92
+ [16] cumulative_calibration(; replicates::Int64, seed::Int64)
+    @ Main C:\Users\jc213439\Documents\BDUtils.jl\validation\cumulative_calibration.jl:108
+ [17] top-level scope
+    @ C:\Users\jc213439\Documents\BDUtils.jl\validation\cumulative_calibration.jl:119
+ [18] include(mod::Module, _path::String)
+    @ Base .\Base.jl:309
+ [19] exec_options(opts::Base.JLOptions)
+    @ Base .\client.jl:344
+ [20] _start()
+    @ Base .\client.jl:577
+in expression starting at C:\Users\jc213439\Documents\BDUtils.jl\validation\cumulative_calibration.jl:117

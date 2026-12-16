@@ -1,0 +1,26 @@
+Independent genealogy calibration
+  200 Yule trees with terminal sampling and 200 mixed birth, death and serial
+  sampling histories. Randomized posterior rank KS statistics were at most
+  0.063. Joint event frequency differences were -0.025 and 0.01. The run
+  peaked at 1,172,127,744 bytes working set under the 2 GiB cap.
+  See genealogy-calibration-mixed-20261216.log.
+
+Overlapping cumulative calibration
+  400 complete histories with two overlapping windows and a removing survey.
+  The derivative backward filter evaluates exact population constraints as
+  perfect non-removing surveys. Rank KS statistics were 0.033, 0.030 and 0.059.
+  The joint event frequency difference was -0.0046. Peak working set was
+  1,058,443,264 bytes. See cumulative-calibration-400-20261216.log.
+  Eight focused checks compare constrained likelihoods with analytical
+  smoothing and a finite-state reference. See calibration-constraints-20261216.log.
+  Earlier forward-expression calibration exceeded the 2 GiB cap, including
+  record counts (1,0) and survey count 2. The grouped attempt was stopped
+  after identifying that bottleneck. The backward route avoids that graph.
+  Earlier logs retain the time, memory, API and missing-key failures.
+
+Repeated presence compression
+  201 focused assertions passed. For eight identical surveys the compressed
+  dimension was 9 and the expanded dimension was 256. Warm construction
+  allocated 43,640 and 18,840,565 bytes respectively. These are cumulative
+  allocations. The benchmark process peaked at 792,846,336 bytes.
+  See repeated-presence-benchmark-fixed-20261216.log.

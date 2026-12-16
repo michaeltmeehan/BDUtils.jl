@@ -22,6 +22,8 @@ include("generalized/aggregation_recovery.jl")
 include("generalized/positive_divided_difference.jl")
 include("generalized/divided_markers.jl")
 include("generalized/positive_matrix_likelihood.jl")
+include("generalized/repeated_presence.jl")
+include("generalized/calibration_constraints.jl")
 include("generalized/analytical_c2e.jl")
 
 @testset "C3a rational likelihood primitives" begin

@@ -2,6 +2,22 @@
 
 This is a scoped comparison, not an exhaustive priority search or a proof review.
 
+- [Manceau et al. 2021](https://pubmed.ncbi.nlm.nih.gov/32739241/) derive
+  ancestral population distributions conditional on a reconstructed tree and
+  occurrence record. This is the direct predecessor for the population
+  smoothing calculations. The code also handles the documented survey and
+  cumulative count schedules.
+- [Gupta et al. 2020](https://www.normalesup.org/~manceau/files/GuptaEtAl_2020_preprint.pdf)
+  derive the joint tree and occurrence density for a homogeneous model.
+  Comparisons require matching removal, root conditioning and tree measure.
+- [Zarebski et al. 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC8903285/)
+  introduce the TimTam approximation for joint phylogenetic and epidemiological
+  data. [Zarebski et al. 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12134936/)
+  develop inference with genomic and time series data. The aggregation study
+  here compares the specified count and scheduled laws under matched rates.
+  It does not reproduce a complete TimTam analysis or establish comparative
+  runtime or parameter recovery on its empirical datasets.
+
 - [Birth and death processes in phylogenetics and population genetics](https://pmc.ncbi.nlm.nih.gov/articles/PMC11867164/)
   reviews linear birth–death population laws and ancestral trees. The basic
   branching PGFs and tree conventions therefore belong to an established field.

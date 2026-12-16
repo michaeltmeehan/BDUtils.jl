@@ -19,7 +19,10 @@ assumptions remain the reference; numerical agreement is not a proof.
 | R29–R33 | Experimental implementation | [Matrix realizations](positive_matrix_realizations.md) cover Toeplitz lifts, intervals, points, thresholds and finite-state reporting. General overlapping matrix markers remain provisional. |
 | R34–R36 | Experimental implementation | Riccati ODE comparison, Kronecker pairing and phase sampling under a subcritical product. Dense matrices and forward conversion can be expensive. |
 | R37 | Computational examples and recorded derivation | Exact rational Hankel ranks and presence growth benchmarks. No universal bound on representation complexity. |
-| R38–R39 | Partial | Hybrid compression remains provisional. Comparative tests and capped resource measurements exist; broad stability and performance studies remain open. |
+| R38–R39 | Partial | Exact compression for identical static non-removing presence surveys is implemented and benchmarked. General hybrid compression remains provisional. Broader stability and performance studies remain open. |
+
+[Independent history calibration and compression measurements](../../validation/calibration-and-compression-20261216.status.txt)
+cover pruned genealogies and overlapping cumulative records.
 
 Run commands and numerical tolerances are recorded in the
 [progress register](overnight_development_progress.md) and validation files.

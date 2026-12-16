@@ -47,6 +47,36 @@ function _pmat_scale(L,c)
     PositiveMatrixLikelihood(c*L.a,L.T,L.b)
 end
 matrix_constant(u::Real=1,c::Real=1)=PositiveMatrixLikelihood([c],reshape([u],1,1),[1])
+
+"""Compress independent non-removing presence surveys on a static population.
+
+Equal detection probabilities share a state recording how many surveys still
+have no detection. Each additional individual independently leaves each of
+those surveys undetected with probability `1-p`. The resulting realization
+has dimension `prod(length(group)+1)` over equal-probability groups.
+"""
+function matrix_repeated_presence(probabilities::AbstractVector{<:Real};max_dimension::Integer=512)
+    all(p->isfinite(p)&&0<=p<=1,probabilities) || throw(ArgumentError("invalid detection probability"))
+    groups=Dict{BigFloat,Int}()
+    for p in probabilities
+        q=BigFloat(p); groups[q]=get(groups,q,0)+1
+    end
+    dimension=prod((big(n)+1 for n in values(groups));init=big(1))
+    0<dimension<=max_dimension || throw(ArgumentError("positive matrix dimension limit exceeded"))
+    a=BigFloat[1]; T=reshape(BigFloat[1],1,1); b=BigFloat[1]
+    for (p,n) in sort!(collect(groups);by=first)
+        q=1-p
+        block=zeros(BigFloat,n+1,n+1)
+        for m in 0:n, j in 0:m
+            block[m+1,j+1]=binomial(big(m),j)*q^j*p^(m-j)
+        end
+        start=zeros(BigFloat,n+1); finish=zeros(BigFloat,n+1)
+        start[end]=1; finish[1]=1
+        a=kron(a,start); T=kron(T,block); b=kron(b,finish)
+    end
+    PositiveMatrixLikelihood(a,T,b;max_dimension)
+end
+
 function matrix_endpoint(i::Integer)
     i>=0 || throw(ArgumentError("negative endpoint"))
     d=i+1; _pmat_dim(d,512)

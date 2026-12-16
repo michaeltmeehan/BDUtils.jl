@@ -1,0 +1,2 @@
+(replicates = 200, seed = 20261216, rate = 0.8, rho = 0.45, rank_ks = [0.061408807097417806, 0.06261200832624159], rank_mean = [0.5099516820643301, 0.48357241181074234], coverage = [0.985, 1.0], joint_difference = -0.025, empty_frequency = 0.33, empty_probability = 0.3544971533119573, max_tail_bound = 1.0283581091541371e-16)
+(rank_limit = 0.13784867119002348, joint_limit = 0.27569734238004695) peak_working_set_bytes=1088491520

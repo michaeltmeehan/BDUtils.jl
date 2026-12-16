@@ -427,3 +427,20 @@ comparisons; see [fixture results](../../validation/cumulative-c2e-fixtures-2026
   See [final status](../../validation/final-verification-20261216.status.txt)
   and [full regression output](../../validation/full-regression-6521e1f-20261216.err.log).
 - Subsequent commits update documentation and verification records only.
+## Independent calibration and repeated presence compression
+
+- Added complete individual histories and independent pruning for terminal
+  Yule trees and mixed birth, death, serial sampling and terminal surveys.
+  Each regime used 200 histories. Posterior rank KS statistics were at most
+  0.063 and joint event differences were -0.025 and 0.01.
+- Added 400-history cumulative calibration with overlapping windows and an
+  intervening removing survey. The derivative backward filter evaluates
+  population constraints using perfect non-removing surveys. Eight focused
+  comparisons checked these likelihoods against smoothing and finite state.
+- The earlier forward-expression calibration exceeded the memory cap for
+  some records. The backward approach completed under the cap. See
+  [calibration status](../../validation/calibration-and-compression-20261216.status.txt).
+- Added exact compression for groups of identical independent non-removing
+  presence surveys on a static population. The grouped matrix passed 201
+  checks. Eight identical surveys used 9 phases versus 256 in the expanded
+  construction. General dynamic compression remains provisional.
