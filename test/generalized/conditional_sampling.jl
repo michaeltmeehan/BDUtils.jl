@@ -167,6 +167,16 @@ using Test, BDUtils, Random, LinearAlgebra
         only(occurrence_path.latent_outcomes).outcome.offspring==1
     @test all(s->s.hidden==2,occurrence_path.states)
     @test occurrence_path.loglik≈log(2*0.2)
+    reconstructed_occurrence_path=analytical_birth_death_trajectory_sample(MersenneTwister(7252),
+        0.0,0.0,2,[LikelihoodObservation(0.5,:occurrence;mechanism=:retained,
+            source=:reconstructed,removal=:retained)],1.0;
+        initial_lineages=1,occurrence_mechanisms=[retained_occurrence])
+    @test only(reconstructed_occurrence_path.latent_outcomes).outcome.source==:reconstructed
+    @test only(reconstructed_occurrence_path.latent_outcomes).outcome.offspring==1
+    @test all(s->s.hidden==2&&s.k==1&&s.total==3,reconstructed_occurrence_path.states)
+    # With k>0 the genealogy interval also records the no-event competing
+    # hazard for this complementary channel across the full unit interval.
+    @test reconstructed_occurrence_path.loglik≈log(0.2)-0.6
     @test_throws ArgumentError analytical_birth_death_trajectory_sample(MersenneTwister(7251),
         0.0,0.0,2,occurrence_record,1.0;occurrence_mechanisms=[MarkedBranchingMechanism(
             :invalid,0.2,[BranchingOutcome(0,0.5),BranchingOutcome(2,0.5)];role=ComplementarySampling)])

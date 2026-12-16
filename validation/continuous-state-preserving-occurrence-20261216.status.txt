@@ -7,9 +7,9 @@ A static population of two hidden individuals is conditioned on one exact retain
 ## Independent check
 
 - Exact occurrence density: `2 * 0.2 = 0.4`; trajectory `loglik` equals `log(0.4)`.
-- The path reports a sampled hidden-source, offspring-one outcome at `t=0.5`; all hidden states remain two.
+- The hidden-source path reports the offspring-one outcome at `t=0.5`; its density is 0.4 and all hidden states remain two. A reconstructed-source path with `k=1` reports the same event class, keeps hidden/total states at 2/3, and matches `log(0.2)-0.6`, including the documented genealogy competing-hazard factor.
 - Mechanisms with a state-changing outcome are rejected by this continuous trajectory API.
-- Focused conditional suite: **3,152/3,152 passed** (10m33.5s).
-- Full `Pkg.test()` passed with **21,874 assertions** (conditional summary 10m54.6s).
+- Focused conditional suite: **3,156/3,156 passed** (8m46.4s).
+- Full `Pkg.test()` passed with **21,878 assertions**, including the reconstructed-source extension; conditional summary was 10m24.2s.
 
 The API still does not simulate unobserved occurrence histories or state-changing occurrence bridges.
