@@ -1,0 +1,9 @@
+# Full regression — R16 exact-occurrence joint path milestone
+
+Date: 2026-12-16
+Commit under test: `c218cd3` (`Validate occurrence conditioned joint paths`).
+Command: `julia --project=. -e 'using Pkg; Pkg.test()'` via equivalent Julia script invocation.
+Result: exit code 0; **21,885 assertions passed**.
+Conditional sampling summary: **3,163/3,163 passed** (14m16.7s).
+Package summary: BDUtils constant-rate core **9,337/9,337 passed**; package test runner reported `BDUtils tests passed`.
+Logs were captured under the system temporary directory and are not required for reproduction.
