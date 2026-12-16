@@ -481,6 +481,79 @@ using Test, BDUtils, Random, LinearAlgebra
     mixed_bffs_cdf=cumsum(cumsum(mixed_bffs_empirical,dims=1),dims=2)
     @test maximum(abs.(mixed_cdf.-mixed_bffs_cdf))<0.09
 
+    # R16 joint two-time path check with an exact occurrence event between
+    # queries. Build the independent joint law from finite-state interval
+    # propagators and the directly enumerated occurrence observation matrix.
+    occurrence_joint_model=GeneralizedBDModel([
+        MarkedBranchingMechanism(:birth,0.35,[BranchingOutcome(2,1.0)];role=DemographicEvent),
+        MarkedBranchingMechanism(:death,0.2,[BranchingOutcome(0,1.0)];role=DemographicEvent),
+        MarkedBranchingMechanism(:sample,0.4,
+            [BranchingOutcome(0,0.3),BranchingOutcome(1,0.7)];role=ComplementarySampling)],0)
+    occurrence_joint_event=LikelihoodObservation(0.5,:occurrence;mechanism=:sample,source=:hidden)
+    occurrence_joint_record=[occurrence_joint_event]
+    function occurrence_joint_reference(cutoff)
+        K=Matrix(finite_state_propagator(population_generator(occurrence_joint_model,0.0,cutoff),0.25))
+        J=Matrix(observation_operator(occurrence_joint_model,occurrence_joint_event,cutoff;k=0))
+        initial=zeros(cutoff+1); initial[3]=1.0
+        at_t1=K*initial
+        terminal_row=K[3,:]
+        joint=zeros(cutoff+1,cutoff+1)
+        for n1 in 0:cutoff
+            pre_event=K[:,n1+1].*at_t1[n1+1]
+            at_t2=K*(J*(K*pre_event))
+            joint[n1+1,:].=at_t2.*terminal_row
+        end
+        joint./=sum(joint)
+        joint
+    end
+    occurrence_joint_lo=occurrence_joint_reference(35)
+    occurrence_joint_hi=occurrence_joint_reference(55)
+    occurrence_joint_ref_cdf=cumsum(cumsum(occurrence_joint_hi,dims=1),dims=2)
+    @test maximum(abs.(cumsum(cumsum(occurrence_joint_lo,dims=1),dims=2).-
+        occurrence_joint_ref_cdf[1:size(occurrence_joint_lo,1),1:size(occurrence_joint_lo,2)]))<1e-8
+    occurrence_joint_bffs=[analytical_bffs_trajectory_sample(MersenneTwister(45_000+i),
+        occurrence_joint_model,positive_forward(positive_monomial(1.0,2)),
+        occurrence_joint_record,1.0;query_times=[0.25,0.75],
+        terminal_likelihood=backward_fixed_endpoint(2),max_population=55,max_next=55,
+        tail_tolerance=1e-10,allow_approximation=true) for i in 1:120]
+    occurrence_joint_ffbs=[analytical_ffbs_trajectory_sample(MersenneTwister(46_000+i),
+        occurrence_joint_model,positive_forward(positive_monomial(1.0,2)),1.0;
+        observations=occurrence_joint_record,query_times=[0.25,0.75],
+        terminal_likelihood=backward_fixed_endpoint(2),max_population=55,max_previous=55,
+        tail_tolerance=1e-10,allow_approximation=true) for i in 1:120]
+    function occurrence_path_pairs(paths,direction)
+        pairs=Tuple{Int,Int}[]
+        for path in paths
+            if direction==:bffs
+                push!(pairs,(only(filter(s->s.time==0.25&&s.phase==:pre,path.states)).hidden,
+                    only(filter(s->s.time==0.75&&s.phase==:pre,path.states)).hidden))
+            else
+                push!(pairs,(only(filter(s->s.time==0.25,path.states)).post.hidden,
+                    only(filter(s->s.time==0.75,path.states)).post.hidden))
+            end
+        end
+        pairs
+    end
+    function occurrence_joint_error(paths,direction)
+        pairs=occurrence_path_pairs(paths,direction)
+        empirical=zeros(size(occurrence_joint_hi))
+        for (n1,n2) in pairs
+            empirical[n1+1,n2+1]+=1/length(pairs)
+        end
+        empirical_cdf=cumsum(cumsum(empirical,dims=1),dims=2)
+        maximum(abs.(empirical_cdf.-occurrence_joint_ref_cdf))
+    end
+    @test all(path->last(filter(s->s.time==1.0,path.states)).hidden==2,occurrence_joint_bffs)
+    @test all(path->length(path.latent_outcomes)==1&&path.latent_outcomes[1].time==0.5&&
+        path.latent_outcomes[1].outcome.offspring in (0,1),occurrence_joint_bffs)
+    @test all(path->last(filter(s->s.time==1.0,path.states)).post.hidden==2,occurrence_joint_ffbs)
+    @test all(path->length(path.latent_outcomes)==1&&path.latent_outcomes[1].time==0.5&&
+        path.latent_outcomes[1].outcome.offspring in (0,1),occurrence_joint_ffbs)
+    # A 95% Hoeffding/union-bound radius over the 56×56 joint-CDF grid is
+    # 0.221 for n=120; 0.25 leaves room for the negligible cutoff tail.
+    @test occurrence_joint_error(occurrence_joint_bffs,:bffs)<0.25
+    @test occurrence_joint_error(occurrence_joint_ffbs,:ffbs)<0.25
+
     ffbs_draws=[analytical_ffbs_trajectory_sample(MersenneTwister(i),yule,
         positive_forward(positive_monomial(1.0,1)),T;query_times=[t],
         terminal_likelihood=backward_fixed_endpoint(2),max_population=8,max_previous=8,

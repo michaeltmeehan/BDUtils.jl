@@ -1,0 +1,16 @@
+# R16 two-time occurrence joint path validation — 2026-12-16
+
+## Scenario and independent oracle
+
+A linear birth-death process has per-capita birth rate 0.35 and death rate 0.2. A complementary sampling mechanism with rate 0.4 has offspring-zero probability 0.3 and offspring-one probability 0.7. Starting at hidden population 2, condition on an exact hidden-source occurrence at time 0.5 and terminal hidden population 2 at time 1. Compare hidden populations at query times 0.25 and 0.75.
+
+The independent oracle composes finite-state interval propagators with the directly enumerated occurrence observation matrix, then conditions on the terminal state. References at cutoffs 35 and 55 agree on the common joint CDF grid within `1e-8`; an exploratory 100-path reproduction measured a difference of `6.66e-16`.
+
+## Validation
+
+- Seeded trajectory draws: 120 FFBS paths and 120 BFFS paths; each reproduces the exact occurrence event class and terminal endpoint.
+- Compare the full two-time joint CDF in both directions with the independent finite-state law. For 120 draws and 56×56 CDF entries, the 95% Hoeffding/union-bound radius is 0.221; acceptance band is 0.25.
+- Focused conditional suite: **3,163/3,163 passed** in 14m40.0s.
+- Full `Pkg.test()`: exit code 0; **21,885 assertions passed**, conditional summary **3,163/3,163** in 14m16.7s.
+
+This closes one mixed exact-occurrence joint-law case for both sampling directions. It does not establish joint-law agreement across all observation event classes or schedules.
