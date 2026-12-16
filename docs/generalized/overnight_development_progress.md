@@ -418,3 +418,12 @@ comparisons; see [fixture results](../../validation/cumulative-c2e-fixtures-2026
   Its independent joint law covers survey removal and event side. All 43
   assertions passed under a 2 GiB working set cap; observed peak was
   1,088,057,344 bytes. See [test output](../../validation/rare-cumulative-callable-20261216.log).
+
+## Final verification
+
+- Archive `6521e1f` passed `Pkg.test()` with 33,546 assertions, including the
+  rare cumulative test and aggregation recovery checks.
+- Precompilation, package loading and the full checkpoint diff check passed.
+  See [final status](../../validation/final-verification-20261216.status.txt)
+  and [full regression output](../../validation/full-regression-6521e1f-20261216.err.log).
+- Subsequent commits update documentation and verification records only.

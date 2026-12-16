@@ -41,5 +41,9 @@ novelty assessment remain outstanding.
 
 ## Final verification
 
-Final regression and package loading evidence is recorded in the validation
-directory and linked from the progress register.
+Archive `6521e1f` passed all 33,546 regression assertions. Precompilation,
+package loading and the checkpoint diff check passed. See the
+[final status](../../validation/final-verification-20261216.status.txt) and
+[regression output](../../validation/full-regression-6521e1f-20261216.err.log).
+The [scoped literature comparison](aim1_literature_comparison.md) identifies
+related methods and the limits of the novelty assessment.

@@ -1,0 +1,8 @@
+Pkg.test: exit 0, archive 6521e1f, Julia 1.13.3.
+33,546 passing assertions. See full-regression-6521e1f-20261216.err.log.
+The archive used the local TreeSim.jl checkout and the local manifest;
+relative TreeSim paths were adjusted to the same checkout in the archive.
+Subsequent changes are documentation and validation records only.
+
+Pkg.precompile and using BDUtils: exit 0, BDUtils loaded successfully.
+git diff --check from 22991a35338b4814133d801edf4982d890741d90: exit 0.
