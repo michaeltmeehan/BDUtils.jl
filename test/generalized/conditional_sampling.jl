@@ -154,6 +154,23 @@ using Test, BDUtils, Random, LinearAlgebra
         post.hidden==pre.hidden-only(path.latent_outcomes).outcome.hidden_removed
     end,scheduled_paths)
 
+    # Exact-time retained occurrences are simulated as state-preserving
+    # observations; their density changes the record likelihood, not N(t).
+    retained_occurrence=MarkedBranchingMechanism(:retained,0.2,
+        [BranchingOutcome(1,1.0)];role=ComplementarySampling)
+    occurrence_record=[LikelihoodObservation(0.5,:occurrence;mechanism=:retained,
+        source=:hidden,removal=:retained)]
+    occurrence_path=analytical_birth_death_trajectory_sample(MersenneTwister(7250),
+        0.0,0.0,2,occurrence_record,1.0;occurrence_mechanisms=[retained_occurrence])
+    @test only(occurrence_path.latent_outcomes).time==0.5
+    @test only(occurrence_path.latent_outcomes).outcome.source==:hidden &&
+        only(occurrence_path.latent_outcomes).outcome.offspring==1
+    @test all(s->s.hidden==2,occurrence_path.states)
+    @test occurrence_path.loglik≈log(2*0.2)
+    @test_throws ArgumentError analytical_birth_death_trajectory_sample(MersenneTwister(7251),
+        0.0,0.0,2,occurrence_record,1.0;occurrence_mechanisms=[MarkedBranchingMechanism(
+            :invalid,0.2,[BranchingOutcome(0,0.5),BranchingOutcome(2,0.5)];role=ComplementarySampling)])
+
     # A random finite initial population law is sampled from its origin
     # posterior; with a static process and no observations this is the prior.
     random_initial=positive_forward(positive_sum(positive_monomial(0.4,1),

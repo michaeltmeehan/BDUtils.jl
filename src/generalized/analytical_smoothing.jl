@@ -243,7 +243,9 @@ observation or query boundaries conditional on the later record, and
 `birth_death_endpoint_bridge_sample` fills each interval with a continuous-time
 Doob bridge. Supported scheduled observations are finite count, survey,
 unrecorded survey, presence, absence and threshold records. Genealogy and exact
-continuous-occurrence records are not included.
+continuous occurrence observations are supported only when their supplied
+`occurrence_mechanisms` have offspring-one (state-preserving) outcomes.
+Genealogy and state-changing occurrence paths are not included.
 """
 function analytical_birth_death_trajectory_sample(rng::AbstractRNG,birth_rate,
         death_rate,initial_population::Union{Integer,PositiveForwardLikelihood},observations::AbstractVector{<:LikelihoodObservation},
@@ -251,6 +253,7 @@ function analytical_birth_death_trajectory_sample(rng::AbstractRNG,birth_rate,
         terminal_likelihood::BackwardLikelihood=backward_basis(1.0,0),
         max_next::Integer=10000,tail_tolerance::Real=1e-10,
         allow_approximation::Bool=false,max_initial_population::Integer=max_next,
+        occurrence_mechanisms::AbstractVector{<:MarkedBranchingMechanism}=MarkedBranchingMechanism[],
         time_tolerance::Real=1e-10,
         max_bisections::Integer=128,max_events::Integer=100000)
     isfinite(origin)&&isfinite(horizon)&&origin<=horizon || throw(ArgumentError("invalid trajectory interval"))
@@ -258,12 +261,19 @@ function analytical_birth_death_trajectory_sample(rng::AbstractRNG,birth_rate,
         0<=initial_population<=typemax(Int) || throw(ArgumentError("initial population must fit nonnegative Int"))
     end
     0<=initial_lineages<=typemax(Int) || throw(ArgumentError("initial lineage count must fit nonnegative Int"))
-    supported=(:count,:survey,:unrecorded_survey,:presence,:absence,:threshold)
+    supported=(:count,:survey,:unrecorded_survey,:presence,:absence,:threshold,:occurrence)
     all(o->o.kind in supported,observations) ||
-        throw(ArgumentError("continuous birth-death trajectories support scheduled survey observations only"))
-    model=GeneralizedBDModel(MarkedBranchingMechanism[
+        throw(ArgumentError("continuous trajectories support scheduled surveys and state-preserving occurrence observations only"))
+    all(m->all(o->o.offspring==1 && isempty(o.marks),m.outcomes),occurrence_mechanisms) ||
+        throw(ArgumentError("continuous trajectory occurrence mechanisms must have only unmarked offspring-one outcomes"))
+    mechanisms=MarkedBranchingMechanism[
         MarkedBranchingMechanism(:birth,birth_rate,[BranchingOutcome(2,1.0)];role=DemographicEvent),
-        MarkedBranchingMechanism(:death,death_rate,[BranchingOutcome(0,1.0)];role=DemographicEvent)],0)
+        MarkedBranchingMechanism(:death,death_rate,[BranchingOutcome(0,1.0)];role=DemographicEvent)]
+    length(Set(m.name for m in occurrence_mechanisms))==length(occurrence_mechanisms) &&
+        all(m->m.role==ComplementarySampling && !(m.name in (:birth,:death)),occurrence_mechanisms) ||
+        throw(ArgumentError("occurrence mechanisms must use ComplementarySampling role and unique non-demographic names"))
+    append!(mechanisms,occurrence_mechanisms)
+    model=GeneralizedBDModel(mechanisms,0)
     initial=initial_population isa PositiveForwardLikelihood ? initial_population :
         positive_forward(positive_monomial(1.0,initial_population))
     result=analytical_smooth(model,initial,observations,horizon;origin,query_times,initial_lineages,
