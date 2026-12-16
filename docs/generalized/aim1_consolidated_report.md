@@ -13,6 +13,10 @@ backward representations. The matrix backend supports finite-state reports
 and subcritical phase sampling. General overlapping matrix markers and
 hybrid compression remain provisional.
 
+Population-only unmarked binary demographic mechanisms can also be recorded
+as exact events. Their analytical likelihoods and finite-state kernels are
+documented in [analytical likelihoods](analytical_likelihoods.md).
+
 ## Validation
 
 The [acceptance checklists](acceptance_checklists.md) record supported
@@ -34,23 +38,39 @@ records rank diagnostics, resource limits and the repeated presence benchmark.
 The cumulative calibration uses the derivative backward route after the
 forward expression exceeded its memory cap on some records.
 
+An [independent equation comparison](aim1_literature_comparison.md)
+matches the Manceau-style constant-rate likelihood and selected population
+probabilities to numerical precision after aligning event conventions.
+[Rare mixed bridges](../../validation/rare-mixed-bridges-20261216.log)
+cover callable and piecewise rates with 40 paths per regime. The
+[presence backend comparison](../../validation/presence-backend-comparison-20261216.log)
+measures construction cost and rare-probability error for three
+representations. A [higher-precision derivative run](../../validation/presence-derivative512-20261216.log)
+checks the effect of cancellation.
+
+Eight [cumulative backward stress cases](../../validation/cumulative-backward-stress-20261216.log)
+cover overlapping counts, heterogeneous surveys and populations up to 24.
+The largest log-likelihood discrepancy was 6.94e-9.
+
 ## Limits
 
 Long observation schedules and overlapping cumulative windows exceeded
 the measured resource caps. Expression graphs and positive matrix lifts
 can grow rapidly. The stress results retain failures and reference cutoff
 refinements. No uniform speed, stability or dimension advantage is established.
-Broader mixed rare endpoint tests and computational comparisons remain open.
+Larger mixed rare-endpoint studies and broader computational comparisons
+remain open. The recorded-demographic extension excludes genealogy,
+nonbinary events and continuous paths.
 
-The mathematical arguments are recorded in the specifications and checked
-numerically in selected domains. Personal proof review and literature
-novelty assessment remain outstanding.
+The [internal mathematical review](mathematical_review.md) records arguments
+and conditions for R01–R39. Independent human proof review and broader
+literature novelty assessment remain outstanding.
 
 ## Final verification
 
-Archive `6521e1f` passed all 33,546 regression assertions. Precompilation,
+Archive `2ca4286` passed all 33,806 regression assertions. Precompilation,
 package loading and the checkpoint diff check passed. See the
-[final status](../../validation/final-verification-20261216.status.txt) and
-[regression output](../../validation/full-regression-6521e1f-20261216.err.log).
+[final status](../../validation/final-verification-2ca4286-20261216.status.txt) and
+[regression output](../../validation/full-regression-2ca4286-20261216.err.log).
 The [scoped literature comparison](aim1_literature_comparison.md) identifies
 related methods and the limits of the novelty assessment.

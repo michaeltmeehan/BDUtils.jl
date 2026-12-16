@@ -46,3 +46,12 @@ This changes the likelihood for a retained occurrence even when the
 population is static. State-changing outcomes are sampled jointly with the
 remaining record. Other branching mechanisms and cumulative conditioning
 remain outside this API.
+
+## Rare mixed bridge validation
+
+The [rare mixed bridge study](../../validation/rare-mixed-bridges-20261216.log)
+checks 40 callable-rate and 40 piecewise-rate paths against independently
+computed finite-state population and survey-removal laws. Both cases include
+a removing survey, an exact occurrence and a fixed endpoint. The posterior
+survey removal probability exceeds 0.998 in these cases, limiting evidence
+for ambiguous removal outcomes.

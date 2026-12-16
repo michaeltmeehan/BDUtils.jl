@@ -882,3 +882,11 @@ precision selected from the detection probability.
 
 See [focused validation](../../validation/cumulative-backward-threshold-20261216.status.txt)
 and [benchmark measurements](../../validation/cumulative-smoothing-benchmark-20261216.status.txt).
+
+## Overnight validation evidence
+
+The [consolidated report](aim1_consolidated_report.md) and
+[internal mathematical review](mathematical_review.md) distinguish checked
+computational cases from outstanding independent proof and novelty review.
+The [final regression status](../../validation/final-verification-2ca4286-20261216.status.txt)
+records the tested checkpoint.

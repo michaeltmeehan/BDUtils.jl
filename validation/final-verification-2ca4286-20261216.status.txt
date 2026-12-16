@@ -1,0 +1,9 @@
+Checkpoint 2ca4286
+Pkg.test() on a clean git archive: PASS, 33,806 assertions.
+See full-regression-2ca4286-20261216.err.log.
+The temporary archive's Project.toml and Manifest.toml pointed to the
+existing local TreeSim checkout. An initial attempt adjusted only the
+manifest and failed during Pkg sandbox setup. Adjusting the temporary
+project source path resolved the issue.
+Pkg.precompile() and using BDUtils passed. See precompile-load-20261216.log.
+git diff --check from the original checkpoint through 2ca4286 passed.

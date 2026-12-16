@@ -80,3 +80,13 @@ detection probability. The backward operator uses an adaptive precision
 signed difference of the unconditional survey and lower count events.
 Both support known and unknown removals. Very large thresholds may require
 substantial expression size and precision.
+
+## Additional backward stress measurements
+
+The [eight-case study](../../validation/cumulative-backward-stress-20261216.log)
+compares derivative-backward likelihoods and population constraints with
+finite-state smoothing for overlapping windows, varying rates and
+heterogeneous scheduled observations. Populations range from 1 to 24 and
+recorded counts from 0 to 3. The largest log-likelihood discrepancy was
+6.94e-9. This approach avoids constructing a full forward expression for
+these likelihood queries. General representation growth remains open.

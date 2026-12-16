@@ -436,3 +436,11 @@ likelihood. This is an elementary static-population/self-event law; it does
 not implement a birth-death Doob bridge, analytical FFBS/BFFS over population
 states, or population-changing events. The event-allocation enumeration has an
 explicit `max_allocations` cap.
+
+## Aim 1 overnight delivery
+
+The analytical reconstruction and conditional simulation programme is
+implemented in the domains recorded in the [acceptance checklists](acceptance_checklists.md).
+The [consolidated report](aim1_consolidated_report.md) links the regression
+checkpoint, independent comparisons and resource limitations. General
+overlapping matrix markers and hybrid compression remain provisional.

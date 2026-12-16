@@ -73,7 +73,10 @@ and literature novelty still require personal review.
   frequencies and heterogeneous schedules; limits and failures recorded.
 - [x] Independent complete-history simulation, genealogy pruning, posterior
   rank and joint event calibration, including overlapping cumulative records.
-- [ ] Broad cumulative stress matrix and representation growth mitigation.
+- [x] Eight additional derivative-backward cumulative stress cases cover
+  populations 1–24, overlapping counts 0–3 and heterogeneous scheduled reports.
+  See the [stress measurements](../../validation/cumulative-backward-stress-20261216.log).
+- [ ] General representation-growth mitigation remains open.
 - Domain: measured fixtures only; no universal performance claim.
 - Evidence: integrated-stress logs, full-regression-cumulative-6c95226 and
   cumulative-c2e-fixtures records; cumulative stress status includes
@@ -88,7 +91,9 @@ and literature novelty still require personal review.
   exact occurrence likelihoods. Focused tests: 18/18.
 - Domain: linear birth-death examples and two heterogeneous windows.
   See temporal_aggregation.md and temporal-aggregation-20261216.status.txt for
-  truncation bounds, timing and limitations. Separate peak memory remains open.
+  truncation bounds, timing and limitations. The
+  [resource run](../../validation/aggregation-recovery-resource-20261216.log)
+  recorded peak working set of 814,362,624 bytes.
 
 ## G — observation-domain extensions
 
@@ -130,6 +135,8 @@ and literature novelty still require personal review.
   against expanded matrices and direct probabilities.
 - [x] Measure presence growth and selected stability regimes; see
   positive-growth and positive-stability status records.
+- [x] Compare construction cost and numerical error across three backends
+  for distinct, identical and rare static presence reports.
 - [ ] Broader resource and stability assessment remains open.
 - Domain: subcritical product for phase sampling. General overlapping
   matrix markers and hybrid compression remain provisional.

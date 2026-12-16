@@ -465,3 +465,19 @@ comparisons; see [fixture results](../../validation/cumulative-c2e-fixtures-2026
   reduced rare-case cancellation.
 - The [internal derivation review](mathematical_review.md) records arguments
   for R01–R39. Independent human review and novelty assessment remain open.
+
+## Final regression and expanded cumulative stress
+
+- Archive `2ca4286` passed 33,806 regression assertions. Precompilation,
+  loading and the original-checkpoint diff check passed. See the
+  [verification status](../../validation/final-verification-2ca4286-20261216.status.txt).
+- Eight additional overlapping-window cases passed with populations 1–24,
+  counts 0–3 and heterogeneous scheduled reports. The derivative-backward
+  likelihoods and constrained population probabilities were checked against
+  independent finite-state smoothing. Reference cutoff refinement differed
+  by at most 1e-7 in log likelihood. See the
+  [measurements](../../validation/cumulative-backward-stress-20261216.log).
+- The stress cases used piecewise rates, a 180-second limit and a 2 GiB
+  working-set limit per worker. All eight completed. General dynamic
+  compression, nonbinary recorded events and independent human review
+  remain outside the verified domains.
