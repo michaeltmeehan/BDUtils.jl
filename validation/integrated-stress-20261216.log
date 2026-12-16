@@ -1,0 +1,8 @@
+id=1 n=1 observations=2 duration=1 mode=regular first_seconds=11.062 warm_seconds=0.132204 warm_allocated_bytes=100002348 extraction_seconds=0.908777 extraction_allocated_bytes=682131323 nodes=3897 depth=23 resolvent_multiplicity=133 backward_terms=2 backward_order=2 max_cancellation=1 reference_log_delta=1.06e-10 log_error=1.87e-11 pmf_error=2.78e-11 peak_working_set_bytes=983502848
+id=2 failed limit=memory exit=-1 peak_working_set_bytes=2148896768 error=
+id=3 failed limit=memory exit=-1 peak_working_set_bytes=2170609664 error=
+id=4 failed limit=memory exit=-1 peak_working_set_bytes=2150957056 error=
+id=5 failed limit=memory exit=-1 peak_working_set_bytes=2173743104 error=
+id=6 failed limit=memory exit=-1 peak_working_set_bytes=2148110336 error=
+id=7 failed limit=memory exit=-1 peak_working_set_bytes=2157457408 error=
+id=8 failed limit=memory exit=-1 peak_working_set_bytes=2152452096 error=

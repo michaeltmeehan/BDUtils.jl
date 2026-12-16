@@ -353,3 +353,22 @@ comparisons; see [fixture results](../../validation/cumulative-c2e-fixtures-2026
 - The full archive regression at 04b86b7 failed on an obsolete threshold
   rejection assertion. The assertion now checks the supported likelihood;
   see [regression status](../../validation/full-regression-threshold-legacy-20261216.status.txt).
+
+## Continued work — E resource matrix and B rare callable bridges
+
+- Added isolated stress workers with 180 second and 2 GiB working set limits.
+  The two-observation variable-rate case and two single-observation constant
+  cases agreed with converged finite-state likelihoods and PMFs. Six longer
+  cases exceeded memory; another exceeded time. A final worker encountered
+  a transient precompilation error during concurrent development. These
+  limits prevent treating the analytical representation as uniformly cheap.
+- Resource logs: [variable schedules](../../validation/integrated-stress-20261216.log)
+  and [small schedules](../../validation/integrated-stress-small-20261216.log).
+  Allocations are cumulative; process working sets include Julia and loading.
+  First timings include compilation; warm timings do not isolate every
+  compilation cost. The logs record extraction costs and representation sizes.
+- Added a rare callable pure-birth endpoint test using the independent
+  time-changed Yule order-statistic law. All 8 checks passed.
+- Archive 2ea1348 passed 9,926 assertions before stopping at an undeclared
+  Statistics test dependency. The test target now declares it. Precompilation
+  succeeded; see [failed regression status](../../validation/full-regression-statistics-legacy-20261216.status.txt).

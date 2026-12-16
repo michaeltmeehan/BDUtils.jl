@@ -1,0 +1,5 @@
+Checkpoint 2ea1348, immutable archive, Pkg.test: exit 1.
+Package precompilation succeeded. The test runner stopped after 9926
+passing assertions because Statistics was not declared as a test dependency.
+The current Project.toml declares Statistics in the test target.
+See full-regression-statistics-legacy-20261216.err.log.

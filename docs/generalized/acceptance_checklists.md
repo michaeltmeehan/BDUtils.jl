@@ -21,7 +21,8 @@ and literature novelty still require personal review.
 - [x] Doob bridges, piecewise/callable rates, scheduled surveys, monitored
   removal/retention, reconstructed side branches and genealogy schedules.
 - [x] Independent finite-state, order-statistic and rare constant-rate checks.
-- [ ] Broader rare callable-rate endpoint and mixed-regime stress tests.
+- [x] Rare callable pure-birth endpoint order-statistic check (8/8).
+- [ ] Broader mixed-regime rare endpoint stress tests.
 - Domain: supported linear birth-death and explicitly monitored complementary
   channels; general multi-mechanism paths remain open.
 - Evidence: 3,189 conditional checks, 22,096 full checks at 6c95226.
@@ -63,10 +64,12 @@ and literature novelty still require personal review.
   cumulative smoothing and joint count coefficients.
 - [x] Initial functional/derivative resource measurements for both cumulative
   fixtures; reference cutoff and tolerance records in validation.
-- [ ] Broad stress matrix over observations, windows, rates and sample sizes.
+- [x] Resource-limited stress matrix over population sizes, observation
+  frequencies and heterogeneous schedules; limits and failures recorded.
+- [ ] Broad cumulative stress matrix and representation growth mitigation.
 - Domain: measured fixtures only; no universal performance claim.
-- Evidence: full-regression-cumulative-6c95226 and cumulative-c2e-fixtures
-  records; current milestone focused results and benchmark status.
+- Evidence: integrated-stress logs, full-regression-cumulative-6c95226 and
+  cumulative-c2e-fixtures records. Longer schedules exceeded resource caps.
 - Checkpoint: 6c95226 plus subsequent validation milestone.
 
 ## F — R26–R28 temporal aggregation
