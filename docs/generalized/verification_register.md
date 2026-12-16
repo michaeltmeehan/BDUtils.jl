@@ -1,5 +1,11 @@
 # Aim 1 verification register
 
+Current programme evidence is consolidated in
+[research result validation](research_result_validation.md) and the
+[acceptance checklists](acceptance_checklists.md). The historical C0 mapping
+below records the initial assessment and is superseded where implementation
+and validation have since been added.
+
 Earlier phase-status entries are historical; see the analytical recovery status and evidence near the end of this document for the current implementation.
 
 ## C3b implementation status (partial)

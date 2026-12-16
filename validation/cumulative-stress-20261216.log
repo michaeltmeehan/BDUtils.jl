@@ -1,0 +1,29 @@
+id=1 n=1 count=1 overlap=false first_seconds=17.4688 warm_seconds=0.0633978 allocated_bytes=23179984 extraction_seconds=0.265581 extraction_allocated_bytes=39197225 nodes=6882 depth=28 resolvent_multiplicity=391 backward_terms=2 backward_order=1 active_dimensions=1 max_cancellation=Inf log_error=4.13e-14 cutoff_delta=1.1e-08 pmf_error=4.5e-14 peak_working_set_bytes=1035366400
+id=2 failed limit= exit=1 peak_working_set_bytes=1163612160 error=ERROR: LoadError: reference discrepancy (6.692646437045369e-12, 5.19449649960535e-7, 5.119682455756447e-12)
+Stacktrace:
+ [1] error(s::String)
+   @ Base .\error.jl:44
+ [2] top-level scope
+   @ C:\Users\jc213439\Documents\BDUtils.jl\validation\cumulative_stress.jl:26
+ [3] include(mod::Module, _path::String)
+   @ Base .\Base.jl:309
+ [4] exec_options(opts::Base.JLOptions)
+   @ Base .\client.jl:344
+ [5] _start()
+   @ Base .\client.jl:577
+in expression starting at C:\Users\jc213439\Documents\BDUtils.jl\validation\cumulative_stress.jl:26
+id=3 failed limit= exit=1 peak_working_set_bytes=1426030592 error=ERROR: LoadError: reference discrepancy (9.775187326255264e-10, 2.023077037360821e-5, 6.613637415497919e-10)
+Stacktrace:
+ [1] error(s::String)
+   @ Base .\error.jl:44
+ [2] top-level scope
+   @ C:\Users\jc213439\Documents\BDUtils.jl\validation\cumulative_stress.jl:26
+ [3] include(mod::Module, _path::String)
+   @ Base .\Base.jl:309
+ [4] exec_options(opts::Base.JLOptions)
+   @ Base .\client.jl:344
+ [5] _start()
+   @ Base .\client.jl:577
+in expression starting at C:\Users\jc213439\Documents\BDUtils.jl\validation\cumulative_stress.jl:26
+id=4 n=2 count=2 overlap=false first_seconds=20.9378 warm_seconds=2.04901 allocated_bytes=855847184 extraction_seconds=1.31646 extraction_allocated_bytes=868131563 nodes=293211 depth=46 resolvent_multiplicity=17828 backward_terms=4 backward_order=2 active_dimensions=1 max_cancellation=4.30129 log_error=1.64e-14 cutoff_delta=1.18e-12 pmf_error=1.49e-14 peak_working_set_bytes=1369088000
+id=5 failed limit=memory exit=-1 peak_working_set_bytes=2181214208 error=

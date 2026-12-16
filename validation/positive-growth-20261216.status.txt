@@ -1,0 +1,16 @@
+Command: validation/measure_positive_growth.ps1
+Exit 0. All 14 isolated workers completed; see positive-growth-20261216.log.
+Each process was limited to 120 seconds and 1 GiB working set.
+Peak working sets include Julia startup and package loading.
+
+For P=6 distinct presence surveys: matrix dimension 64, divided terms 1,631,
+derivative terms 64, warm construction 0.113 seconds, 23.5 MB allocated,
+peak working set 862 MB. For identical surveys: dimension 64, divided terms 61,
+derivative terms 7. Values agreed at tested populations.
+The matrix representation was not compressed.
+
+Command: julia --project=. validation/closure_bounds.jl
+Exit 0. Exact rational Hankel determinants were nonzero for dimensions
+2, 4, 8 and 16 with distinct miss probabilities, and 2, 3, 4 and 5
+with identical probabilities. Since H_ij = a' T^i T^j b, its rank cannot
+exceed the realization dimension. This checks the lower bound examples.

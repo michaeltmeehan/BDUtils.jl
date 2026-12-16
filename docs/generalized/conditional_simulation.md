@@ -1,5 +1,12 @@
 # Continuous conditional simulation (R17)
 
+## Current scope
+
+The continuous bridge supports scheduled surveys, recorded occurrences,
+genealogy events, and cumulative count windows in the documented domains.
+See [cumulative smoothing](cumulative_smoothing.md) for the count path API.
+The historical restrictions below describe earlier checkpoints.
+
 `birth_death_endpoint_bridge_sample` simulates a continuous-time linear birth–death path conditioned on fixed initial and terminal hidden populations. It uses analytical linear-fractional transition probabilities in the Doob likelihood ratios and inverts conditional no-jump survival by bisection. Birth and death rates may be constant, piecewise constant, or callable. Returned diagnostics include the largest time bracket, bisection count, survival correction and rate kinds. Zero-probability endpoints, unresolved time precision, exhausted inversion limits and event limits fail explicitly.
 
 `analytical_birth_death_trajectory_sample` adds supported scheduled survey observations and requested query times. It bridges between observation/query boundaries and samples compatible latent survey outcomes. The initial hidden population can be either a fixed integer or a `PositiveForwardLikelihood` PGF. For a PGF initial law, the origin state is sampled from the smoothed origin distribution conditional on all observations and the terminal likelihood.

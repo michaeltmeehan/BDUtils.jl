@@ -1,0 +1,16 @@
+Commands: validation/measure_integrated_stress.ps1
+Worker: validation/cumulative_stress.jl; 120 second, 2 GiB process limits.
+
+Initial run: ID 1 passed; IDs 2 and 3 failed the reference cutoff convergence
+check (log likelihood differences 5.19e-7 and 2.02e-5). ID 4 passed.
+ID 5, the overlapping window case, exceeded the memory limit.
+See cumulative-stress-20261216.log. Reference cutoffs were increased to
+n+40 and n+60 for the refined run; finite cancellation ratios exclude
+zero-likelihood states. IDs 2 and 3 then passed, with log errors 8.88e-16
+and 1.33e-14 and PMF errors 4.5e-15 and 8.05e-16 respectively.
+See cumulative-stress-refined-20261216.log for timings, allocation volumes,
+representation metrics and peak working sets.
+
+The initial ID 4 had 293,211 forward expression nodes by the diagnostic
+count and allocated 856 MB per warm call. Its PMF error was 1.49e-14.
+The tests do not establish a bound on growth or uniform speed.

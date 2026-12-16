@@ -1,0 +1,30 @@
+id=1 first_seconds=3.36893 warm_seconds=0.0031424 allocated_bytes=3710247 relative_error=0 peak_working_set_bytes=793227264
+id=2 first_seconds=2.69383 warm_seconds=0.0001305 allocated_bytes=72808 relative_error=6.56e-97 peak_working_set_bytes=793849856
+id=3 first_seconds=2.90936 warm_seconds=0.0003836 allocated_bytes=303727 relative_error=3.87e-128 peak_working_set_bytes=790577152
+id=4 first_seconds=3.69521 warm_seconds=0.0007521 allocated_bytes=472407 relative_error=8.49e-155 peak_working_set_bytes=805859328
+id=5 failed limit= exit=1 peak_working_set_bytes=895799296 error=ERROR: LoadError: MethodError: no method matching LFTransition(::BigInt, ::BigFloat, ::BigFloat)
+The type `LFTransition` exists, but no method is defined for this combination of argument types when trying to construct it.
+
+Closest candidates are:
+  LFTransition(!Matched::T, ::T, ::T) where T<:AbstractFloat
+   @ BDUtils C:\Users\jc213439\Documents\BDUtils.jl\src\generalized\transitions.jl:6
+
+Stacktrace:
+ [1] (::var"#stability_case##0#stability_case##1"{Int64})()
+   @ Main C:\Users\jc213439\Documents\BDUtils.jl\validation\positive_stability.jl:26
+ [2] setprecision(f::var"#stability_case##0#stability_case##1"{Int64}, ::Type{BigFloat}, prec::Int64; base::Int64)
+   @ Base.MPFR .\mpfr.jl:1214
+ [3] setprecision
+   @ .\mpfr.jl:1213 [inlined]
+ [4] stability_case(id::Int64)
+   @ Main C:\Users\jc213439\Documents\BDUtils.jl\validation\positive_stability.jl:5
+ [5] top-level scope
+   @ .\timing.jl:699
+ [6] include(mod::Module, _path::String)
+   @ Base .\Base.jl:309
+ [7] exec_options(opts::Base.JLOptions)
+   @ Base .\client.jl:344
+ [8] _start()
+   @ Base .\client.jl:577
+in expression starting at C:\Users\jc213439\Documents\BDUtils.jl\validation\positive_stability.jl:40
+id=6 first_seconds=5.23254 warm_seconds=6.49e-05 allocated_bytes=10288 relative_error=0 peak_working_set_bytes=835956736

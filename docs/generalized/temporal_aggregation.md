@@ -55,3 +55,16 @@ Figures: [endpoint TV](../../validation/aggregation_endpoint_tv.svg) and
 [conditional TV](../../validation/aggregation_conditional_tv.svg).
 The table and status are in validation/temporal_aggregation.csv and
 [the experiment status](../../validation/temporal-aggregation-20261216.status.txt).
+# Recovery and path experiment
+
+`validation/aggregation_recovery.jl` simulates continuous records independently
+and fits the count likelihood and scheduled approximation on the same rate
+grid. It reports estimator RMSE, approximate grid likelihood ratio coverage,
+midpoint squared error and interval coverage at the generating parameters,
+and removal times. Midpoint distributions use a two interval augmented
+generator for the continuous model and a natural transition followed by the
+scheduled survey for the approximation. The scheduled removal time is the
+end of the window. See
+[the measured results](../../validation/aggregation-recovery-20261216.status.txt).
+The discrete intervals can be conservative. The finite grid, known other
+parameters and finite sample sizes limit interpretation.

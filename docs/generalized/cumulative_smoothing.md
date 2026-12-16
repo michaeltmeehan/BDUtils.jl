@@ -1,5 +1,14 @@
 # Analytical cumulative smoothing and bridges
 
+## Current scope
+
+Functional and derivative backward backends support cumulative windows and
+their smoothing and boundary sampling. Continuous bridges support compatible
+population/count changes, scheduled records and genealogy events. See the
+[positive divided backend](positive_divided_differences.md) for its separate
+experimental domain. The historical description below records the original
+functional construction.
+
 `analytical_cumulative_smooth(model, initial, observations, windows, horizon)`
 uses bounded marker coefficients and untruncated population PGFs. Windows
 are half open. At a boundary the forward message is propagated, new

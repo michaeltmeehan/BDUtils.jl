@@ -21,7 +21,8 @@ and literature novelty still require personal review.
 - [x] Doob bridges, piecewise/callable rates, scheduled surveys, monitored
   removal/retention, reconstructed side branches and genealogy schedules.
 - [x] Independent finite-state, order-statistic and rare constant-rate checks.
-- [x] Rare callable pure-birth endpoint order-statistic check (8/8).
+- [x] Rare callable pure-birth order-statistic and birth-death time-change
+  endpoint checks (12/12).
 - [ ] Broader mixed-regime rare endpoint stress tests.
 - Domain: supported linear birth-death and explicitly monitored complementary
   channels; general multi-mechanism paths remain open.
@@ -69,7 +70,9 @@ and literature novelty still require personal review.
 - [ ] Broad cumulative stress matrix and representation growth mitigation.
 - Domain: measured fixtures only; no universal performance claim.
 - Evidence: integrated-stress logs, full-regression-cumulative-6c95226 and
-  cumulative-c2e-fixtures records. Longer schedules exceeded resource caps.
+  cumulative-c2e-fixtures records; cumulative stress status includes
+  populations 1–8 and count 2. Longer schedules and overlapping windows
+  exceeded resource caps.
 - Checkpoint: 6c95226 plus subsequent validation milestone.
 
 ## F — R26–R28 temporal aggregation
@@ -99,7 +102,9 @@ and literature novelty still require personal review.
 - [x] Compare against derivative basis, enumeration, marked coefficients and
   finite-state smoothing. Focused suites: 3,707 and 518 checks.
 - [x] Implement forward pairing and conditional population extraction.
-- [ ] Broad stability and resource comparisons at high orders remain open.
+- [x] High-order, near coincident node, rare detection and near critical
+  examples checked at 512-bit precision; see positive-stability status.
+- [ ] Uniform stability and broad resource comparisons remain open.
 - Domain: excludes thresholds and known survey removals. See
   [positive divided differences](positive_divided_differences.md).
 
@@ -111,8 +116,9 @@ and literature novelty still require personal review.
   marked coefficients, posterior probabilities and phase draws.
   Focused suite: 4,338 checks.
 - [x] Implement static distinct-pole lower-bound example.
-- [ ] Broader resource and stability assessment remains open; growth
-  measurements are recorded separately.
+- [x] Measure presence growth and selected stability regimes; see
+  positive-growth and positive-stability status records.
+- [ ] Broader resource and stability assessment remains open.
 - Domain: subcritical product for phase sampling. General overlapping
   matrix markers and hybrid compression remain provisional.
   See [matrix realizations](positive_matrix_realizations.md).

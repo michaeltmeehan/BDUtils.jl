@@ -1,0 +1,24 @@
+Command: julia --project=. validation/aggregation_recovery.jl
+Exit 0. Seed 20261216, 100 replicates of 20 records per regime.
+True omega 0.5; grid 0.15:0.05:0.85; nmax=24, ymax=12.
+All 6,000 records used. The likelihood fits use count observations.
+LR coverage uses the approximate chi-square cutoff 3.841459 on the grid.
+Midpoint reconstruction and coverage use the generating parameters, with
+central discrete 95% intervals. Scheduled removals occur at the endpoint.
+
+n=3 lambda=0.4 mu=0.2 r=0.4 delta=1:
+  mean estimate C/S 0.506/0.536; RMSE 0.1118/0.1375; LR coverage 0.93/0.91
+  midpoint MSE 1.1936/1.4539; coverage 0.981/0.921
+  mean observed removal time 0.4926; scheduled time 1
+n=5 lambda=0.6 mu=0.1 r=0 delta=0.5:
+  mean estimate C/S 0.4965/0.495; RMSE 0.085/0.0951; LR coverage 0.96/0.95
+  midpoint MSE 1.0431/1.0611; coverage 0.9805/0.9845; no removals
+n=2 lambda=0.2 mu=0.4 r=1 delta=1:
+  mean estimate C/S 0.523/0.5925; RMSE 0.1583/0.1960; LR coverage 0.94/0.92
+  midpoint MSE 0.5854/0.9347; coverage 0.995/0.9045
+  mean observed removal time 0.4488; scheduled time 1
+
+Measured experiment body: 1.80 seconds, 171,393,260 allocated bytes.
+This excludes compilation and process startup; allocation is not peak RSS.
+These are seeded finite experiments, not general coverage guarantees.
+Independent static removal midpoint oracle: 41 checks passed.

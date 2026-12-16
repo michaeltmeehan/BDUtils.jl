@@ -388,3 +388,21 @@ comparisons; see [fixture results](../../validation/cumulative-c2e-fixtures-2026
   Hybrid compression remains provisional. See the
   [divided basis](positive_divided_differences.md) and
   [matrix](positive_matrix_realizations.md) domain notes.
+- The [growth benchmark](../../validation/positive-growth-20261216.log)
+  completed 14 workers. Six distinct surveys produced 64 matrix states,
+  1,631 divided terms and 64 derivative terms; identical surveys had seven
+  derivative terms. Exact rational Hankel determinants checked the lower
+  bounds. See [growth status](../../validation/positive-growth-20261216.status.txt).
+- Added a seeded three-regime aggregation recovery study with count fits,
+  midpoint errors and coverage, and removal times. All 6,000 simulated
+  records were used. The independent static midpoint oracle passed 41 checks.
+  See [recovery status](../../validation/aggregation-recovery-20261216.status.txt).
+- Rare callable birth-death bridges also passed four time-change checks.
+  The combined rare callable suite passed 12/12.
+- Cumulative stress checks at populations 1, 2, 4 and 8 passed after
+  refining the finite-state cutoffs. The overlapping case exceeded the
+  2 GiB limit. See
+  [cumulative stress status](../../validation/cumulative-stress-20261216.status.txt).
+- Six high precision stability cases passed, including near coincident
+  nodes, rare detection, high order and near critical propagation. See
+  [stability status](../../validation/positive-stability-20261216.status.txt).

@@ -1,5 +1,15 @@
 # Aim 1 generalized implementation plan
 
+## Current programme status
+
+See the [overnight register](overnight_development_progress.md),
+[acceptance checklists](acceptance_checklists.md), and
+[research validation status](research_result_validation.md) for current
+domains and evidence. The phase descriptions below retain their historical
+checkpoint context. The core analytical and conditional interfaces now
+include cumulative counts; the positive backends are experimental.
+Resource limits and remaining verification are tracked per package.
+
 Earlier phase-status entries are historical; see the analytical recovery status and evidence near the end of this document for the current implementation.
 
 ## Purpose and boundary

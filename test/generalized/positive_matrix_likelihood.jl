@@ -1,4 +1,5 @@
 using Test, BDUtils, LinearAlgebra, Random
+include(joinpath(@__DIR__,"..","..","validation","closure_bounds.jl"))
 
 @testset "positive matrix realizations" begin
     for u in (0.0,0.3,1.0), p in (0.0,0.25,1.0), r in (0.0,0.6,1.0), k in 0:2
@@ -109,4 +110,7 @@ using Test, BDUtils, LinearAlgebra, Random
     for i in 0:15
         @test matrix_value(L,i) ≈ prod((1-q^i for q in qs);init=big(1.0))
     end
+    bounds=closure_bounds()
+    @test [x.distinct_lower_bound for x in bounds]==[2,4,8,16]
+    @test [x.identical_lower_bound for x in bounds]==[2,3,4,5]
 end

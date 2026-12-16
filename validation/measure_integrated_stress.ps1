@@ -1,5 +1,5 @@
 param([int[]]$Ids = @(1,2,3,4,5,6,7,8), [int]$TimeoutSeconds = 180,
-      [long]$WorkingSetLimit = 2147483648)
+      [long]$WorkingSetLimit = 2147483648, [string]$Worker = "validation/integrated_stress.jl")
 $ErrorActionPreference = "Stop"
 $julia = (& julia -e 'print(joinpath(Sys.BINDIR, Base.julia_exename()))').Trim()
 foreach ($id in $Ids) {
@@ -10,7 +10,7 @@ foreach ($id in $Ids) {
     $psi.CreateNoWindow = $true
     $psi.RedirectStandardOutput = $true
     $psi.RedirectStandardError = $true
-    foreach ($arg in @("--project=.", "validation/integrated_stress.jl", "$id")) {
+    foreach ($arg in @("--project=.", $Worker, "$id")) {
         [void]$psi.ArgumentList.Add($arg)
     }
     $process = [System.Diagnostics.Process]::Start($psi)

@@ -1,0 +1,11 @@
+Command: validation/measure_integrated_stress.ps1
+Worker: validation/positive_stability.jl; IDs 1 through 6.
+The initial run passed IDs 1, 2, 3, 4 and 6. ID 5 failed to construct an
+LFTransition because its first literal was BigInt. The literal was corrected
+and ID 5 passed in the refined run.
+
+Cases: population 1,000 with order 12; nearly coincident nodes with a
+512-bit barycentric reference; detection 1e-30; order 30; near critical
+resolvent; perfect terminal sampling. All passed the relative error limit
+1e-60 (or absolute error for zero). Peak working sets and allocation volumes
+are in the two logs. This does not establish uniform numerical stability.

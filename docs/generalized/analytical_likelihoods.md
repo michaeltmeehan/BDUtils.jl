@@ -228,3 +228,12 @@ coefficient-by-coefficient with the independently augmented finite-state
 generator for tested populations 0–12 and counts 0–4. It does not propagate
 population-changing events or implement general cumulative backward
 recursion/smoothing.
+# Current analytical interfaces
+
+The noncumulative smoother uses the derivative backward basis. Cumulative
+inference supports functional and derivative adjoints; see
+[cumulative smoothing](cumulative_smoothing.md). Threshold surveys are
+supported by the core backend. Experimental positive alternatives are
+documented in [divided differences](positive_divided_differences.md) and
+[matrix realizations](positive_matrix_realizations.md).
+The historical recovery notes below describe earlier checkpoints.

@@ -20,3 +20,27 @@ using Test, BDUtils, Random
         @test abs(count(p->last(p.event_times)<=t,paths)/length(paths)-last_cdf)<eps
     end
 end
+
+@testset "rare callable birth death time change" begin
+    # Both rates share a time change, so the reference is a constant-rate
+    # bridge at the integrated times, independent of the bridge simulator.
+    c=t->0.8+0.4t
+    clock=t->0.8t+0.2t^2
+    birth=t->0.04*c(t); death=t->0.06*c(t)
+    model=GeneralizedBDModel([MarkedBranchingMechanism(:birth,0.04,[BranchingOutcome(2,1.0)]),
+        MarkedBranchingMechanism(:death,0.06,[BranchingOutcome(0,1.0)])],0)
+    n=10; endpoint=2; mid=0.5
+    P(s,t)=transition_matrix(model,s,t)
+    whole=transition_coefficient(P(0,clock(1)),n,endpoint)
+    @test 0<whole<1e-7
+    left=P(0,clock(mid)); right=P(clock(mid),clock(1))
+    probs=[transition_coefficient(left,n,j)*transition_coefficient(right,j,endpoint)/whole for j in 0:40]
+    @test sum(probs)≈1 atol=1e-12
+    paths=[birth_death_endpoint_bridge_sample(MersenneTwister(82000+i),birth,death,1.0,n,endpoint)
+        for i in 1:80]
+    @test all(p->last(p.states).population==endpoint,paths)
+    mids=[last(filter(s->s.time<=mid,p.states)).population for p in paths]
+    empirical=[count(<=(j),mids)/length(mids) for j in 0:40]
+    # DKW bound at failure probability 0.01.
+    @test maximum(abs.(empirical.-cumsum(probs)))<sqrt(log(200)/(2length(paths)))+1e-10
+end
