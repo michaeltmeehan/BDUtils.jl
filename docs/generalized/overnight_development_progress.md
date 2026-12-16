@@ -411,6 +411,9 @@ comparisons; see [fixture results](../../validation/cumulative-c2e-fixtures-2026
 
 - Archive `7e2f003` passed all 33,456 regression assertions; see
   [regression output](../../validation/full-regression-positive-7e2f003-20261216.err.log).
+- Archive `4ead6a8` stopped after 9,999 passing assertions because the
+  aggregation recovery script imported undeclared `Printf`. The test target
+  now declares it. See [failure status](../../validation/full-regression-4ead6a8-20261216.status.txt).
 - Added a callable rare cumulative trajectory test with a removing survey.
   Its independent joint law covers survey removal and event side. All 43
   assertions passed under a 2 GiB working set cap; observed peak was

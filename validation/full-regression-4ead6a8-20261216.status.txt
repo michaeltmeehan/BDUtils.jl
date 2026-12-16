@@ -1,0 +1,4 @@
+Archive 4ead6a8: Pkg.test exited 1 after 9,999 passing assertions.
+The runner could not import Printf from validation/aggregation_recovery.jl
+in the isolated test environment. Printf is now declared in the test target.
+See full-regression-4ead6a8-20261216.err.log for the complete output.

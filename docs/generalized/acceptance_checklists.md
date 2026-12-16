@@ -51,6 +51,8 @@ and literature novelty still require personal review.
 - [x] Continuous Doob paths with count-only and population changes,
   scheduled surveys/occurrences, genealogy points and side branches.
 - [x] Overlapping-window and elementary event-time checks.
+- [x] Rare callable cumulative path joint removal and event-side law checked
+  with a removing survey (43 assertions).
 - [ ] Broader joint-law and rare time-varying path validation.
 - Domain: fixed start for continuous paths; random PGF starts supported for
   boundary skeletons. Unobserved events with no effect are marginalized.
