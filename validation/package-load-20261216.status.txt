@@ -1,0 +1,2 @@
+Command: julia --project=. -e 'using Pkg; Pkg.precompile(); using BDUtils; println("BDUtils loaded successfully")'
+Exit 0. Package precompilation and loading succeeded on Julia 1.13.3.
