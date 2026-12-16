@@ -406,3 +406,12 @@ comparisons; see [fixture results](../../validation/cumulative-c2e-fixtures-2026
 - Six high precision stability cases passed, including near coincident
   nodes, rare detection, high order and near critical propagation. See
   [stability status](../../validation/positive-stability-20261216.status.txt).
+
+## Regression and rare cumulative trajectories
+
+- Archive `7e2f003` passed all 33,456 regression assertions; see
+  [regression output](../../validation/full-regression-positive-7e2f003-20261216.err.log).
+- Added a callable rare cumulative trajectory test with a removing survey.
+  Its independent joint law covers survey removal and event side. All 43
+  assertions passed under a 2 GiB working set cap; observed peak was
+  1,088,057,344 bytes. See [test output](../../validation/rare-cumulative-callable-20261216.log).
