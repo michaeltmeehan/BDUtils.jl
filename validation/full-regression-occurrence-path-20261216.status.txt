@@ -1,7 +1,7 @@
 # Full regression — state-preserving occurrence trajectory milestone
 
 Date: 2026-12-16
-Commit under test: `fa44496` (`Sample state-preserving continuous occurrences`).
+Commit under test: `57e5c04` (`Validate reconstructed occurrence trajectories`).
 Command: `julia --project=. -e 'using Pkg; Pkg.test()'` via equivalent Julia script invocation.
 Result: exit code 0; **21,878 assertions passed**.
 Conditional sampling summary: **3,156/3,156 passed** (10m24.2s).
