@@ -71,9 +71,12 @@ and literature novelty still require personal review.
 
 ## F — R26–R28 temporal aggregation
 
-- [ ] Implement temporal aggregation experiments and derived comparisons.
-- [ ] Validate against independent references with runtime/memory evidence.
-- Domain and tolerances: not yet established. Checkpoint: 22991a3 baseline.
+- [x] Implement temporal aggregation experiments and derived comparisons.
+- [x] Validate against independent moment formulas, endpoint distributions and
+  exact occurrence likelihoods. Focused tests: 18/18.
+- Domain: linear birth-death examples and two heterogeneous windows.
+  See temporal_aggregation.md and temporal-aggregation-20261216.status.txt for
+  truncation bounds, timing and limitations. Separate peak memory remains open.
 
 ## G — observation-domain extensions
 

@@ -1,0 +1,21 @@
+Temporal aggregation R26–R28, 2026-12-16
+
+Executed julia --project=. validation/temporal_aggregation.jl and
+python validation/plot_temporal_aggregation.py (matplotlib). Both exit 0.
+144 scenarios vary n, birth/death, occurrence rate, removal and duration.
+Maximum truncated moment error 3.985e-8; maximum missing mass C 9.93e-10,
+S 8.93e-10. All conservative TV lower estimates were below the R27 bound.
+Focused moment, special-case, coupling and heterogeneous tests: 18/18.
+
+Seed 1926, 400 exact-time records, no drops:
+  E KL(P(N|times) || P(N|count)) = 0.0151754 nats, MC SE 0.0010332.
+  Exact/count/scheduled score second moments: 4.79688 / 4.79609 / 4.05189.
+  Mean scores: -0.04867 / -0.03458 / 0.06668.
+  Scheduled pseudo-true omega grid optimum 0.52; generating omega 0.5.
+  This is a truncated grid objective, not an estimator bias measurement.
+Heterogeneous two-window example:
+  C likelihood 0.09917793, S likelihood 0.11368953,
+  conditional endpoint TV 0.04998286.
+
+See temporal_aggregation.csv and the two SVG figures. Numerical propagation
+uses finite population/count cutoffs and adaptive ODE tolerances 2e-11/2e-13.

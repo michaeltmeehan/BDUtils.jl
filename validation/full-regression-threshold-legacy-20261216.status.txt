@@ -1,0 +1,6 @@
+Full regression on archive 04b86b7 exited 1.
+The legacy analytical_schedule test expected threshold observations to be
+rejected. The threshold implementation now supports them. The assertion
+was replaced with a positive backward-likelihood check, and the focused
+threshold suite passed 2,588 checks. A new full regression is required.
+See full-regression-threshold-legacy-20261216.err.log.

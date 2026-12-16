@@ -336,3 +336,20 @@ comparisons; see [fixture results](../../validation/cumulative-c2e-fixtures-2026
   and [resource status](../../validation/cumulative-smoothing-benchmark-20261216.status.txt).
 - The [separate acceptance checklists](acceptance_checklists.md) track
   remaining work. Broad stress and mathematical review remain outstanding.
+
+## Continued work — F temporal aggregation
+
+- Implemented R26 moment formulas and expansions, R27 endpoint/conditional
+  discrepancy experiments, and R28 exact-time, count and scheduled score
+  comparisons. Added a heterogeneous two-window example, a 144-row table,
+  two SVG figures and reproducible scripts.
+- The 400-record information experiment estimated 0.01518 nats of endpoint
+  information lost by retaining only counts (SE 0.00103). Scheduled
+  misspecification is assessed separately; the grid pseudo-true occurrence
+  rate was 0.52 for a generating rate of 0.5.
+- Focused aggregation tests passed 18/18. See
+  [experiment status](../../validation/temporal-aggregation-20261216.status.txt)
+  and [method and limits](temporal_aggregation.md).
+- The full archive regression at 04b86b7 failed on an obsolete threshold
+  rejection assertion. The assertion now checks the supported likelihood;
+  see [regression status](../../validation/full-regression-threshold-legacy-20261216.status.txt).

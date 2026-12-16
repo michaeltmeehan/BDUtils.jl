@@ -33,7 +33,8 @@ end
     @test s.loglik ≈ 2log(0.4)-0.4 atol=1e-9
     @test s.smoothed[0.5].post.probability_hidden(1) ≈ 1
     @test s.identity_by_time[0.5].post ≈ s.loglik atol=1e-10
-    @test_throws ArgumentError analytical_backward_filter(m,[LikelihoodObservation(0.2,:threshold;value=1)],1.0)
+    threshold=analytical_backward_filter(m,[LikelihoodObservation(0.2,:threshold;value=1,detection=0.5)],1.0)
+    @test backward_value(threshold.message,2)≈0.75 atol=1e-12
 end
 @testset "TreeSim schedule analytical reconstruction" begin
     import TreeSim
