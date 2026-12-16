@@ -425,6 +425,10 @@ do not silently alter the provisional specification.
 
 ## Research-register mapping (R01–R18)
 
+The table below records the historical C0 assessment. For current implementation
+and validation status, see the [research result register](research_result_validation.md)
+and the [acceptance checklists](acceptance_checklists.md).
+
 Status key: **reuse** = matching repository capability exists; **partial** =
 relevant components exist but do not implement the specification generally;
 **new** = no matching implementation identified. “Derived” below describes
