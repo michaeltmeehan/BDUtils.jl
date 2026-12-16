@@ -33,10 +33,10 @@ in expression starting at stdin:5
   1 dependency had output during precompilation:
 ┌ BDUtils
 │  [Output was shown above]
-└  
+└
 ERROR: LoadError: The following 1 package failed to precompile:
 
-BDUtils 
+BDUtils
 Failed to precompile BDUtils [bc7f5a9a-21e1-4f64-8ef2-66cc3e2ef6a0] to "C:\\Users\\jc213439\\.julia\\compiled\\v1.13\\BDUtils\\jl_4485.tmp" (ProcessExited(1)).
 
 in expression starting at C:\Users\jc213439\Documents\BDUtils.jl\validation\integrated_stress.jl:1

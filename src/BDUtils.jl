@@ -29,6 +29,8 @@ include("generalized/analytical_smoothing.jl")
 include("generalized/cumulative_counts.jl")
 include("generalized/cumulative_analytical_smoothing.jl")
 include("generalized/cumulative_backward.jl")
+include("generalized/positive_divided_difference.jl")
+include("generalized/positive_matrix_likelihood.jl")
 include("generalized/cumulative_poisson_bridge.jl")
 include("generalized/treesim_schedule.jl")
 include("tree_statistics.jl")
@@ -250,6 +252,17 @@ export BranchingOutcome,
        PositiveForwardLikelihood, positive_forward, positive_rescale, positive_apply_interval,
        positive_apply_observation,
        positive_diagnostics,
+       PositiveDividedLikelihood, positive_divided, divided_basis, divided_value, divided_diagnostics,
+       divided_presence, divided_absence, divided_count, divided_interval, divided_hidden_event,
+       divided_pair, divided_sample, divided_bffs_sample, divided_ffbs_sample, divided_observation, divided_backward_filter, divided_smooth,
+       divided_marked_interval, divided_marked_pullback, divided_marked_observation, divided_cumulative_backward, divided_marker_pair,
+       divided_cumulative_smooth,
+       PositiveMatrixLikelihood, matrix_constant, matrix_endpoint, matrix_value, matrix_diagnostics, matrix_logvalue, matrix_ratio,
+       matrix_interval, matrix_interval_ode, matrix_absence, matrix_presence, matrix_occurrence, matrix_genealogy, matrix_terminal,
+       matrix_report, matrix_count, matrix_threshold, matrix_toeplitz, matrix_marked_interval,
+       matrix_forward, matrix_pair, matrix_phase_sample,
+       matrix_count_range, matrix_observation, matrix_backward_filter, matrix_smooth_pair,
+       matrix_bffs_sample, matrix_ffbs_sample, matrix_smooth,
        BackwardLikelihood, backward_basis, backward_value, backward_logvalue,
        backward_diagnostics, backward_apply_interval, backward_ratio, backward_apply_observation, backward_fixed_endpoint,
        backward_linear_event_count,

@@ -94,13 +94,25 @@ and literature novelty still require personal review.
 
 ## H — R22–R25 positive divided differences
 
-- [ ] Derive and implement positive divided-difference backend.
-- [ ] Compare against derivative basis, finite state and high precision.
-- [ ] Measure stability, runtime and memory. Checkpoint: 22991a3 baseline.
+- [x] Implement positive basis, LF propagation, point updates and marked
+  count recursion, including overlapping windows.
+- [x] Compare against derivative basis, enumeration, marked coefficients and
+  finite-state smoothing. Focused suites: 3,707 and 518 checks.
+- [x] Implement forward pairing and conditional population extraction.
+- [ ] Broad stability and resource comparisons at high orders remain open.
+- Domain: excludes thresholds and known survey removals. See
+  [positive divided differences](positive_divided_differences.md).
 
 ## I — R29–R37 positive matrix backward representations
 
-- [ ] Implement embeddings, LF and observation lifts, smoothing and sampling.
-- [ ] Validate dimension growth, R37 lower bounds and supported automata.
-- [ ] Measure resources; overlapping matrix markers and hybrid compression
-  remain provisional. Checkpoint: 22991a3 baseline.
+- [x] Implement matrix embeddings, LF and single marked interval lifts,
+  point updates, finite-state reports, smoothing and phase sampling.
+- [x] Compare scalar enumeration, Toeplitz products, Riccati ODE,
+  marked coefficients, posterior probabilities and phase draws.
+  Focused suite: 4,338 checks.
+- [x] Implement static distinct-pole lower-bound example.
+- [ ] Broader resource and stability assessment remains open; growth
+  measurements are recorded separately.
+- Domain: subcritical product for phase sampling. General overlapping
+  matrix markers and hybrid compression remain provisional.
+  See [matrix realizations](positive_matrix_realizations.md).

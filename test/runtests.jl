@@ -17,6 +17,9 @@ include("generalized/cumulative_analytical_smoothing.jl")
 include("generalized/cumulative_backward.jl")
 include("generalized/threshold_observations.jl")
 include("generalized/temporal_aggregation.jl")
+include("generalized/positive_divided_difference.jl")
+include("generalized/divided_markers.jl")
+include("generalized/positive_matrix_likelihood.jl")
 include("generalized/analytical_c2e.jl")
 
 @testset "C3a rational likelihood primitives" begin

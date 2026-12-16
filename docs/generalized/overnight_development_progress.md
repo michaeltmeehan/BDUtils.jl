@@ -372,3 +372,19 @@ comparisons; see [fixture results](../../validation/cumulative-c2e-fixtures-2026
 - Archive 2ea1348 passed 9,926 assertions before stopping at an undeclared
   Statistics test dependency. The test target now declares it. Precompilation
   succeeded; see [failed regression status](../../validation/full-regression-statistics-legacy-20261216.status.txt).
+
+## Continued work — H and I experimental positive representations
+
+- Added positive divided differences, LF and joint marked propagation,
+  point operators, cumulative backward recursion and smoothing, and
+  analytical population extraction. Compared with derivative, enumeration,
+  marked coefficient and finite-state references: 3,707 basis checks and
+  518 marked checks passed before the additional FFBS check.
+- Added positive matrix realizations, interval and Riccati propagation,
+  reporting automata, survey and genealogy updates, single marked lifts,
+  Kronecker smoothing and phase sampling. The focused matrix suite passed
+  4,338 checks. Resource limits reject oversized realizations.
+- The matrix backend excludes general overlapping matrix marker propagation.
+  Hybrid compression remains provisional. See the
+  [divided basis](positive_divided_differences.md) and
+  [matrix](positive_matrix_realizations.md) domain notes.
