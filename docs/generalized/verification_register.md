@@ -846,3 +846,15 @@ genealogy operator and static occurrence checks are recorded in
 [the focused status](../../validation/lineage-and-monitored-occurrence-20261216.status.txt).
 Both requirements remain partial: broader rare callable-rate and mixed-schedule
 validation is outstanding.
+
+### C4/D follow-up: functional adjoints and cumulative bridges
+
+The analytical smoother now evaluates backward messages by composing
+linear marked PGF operators in reverse dual order. It handles overlapping
+windows, scheduled surveys and occurrences, and reconstructed genealogy.
+It exposes joint population/count and allocation probabilities without a
+population cutoff. Boundary-state BFFS and continuous count/population jumps
+are implemented in the domains described in [the interface](cumulative_smoothing.md).
+The backward representation can grow substantially; it is not a compact
+derivative-basis implementation. Continuous scheduled/genealogy paths remain
+outstanding. Focused results: [179 checks](../../validation/cumulative-functional-smoothing-20261216.status.txt).

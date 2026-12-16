@@ -12,6 +12,7 @@ include("generalized/analytical_scaling.jl")
 include("generalized/analytical_schedule.jl")
 include("generalized/conditional_sampling.jl")
 include("generalized/cumulative_poisson_bridge.jl")
+include("generalized/cumulative_analytical_smoothing.jl")
 include("generalized/analytical_c2e.jl")
 
 @testset "C3a rational likelihood primitives" begin

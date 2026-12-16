@@ -1,0 +1,21 @@
+C2e cumulative analytical smoothing validation, 2026-12-16
+
+Executed:
+  julia --project=. validation/validate_cumulative_smoothing.jl overlapping_cumulative_counts
+  julia --project=. validation/validate_cumulative_smoothing.jl time_varying_rates
+
+Both exited 0. Reference population cutoffs 16 and 24; comparisons include
+joint population/count coefficients and pre/post population probabilities
+at all fixture times. Absolute tolerance 2e-7.
+
+overlapping_cumulative_counts:
+  analytical log likelihood -3.963431744251203
+  finite-state log likelihood -3.9634317442513542
+  maximum population error 8.987255384340642e-14
+
+time_varying_rates:
+  analytical log likelihood -2.2740421954714356
+  finite-state log likelihood -2.274042195312692
+  maximum population error 2.8212998604004724e-10
+
+Process peak memory and elapsed time were not separately captured.

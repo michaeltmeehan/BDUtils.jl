@@ -1,0 +1,14 @@
+Cumulative functional smoothing and bridge milestone, 2026-12-16
+
+Focused Julia test: test/generalized/cumulative_analytical_smoothing.jl
+- Overlapping static Poisson smoothing and BFFS: 29/29, 27.6 s.
+- Continuous cumulative bridge: 11/11, 31.2 s; exact seeded uniform time
+  inversion checked to 1e-5.
+- Reconstructed genealogy: 13/13, 30.5 s; independent augmented finite-state
+  reference, absolute tolerance 2e-7.
+- Changing populations and scheduled survey: 132/132, 35.7 s; cutoffs
+  14/20, joint and marginal absolute tolerance 2e-8, forward/backward
+  likelihood invariance at all boundaries.
+Total: 185/185. These are focused results, not a full regression.
+The earlier mixed-snapshot full regression failed; see the separate
+full-regression-lineage-mixed-snapshot status and stderr.

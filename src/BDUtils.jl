@@ -27,6 +27,7 @@ include("generalized/observations.jl")
 include("generalized/filter_smoothing.jl")
 include("generalized/analytical_smoothing.jl")
 include("generalized/cumulative_counts.jl")
+include("generalized/cumulative_analytical_smoothing.jl")
 include("generalized/cumulative_poisson_bridge.jl")
 include("generalized/treesim_schedule.jl")
 include("tree_statistics.jl")
@@ -265,6 +266,11 @@ export BranchingOutcome,
        positive_marker_apply_interval,
        positive_marker_apply_occurrence, positive_marker_select,
        positive_cumulative_forward_filter,
+       CumulativeBackwardFunctional,
+       cumulative_backward_value,
+       analytical_cumulative_smooth,
+       analytical_cumulative_bffs_sample,
+       analytical_cumulative_path_sample,
        positive_marker_population_coefficient, positive_marker_population_value,
        positive_forward_filter, positive_filter_observation,
        transition_coefficient,

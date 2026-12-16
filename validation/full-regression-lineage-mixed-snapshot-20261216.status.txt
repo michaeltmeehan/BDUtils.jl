@@ -1,0 +1,7 @@
+Full Pkg.test attempted during edits. The test process loaded the older
+BDUtils implementation (offspring-one-only occurrence support), then read
+the newer occurrence test file. It failed at the changed likelihood and
+offspring-zero test. This is not a valid regression result for either
+checkpoint. The isolated latest occurrence tests passed 18/18; rerun the
+full suite after freezing the next milestone.
+Raw stderr: full-regression-lineage-mixed-snapshot-20261216.err.log

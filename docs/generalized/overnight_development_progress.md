@@ -278,3 +278,37 @@ The evidence above is computational validation of the implemented analytical fil
 - Implemented continuous fixed-lineage bridges with the weighted generator, distinguishing side branches and hidden births. Added coefficient comparisons for k=1,2 against finite-state matrix exponentials and a 100-path midpoint check (maximum CDF error 0.0246).
 - Extended continuous trajectories to explicit genealogy schedules and monitored offspring-zero/one complementary mechanisms. Monitored channels now contribute their no-event hazard even without reconstructed lineages. Independent genealogy matrix composition validates 60 sampled paths, and static mixed-removal likelihood and outcome frequencies are checked.
 - Focused genealogy path checks passed 4/4 (41.5s), fixed-lineage coefficient check 1/1 (6.1s), and occurrence path checks 18/18 (35.2s). The earlier fixed-lineage milestone is checkpoint 8a20e13; full regression is running separately. Remaining: broader rate and rare endpoint checks, cumulative backward/smoothing and trajectory integration, and supplementary packages.
+
+## Continued work — C4 and D functional smoothing and bridges
+
+- Added a cumulative backward functional defined as the adjoint composition
+  B_pre(M)=B_post(A M) of the marked forward operators. Population/count
+  evaluation uses a monomial seed, so there is no population cutoff in
+  smoothing. This is an operator representation; compact derivative-basis
+  marked backward recursion remains outstanding.
+- Added pre/post population and count smoothing, allocation probabilities,
+  lineage-aware interval killing, and exact boundary-state BFFS. Added a
+  continuous Doob bridge for ordinary mechanisms and overlapping windows,
+  including count-only jumps. Continuous point observations and genealogy
+  are not yet supported by that path interface.
+- Focused tests passed 179/179 across static overlapping Poisson counts,
+  changing populations with a survey, reconstructed genealogy, and a
+  seeded conditional event-time inversion. Independent augmented finite-state
+  likelihood and joint-probability comparisons use tolerances 2e-8 to 2e-7.
+  See [focused evidence](../../validation/cumulative-functional-smoothing-20261216.status.txt)
+  and [the interface documentation](cumulative_smoothing.md).
+- A full regression started before source and test edits finished and
+  failed with a mixed snapshot. Its stderr is preserved in
+  [validation](../../validation/full-regression-lineage-mixed-snapshot-20261216.status.txt).
+  A clean full regression is still required after the milestone is frozen.
+### Cumulative scheduled path follow-up
+
+The continuous cumulative bridge also samples scheduled survey removals
+and exact hidden occurrences with their conditional weights. The latter
+increment all matching active windows. Eleven focused checks passed,
+including a seeded uniform event-time inversion, a survey removal and an
+exact occurrence satisfying a count window. Reconstructed genealogy remains
+unsupported in the continuous cumulative path sampler.
+
+Both C2e cumulative fixtures passed the independent joint and marginal
+comparisons; see [fixture results](../../validation/cumulative-c2e-fixtures-20261216.status.txt).
