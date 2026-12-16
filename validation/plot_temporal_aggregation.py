@@ -37,3 +37,9 @@ ax.set(xlabel="Joint endpoint TV (upper estimate)",
 ax.legend()
 fig.savefig(ROOT / "aggregation_conditional_tv.svg", metadata={"Date": None})
 plt.close(fig)
+
+# Matplotlib emits spaces at the ends of SVG path lines.
+for name in ("aggregation_endpoint_tv.svg", "aggregation_conditional_tv.svg"):
+    path = ROOT / name
+    path.write_text("\n".join(line.rstrip() for line in path.read_text(encoding="utf-8").splitlines()) + "\n",
+                    encoding="utf-8")
