@@ -23,5 +23,6 @@ assumptions remain the reference; numerical agreement is not a proof.
 
 Run commands and numerical tolerances are recorded in the
 [progress register](overnight_development_progress.md) and validation files.
-Literature comparison targets remain in the specifications; no originality or
-computational superiority claim has been established.
+The [scoped literature comparison](aim1_literature_comparison.md) identifies
+related methods. No originality or computational superiority claim has been
+established; broader literature and personal proof review remain open.
