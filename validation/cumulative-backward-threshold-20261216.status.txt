@@ -1,0 +1,18 @@
+Derivative backward, cumulative bridge and threshold validation, 2026-12-16
+
+- Marked derivative-basis interval/point/schedule and smoother backend:
+  169/169 checks passed (8.8, 2.1, 12.4 and 6.7 s test summaries).
+  Independent finite-state interval and direct point enumeration include
+  signed terms, lineage factors and outcome-specific count increments.
+- Both C2e fixtures passed joint and marginal comparisons with the derivative
+  backend: overlap max population error 8.99e-14; time-varying 2.83e-10.
+- Continuous cumulative bridges passed 15 focused count-only/scheduled
+  checks (including callable-rate time inversion and overlapping windows)
+  and 7 genealogy/side-branch checks. Forward/backward skeleton sampling
+  passed 31 static smoothing/allocation checks.
+- Threshold forward and backward operators passed 2,551 finite-kernel
+  checks plus 37 end-to-end smoothing checks. Includes known removals,
+  p=1/r=1 boundary and a 1e-60 rare-detection likelihood.
+- Benchmark measurements: cumulative-smoothing-benchmark-20261216.status.txt.
+- Full regression for the preceding 6c95226 passed 22,096 checks; the
+  subsequent changes require their own full regression.

@@ -1,0 +1,10 @@
+Cumulative smoothing benchmark, 2026-12-16
+
+Executed validation/measure_cumulative_smoothing.ps1 (exit 0).
+Each case/backend ran in a separate Julia process. Timings include compilation
+inside @timed; peak working set includes Julia and package loading. Allocated
+bytes are cumulative allocation volume, not peak memory.
+fixture=overlapping_cumulative_counts backend=functional seconds=10.1335342 allocated_bytes=1534979274 gc_seconds=0.4047341 loglik=-3.963431744251203 peak_working_set_bytes=927985664
+fixture=overlapping_cumulative_counts backend=derivative seconds=13.9717739 allocated_bytes=1655295152 gc_seconds=0.4453253 loglik=-3.963431744251203 peak_working_set_bytes=939081728
+fixture=time_varying_rates backend=functional seconds=11.0966964 allocated_bytes=1503197761 gc_seconds=0.3928686 loglik=-2.2740421954714356 peak_working_set_bytes=938192896
+fixture=time_varying_rates backend=derivative seconds=13.5686046 allocated_bytes=1804124946 gc_seconds=0.4153241 loglik=-2.2740421954714356 peak_working_set_bytes=948502528

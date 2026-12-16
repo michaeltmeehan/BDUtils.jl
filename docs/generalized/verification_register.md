@@ -858,3 +858,17 @@ are implemented in the domains described in [the interface](cumulative_smoothing
 The backward representation can grow substantially; it is not a compact
 derivative-basis implementation. Continuous scheduled/genealogy paths remain
 outstanding. Focused results: [179 checks](../../validation/cumulative-functional-smoothing-20261216.status.txt).
+
+### C3/C4 and threshold follow-up
+
+The marked derivative-basis backward recursion now uses finite Taylor jets
+of G(u+x,w) and G_z(u+x,w)^k. Count activation, extraction, and point
+operators are reversed in remaining-budget coordinates. The derivative
+and functional smoothers agree in focused tests and both C2e cumulative
+fixtures. Threshold surveys use saturated positive detection buckets;
+known-removal thresholds first differentiate the PGF and normalize the
+remaining detection probabilities. Backward threshold subtraction uses
+precision selected from the detection probability.
+
+See [focused validation](../../validation/cumulative-backward-threshold-20261216.status.txt)
+and [benchmark measurements](../../validation/cumulative-smoothing-benchmark-20261216.status.txt).

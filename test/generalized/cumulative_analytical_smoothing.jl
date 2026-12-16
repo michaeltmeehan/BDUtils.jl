@@ -34,6 +34,11 @@ using Test, BDUtils, Random
     @test all(p->all(s->s.hidden==3,p.states),paths)
     @test all(idx->abs(count(==(idx),allocations)/length(paths)-get(weights,idx,0.0)/likelihood)<0.12,
         keys(weights))
+    reverse_paths=[analytical_cumulative_ffbs_sample(rng,result;max_population=5) for _ in 1:300]
+    reverse_allocations=[only(filter(s->s.time==0.5,p.states)).counts for p in reverse_paths]
+    @test all(p->all(s->s.hidden==3,p.states),reverse_paths)
+    @test all(idx->abs(count(==(idx),reverse_allocations)/length(reverse_paths)-get(weights,idx,0.0)/likelihood)<0.12,
+        keys(weights))
 end
 
 @testset "Continuous cumulative count-only bridge" begin
@@ -60,6 +65,43 @@ end
     @test length(surveyed.events)==1
     @test only(surveyed.latent_outcomes).outcome.removed==1
     @test last(surveyed.states).population==2
+    varying=GeneralizedBDModel([MarkedBranchingMechanism(:sample,t->0.4+0.2t,
+        [BranchingOutcome(1,1.0)];role=ComplementarySampling)],0)
+    timed=analytical_cumulative_path_sample(MersenneTwister(9304),varying,2,windows,1.0;
+        time_tolerance=1e-5)
+    u=rand(MersenneTwister(9304))
+    expected=(-0.4+sqrt(0.16+0.2*(1-u)))/0.2
+    @test only(timed.events).time≈expected atol=1e-5
+    @test timed.loglik≈log(1.0)-1.0 atol=1e-8
+    overlapping=[CumulativeCountObservation(:sample,0.0,0.7,1),
+        CumulativeCountObservation(:sample,0.3,1.0,1)]
+    overlap=analytical_cumulative_path_sample(MersenneTwister(9305),model,3,overlapping,1.0;
+        time_tolerance=1e-4)
+    @test all(sum((e.increment[findfirst(==(j),e.active_windows)] for e in overlap.events
+        if j in e.active_windows);init=0)==1 for j in 1:2)
+    @test all(e->all(w->e.time!=w.start && e.time!=w.stop,overlapping),overlap.events)
+end
+
+@testset "Continuous cumulative genealogy bridge" begin
+    model=GeneralizedBDModel([MarkedBranchingMechanism(:geo,0.2,
+        [BranchingOutcome(1,1.0)];role=GenealogicalSampling)],0)
+    windows=[CumulativeCountObservation(:geo,0.0,1.0,1)]
+    genealogy=GenealogySchedule([LikelihoodObservation(0.5,:tip;sampling_rate=0.3,removal_probability=1.0)])
+    path=analytical_cumulative_path_sample(MersenneTwister(9401),model,1,windows,1.0;
+        genealogy,initial_lineages=1,time_tolerance=1e-5)
+    @test path.loglik≈log(0.09)-0.3 atol=1e-8
+    @test length(path.events)==1
+    @test only(path.events).increment==(1,)
+    @test only(path.latent_outcomes).outcome.removed
+    @test last(path.states).k==0 && last(path.states).population==1
+
+    birth=GeneralizedBDModel([MarkedBranchingMechanism(:birth,0.4,
+        [BranchingOutcome(2,1.0)];role=DemographicEvent)],0)
+    side=analytical_cumulative_path_sample(MersenneTwister(9402),birth,0,
+        [CumulativeCountObservation(:birth,0.0,1.0,1)],1.0;
+        genealogy=GenealogySchedule(LikelihoodObservation[]),initial_lineages=1,time_tolerance=1e-5)
+    @test length(side.events)==1 && only(side.events).kind==:side_branch
+    @test last(side.states).population==1 && last(side.states).k==1
 end
 
 @testset "Cumulative smoothing with reconstructed genealogy" begin

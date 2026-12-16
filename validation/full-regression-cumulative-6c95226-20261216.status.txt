@@ -1,0 +1,14 @@
+Full regression: commit 6c95226, 2026-12-16
+
+Method: git archive 6c95226 into a fresh temporary directory; copied the
+local Manifest and changed only the TreeSim dependency path in Project and
+Manifest to the absolute path of the same checkout. Ran julia --project=.
+with using Pkg; Pkg.test().
+
+Exit 0; 22,096 assertions passed. The conditional sampling set passed
+3,189; new cumulative sets passed 185. Package precompilation succeeded.
+Raw stderr: full-regression-cumulative-6c95226-20261216.err.log
+
+This run covers 6c95226, not subsequent derivative-basis, genealogy bridge
+or threshold changes. An earlier archive attempt failed because the
+relative TreeSim dependency path did not resolve outside the workspace.

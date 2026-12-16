@@ -312,3 +312,27 @@ unsupported in the continuous cumulative path sampler.
 
 Both C2e cumulative fixtures passed the independent joint and marginal
 comparisons; see [fixture results](../../validation/cumulative-c2e-fixtures-20261216.status.txt).
+
+- Full Pkg.test on immutable archive `6c95226` passed **22,096 assertions**,
+  including 3,189 conditional and 185 cumulative checks. The archive used
+  the same TreeSim checkout via an absolute dependency path. See
+  [full regression status](../../validation/full-regression-cumulative-6c95226-20261216.status.txt).
+
+## Continued work — C3/C4 derivative basis, D FFBS and G thresholds
+
+- Added marked derivative-basis interval and point adjoints, with exact
+  truncated Taylor algebra for LF pullbacks, and reverse window-boundary
+  operations in remaining-count coordinates. The cumulative smoother can use
+  this backend with `backward_backend=:derivative`; the functional backend
+  remains an independent comparison.
+- Added cumulative FFBS boundary sampling, continuous scheduled/genealogy
+  point outcomes and weighted side-branch bridges. Added a saturated positive
+  threshold survey operator, including known removals, and a high-precision
+  signed backward threshold adjoint.
+- Focused checks and both C2e derivative comparisons passed. Measurements
+  for the two C2e fixtures show no speed advantage for the derivative
+  backend in these cold runs. See
+  [focused status](../../validation/cumulative-backward-threshold-20261216.status.txt)
+  and [resource status](../../validation/cumulative-smoothing-benchmark-20261216.status.txt).
+- The [separate acceptance checklists](acceptance_checklists.md) track
+  remaining work. Broad stress and mathematical review remain outstanding.

@@ -155,6 +155,16 @@ function positive_apply_observation(f::PositiveForwardLikelihood, model::General
             positive_differentiate(ex)) : positive_constant(0.0)
         reconstructed=source in (:both,:reconstructed) ? positive_product(positive_constant(k*retained),ex) : positive_constant(0.0)
         ex=positive_product(positive_constant(rate),positive_sum(hidden,reconstructed))
+    elseif obs.kind==:threshold
+        h=get(obs.options,:threshold,obs.value)
+        h isa Integer && h>=0 || throw(ArgumentError("threshold must be a nonnegative integer"))
+        removal=get(obs.options,:removal,:unknown); d=get(obs.options,:removed_count,nothing)
+        removal in (:unknown,:known) && (removal!=:known || d!==nothing) &&
+            (d===nothing || (d isa Integer && d>=0)) || throw(ArgumentError("invalid known removal"))
+        p=Float64(get(obs.options,:detection,1.0)); r=Float64(get(obs.options,:removal_probability,0.0))
+        0<=p<=1 && 0<=r<=1 || throw(ArgumentError("invalid survey probabilities"))
+        ex=d===nothing ? _positive_threshold_update(ex,p,r,k,Int(h)) :
+            _positive_threshold_known_removal(ex,p,r,k,Int(h),Int(d))
     elseif obs.kind in (:count,:survey,:unrecorded_survey,:presence,:absence)
         p=Float64(get(obs.options,:detection,1.0)); r=Float64(get(obs.options,:removal_probability,0.0))
         isfinite(p) && 0<=p<=1 && isfinite(r) && 0<=r<=1 || throw(ArgumentError("invalid survey detection or removal probability"))
@@ -288,6 +298,89 @@ function positive_differentiate(f::PositiveLikelihood,order::Integer=1)
         return positive_differentiate(positive_differentiate(f),order-1)
     end
     error("unknown positive node")
+end
+
+function _threshold_convolve(a,b,h)
+    out=PositiveLikelihood[positive_constant(0.0) for _ in 0:h]
+    for i in 0:h,j in 0:h
+        k=min(h,i+j)
+        out[k+1]=positive_sum(out[k+1],positive_product(a[i+1],b[j+1]))
+    end
+    out
+end
+function _threshold_power(a,n,h)
+    out=PositiveLikelihood[positive_constant(i==0 ? 1.0 : 0.0) for i in 0:h]
+    base=a
+    while n>0
+        isodd(n) && (out=_threshold_convolve(out,base,h))
+        n>>=1
+        n>0 && (base=_threshold_convolve(base,base,h))
+    end
+    out
+end
+
+# Detection-count coefficients with the last bucket saturated at h.
+function _threshold_buckets(f::PositiveLikelihood,p,r,h)
+    zeroes()=PositiveLikelihood[positive_constant(0.0) for _ in 0:h]
+    if f isa PositiveConstant
+        out=zeroes(); out[1]=positive_constant(f.value); return out
+    elseif f isa PositiveMonomial
+        one=zeroes()
+        one[1]=positive_monomial(1-p,1)
+        detected=positive_sum(positive_constant(p*r),positive_monomial(p*(1-r),1))
+        one[min(h,1)+1]=positive_sum(one[min(h,1)+1],detected)
+        return PositiveLikelihood[positive_product(positive_constant(f.coefficient),v)
+            for v in _threshold_power(one,f.power,h)]
+    elseif f isa PositiveResolvent
+        b=f.pole
+        A=positive_sum(positive_constant(b*p*r),positive_monomial(b*p*(1-r),1))
+        D=positive_resolvent(1.0,b*(1-p))
+        den=1-b*p*r
+        tail=positive_resolvent(inv(den),b*(1-p*r)/den)
+        out=zeroes()
+        for q in 0:h-1
+            out[q+1]=positive_product(positive_constant(f.coefficient),_pm_expr_power(A,q),
+                _resolvent_power(D,q+1))
+        end
+        out[h+1]=positive_product(positive_constant(f.coefficient),_pm_expr_power(A,h),
+            _resolvent_power(D,h),tail)
+        return out
+    elseif f isa PositiveSum
+        out=zeroes()
+        for term in f.terms
+            v=_threshold_buckets(term,p,r,h)
+            out=PositiveLikelihood[positive_sum(out[j],v[j]) for j in eachindex(out)]
+        end
+        return out
+    elseif f isa PositiveProduct
+        out=zeroes(); out[1]=positive_constant(1.0)
+        for factor in f.factors
+            out=_threshold_convolve(out,_threshold_buckets(factor,p,r,h),h)
+        end
+        return out
+    end
+    error("unknown positive likelihood")
+end
+
+function _positive_threshold_update(f,p,r,k,h)
+    h==0 && return positive_product(positive_constant((1-p*r)^k),positive_affine_compose(f,p*r,1-p*r))
+    rec=PositiveLikelihood[positive_constant(0.0) for _ in 0:h]
+    rec[1]=positive_constant(1-p); rec[2]=positive_constant(p*(1-r))
+    combined=_threshold_convolve(_threshold_power(rec,k,h),_threshold_buckets(f,p,r,h),h)
+    combined[end]
+end
+
+function _positive_threshold_known_removal(f,p,r,k,h,d)
+    a=p*r; b=1-a
+    derivative=positive_differentiate(f,d)
+    factor=BigFloat(a)^d/factorial(big(d))
+    if b==0
+        d>=h || return positive_constant(0.0)
+        return positive_constant(factor*positive_value(derivative,big(0.0))*BigFloat(1-p)^k)
+    end
+    remaining=positive_affine_compose(derivative,0.0,b)
+    positive_product(positive_constant(factor*BigFloat(b)^k),
+        _positive_threshold_update(remaining,p*(1-r)/b,0.0,k,max(0,h-d)))
 end
 
 function _positive_map(f::PositiveLikelihood,a::Real,b::Real)
@@ -725,7 +818,7 @@ use outcome-resolved marker operators and are rejected here.
 """
 function positive_marker_apply_observation(message::PositiveMarkerMessage,
         model::GeneralizedBDModel,obs::LikelihoodObservation;k::Integer=0)
-    obs.kind in (:count,:presence,:absence,:survey,:unrecorded_survey) ||
+    obs.kind in (:count,:presence,:absence,:threshold,:survey,:unrecorded_survey) ||
         throw(ArgumentError("marker-wise point application supports scheduled survey observations; event records require outcome-resolved marker operators"))
     coefficients=Dict{Tuple,PositiveForwardLikelihood}()
     for (index,f) in message.coefficients
@@ -933,7 +1026,7 @@ function positive_cumulative_forward_filter(model::GeneralizedBDModel,
     events=vcat(collect(observations),collect(genealogy_events))
     all(o->o isa LikelihoodObservation && origin<=o.time<=horizon,events) ||
         throw(ArgumentError("scheduled observation outside process interval"))
-    all(o->o.kind in (:count,:presence,:absence,:survey,:unrecorded_survey,:occurrence,
+    all(o->o.kind in (:count,:presence,:absence,:threshold,:survey,:unrecorded_survey,:occurrence,
             :branching,:tip,:ancestor,:terminal),events) ||
         throw(ArgumentError("unsupported scheduled event in cumulative forward driver"))
     for obs in events

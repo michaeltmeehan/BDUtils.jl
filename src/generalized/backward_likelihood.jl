@@ -314,6 +314,31 @@ function _backward_apply_observation(L::BackwardLikelihood,model::GeneralizedBDM
 end
 
 function backward_apply_observation(L::BackwardLikelihood,model::GeneralizedBDModel,obs::LikelihoodObservation;k::Integer=0)
+    if obs.kind==:threshold
+        h=get(obs.options,:threshold,obs.value)
+        h isa Integer && h>=0 || throw(ArgumentError("threshold must be a nonnegative integer"))
+        removal=get(obs.options,:removal,:unknown); d=get(obs.options,:removed_count,nothing)
+        removal in (:unknown,:known) && (removal!=:known || d!==nothing) &&
+            (d===nothing || (d isa Integer && d>=0)) || throw(ArgumentError("invalid known removal"))
+        p=Float64(get(obs.options,:detection,1.0)); r=Float64(get(obs.options,:removal_probability,0.0))
+        0<=p<=1 && 0<=r<=1 || throw(ArgumentError("invalid survey probabilities"))
+        bits=max(256,maximum((precision(v) for v in values(L.coefficients));init=0),
+            128+(0<p<1 ? ceil(Int,-h*log2(min(p,1-p))) : 0))
+        bits<=1_000_000 || throw(ArgumentError("threshold precision requirement is too large"))
+        return setprecision(BigFloat,bits) do
+            survey=d===nothing ? LikelihoodObservation(obs.time,:survey;detection=p,removal_probability=r) :
+                LikelihoodObservation(obs.time,:survey;detection=p,removal_probability=r,
+                    removal=:known,removed_count=d)
+            result=_backward_apply_observation(L,model,survey;k)
+            for y in 0:h-1
+                count=d===nothing ? LikelihoodObservation(obs.time,:count;value=y,detection=p,removal_probability=r) :
+                    LikelihoodObservation(obs.time,:count;value=y,detection=p,removal_probability=r,
+                        removal=:known,removed_count=d)
+                result=result+(-1)*_backward_apply_observation(L,model,count;k)
+            end
+            result
+        end
+    end
     bits=max(256,maximum((precision(v) for v in values(L.coefficients));init=0),
              maximum((precision(u) for ((u,j),v) in L.coefficients);init=0))
     setprecision(BigFloat,bits) do

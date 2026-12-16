@@ -2,11 +2,12 @@ using BDUtils, Test
 include(joinpath(@__DIR__,"..","test","generalized","c2e_reference_datasets.jl"))
 
 name=isempty(ARGS) ? :overlapping_cumulative_counts : Symbol(ARGS[1])
+backend=length(ARGS)>=2 ? Symbol(ARGS[2]) : :functional
 case=only(c for c in c2e_reference_cases() if c.name==name)
 initial=positive_forward(positive_sum((positive_monomial(p,n-1)
     for (n,p) in enumerate(case.initial) if p>0)...))
 result=analytical_cumulative_smooth(case.model,initial,case.observations,case.counts,1.0;
-    genealogy=case.genealogy,initial_lineages=case.k0,query_times=case.times)
+    genealogy=case.genealogy,initial_lineages=case.k0,query_times=case.times,backward_backend=backend)
 lo=c2e_evaluate_reference_case(case;cutoff=16)
 hi=c2e_evaluate_reference_case(case;cutoff=24)
 @test abs(lo.loglik-hi.loglik)<2e-7
@@ -26,4 +27,4 @@ for t in case.times, phase in (:pre,:post)
         @test abs(Float64(sm.joint_probability(n,counts))-ref.joint_pmf[(n+1,Tuple(idx)...)...])<2e-7
     end
 end
-println("fixture=$name loglik=$(result.loglik) reference=$(hi.loglik) max_population_error=$error_max")
+println("fixture=$name backend=$backend loglik=$(result.loglik) reference=$(hi.loglik) max_population_error=$error_max")

@@ -39,3 +39,35 @@ by the likelihood at the destination population and updated counts.
 The sampler inverts survival by bisection and reports the largest bracket.
 General scheduled observations, genealogy and exact point events are not
 yet supported by this continuous path interface.
+
+## Derivative-basis backward recursion
+
+Set `backward_backend=:derivative` to use the compact marked backward
+recursion. Its messages are keyed by remaining counts, the complement of the
+forward accumulated counts. At closure the remaining count is zero; at
+activation the future budget must equal the reported count.
+
+For a future basis term `∂_u^j u^n`, a marked LF transition G and fixed
+lineage count k, the pullback is obtained from
+
+    j! [w^d x^j] G_z(u+x,w)^k G(u+x,w)^i.
+
+Write a=G(u,0) and D=G(u+x,w)-a. The nilpotent expansion
+`G^i = Σ_l (i)_l a^(i-l) D^l/l!` terminates at the total
+marker and x order. Thus each coefficient is again a finite sum of
+derivative-basis terms at node a. Signed coefficients are retained.
+The implementation also reverses outcome-specific point events and
+window boundaries. The functional backend remains available for independent
+comparison. Representation size can grow with the number of windows,
+observations and derivative orders.
+
+## Threshold surveys
+
+The positive forward operator uses saturated detection buckets, including a
+closed form for a population resolvent. With a known removal count d,
+differentiate the PGF d times, weight by (pr)^d/d!, and apply the saturated
+threshold to the remaining individuals with the appropriately normalized
+detection probability. The backward operator uses an adaptive precision
+signed difference of the unconditional survey and lower count events.
+Both support known and unknown removals. Very large thresholds may require
+substantial expression size and precision.
