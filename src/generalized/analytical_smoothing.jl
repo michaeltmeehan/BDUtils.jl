@@ -221,6 +221,100 @@ function birth_death_endpoint_bridge_sample(rng::AbstractRNG,birth_rate,
         rate_kinds=(birth=typeof(birth_rate),death=typeof(death_rate))))
 end
 
+"""Coefficient of z^target in g'(z)^k g(z)^population for fixed k>0."""
+function _fixed_lineage_endpoint_likelihood(tr::LFTransition,k::Integer,population::Integer,target::Integer)
+    k>0 && population>=0 && target>=0 || return big(0.0)
+    ξ,β,η=BigFloat(tr.ξ),BigFloat(tr.β),BigFloat(tr.η)
+    all(x->isfinite(x)&&x>=0,(ξ,β,η)) || throw(DomainError(tr,"invalid genealogy transition"))
+    sum((binomial(big(population),j)*ξ^(population-j)*β^(k+j)*
+        binomial(2*big(k)+target-1,target-j)*η^(target-j)
+        for j in 0:min(population,target));init=big(0.0))
+end
+
+# A fixed-lineage interval has a weighted generator: its diagonal is
+# -gamma(t)*(k+i), and its off-diagonals are lambda(t)*(2k+i) and mu(t)*i.
+# Invert its no-change survival using the same endpoint likelihood on both
+# sides of the proposed waiting time. This differs from an ordinary BD bridge.
+function _genealogy_endpoint_bridge_sample(rng,model,left,right,k,initial,target;
+        time_tolerance=1e-10,max_bisections=128,max_events=100000)
+    tol=Float64(time_tolerance)
+    isfinite(tol)&&0<tol<1 && max_bisections>0 && max_events>=0 ||
+        throw(ArgumentError("invalid genealogy bridge inversion or event limits"))
+    k>0 && initial>=0 && target>=0 && left<=right || throw(ArgumentError("invalid fixed-lineage bridge"))
+    birth=model.mechanisms[1]; death=model.mechanisms[2]
+    gamma(t)=sum((BigFloat(mechanism_rate(m,t)) for m in model.mechanisms);init=big(0.0))
+    function integrated_gamma(a,b)
+        b<=a && return big(0.0)
+        if all(m->m.rate isa Union{Real,PiecewiseConstantRate},model.mechanisms)
+            cuts=_rate_cuts(model,a,b)
+            return sum((gamma((cuts[j]+cuts[j+1])/2)*BigFloat(cuts[j+1]-cuts[j])
+                for j in 1:length(cuts)-1);init=big(0.0))
+        end
+        rhs! = (du,u,p,t) -> begin
+            value=Float64(gamma(t))
+            isfinite(value) || throw(ArgumentError("combined event rate exceeds Float64 range"))
+            du[1]=value
+        end
+        sol=solve(ODEProblem(rhs!,[0.0],(a,b)),Tsit5();reltol=min(1e-8,tol/10),abstol=min(1e-10,tol/100))
+        occursin("Success",string(sol.retcode)) && isfinite(sol.u[end][1]) && sol.u[end][1]>=0 ||
+            throw(ErrorException("integrated genealogy hazard solve failed: $(sol.retcode)"))
+        BigFloat(sol.u[end][1])
+    end
+    function likelihood(t,n)
+        n<0 && return big(0.0)
+        t>=right && return n==target ? big(1.0) : big(0.0)
+        tr=_genealogy_interval_transition(model,t,right,Symbol[];
+            reltol=min(1e-12,tol/100),abstol=min(1e-14,tol/1000))
+        _fixed_lineage_endpoint_likelihood(tr,k,n,target)
+    end
+    n=Int(initial); time=Float64(left); stop=Float64(right)
+    states=NamedTuple[(time=0.0,population=n,event=:initial)]; events=Symbol[]
+    bisections=0; max_width=0.0; max_excess=0.0
+    likelihood(time,n)>0 || throw(ArgumentError("fixed-lineage endpoint has zero probability"))
+    while time<stop
+        current=likelihood(time,n)
+        current>0 || throw(ErrorException("fixed-lineage bridge reached an impossible state"))
+        survival(v)=exp(-BigFloat(k+n)*integrated_gamma(time,v))*likelihood(v,n)/current
+        tail=survival(stop)
+        if tail>1
+            excess=tail-1
+            excess<=big"1e-10" || throw(ErrorException("fixed-lineage no-change survival exceeds one: $tail"))
+            max_excess=max(max_excess,Float64(excess)); tail=big(1.0)
+        end
+        u=BigFloat(rand(rng))
+        if u<=tail
+            time=stop; break
+        end
+        lo=time; hi=stop
+        for _ in 1:max_bisections
+            bisections+=1; mid=lo+(hi-lo)/2
+            (mid==lo || mid==hi) && break
+            if survival(mid)>u; lo=mid; else; hi=mid; end
+            hi-lo<=tol*max(1.0,stop-Float64(left)) && break
+        end
+        hi-lo<=tol*max(1.0,stop-Float64(left)) || throw(ErrorException("fixed-lineage waiting-time inversion failed"))
+        max_width=max(max_width,hi-lo); event_time=lo+(hi-lo)/2
+        time<event_time<stop || throw(ErrorException("fixed-lineage waiting time is outside Float64 resolution"))
+        λ=BigFloat(mechanism_rate(birth,event_time)); μ=BigFloat(mechanism_rate(death,event_time))
+        bw=λ*(2*big(k)+n)*likelihood(event_time,n+1)
+        dw=μ*n*likelihood(event_time,n-1)
+        bw+dw>0 || throw(ErrorException("no compatible fixed-lineage jump"))
+        length(events)<max_events || throw(ErrorException("fixed-lineage bridge exceeded max_events=$max_events"))
+        if BigFloat(rand(rng))*(bw+dw)<bw
+            side=BigFloat(rand(rng))*(2*big(k)+n)<2*big(k)
+            n+=1; event=side ? :side_branch : :birth
+        else
+            n-=1; event=:death
+        end
+        push!(events,event); push!(states,(time=event_time-Float64(left),population=n,event=event))
+        time=event_time
+    end
+    n==target || throw(ErrorException("fixed-lineage bridge ended at $n instead of $target"))
+    push!(states,(time=stop-Float64(left),population=n,event=:terminal))
+    (events=events,states=states,diagnostics=(time_tolerance=tol,max_bracket_width=max_width,
+        bisection_steps=bisections,max_bisections=Int(max_bisections),max_survival_excess=max_excess,lineages=k))
+end
+
 function _localize_birth_death_rate(rate,left,right)
     rate isa Real && return rate
     if rate isa PiecewiseConstantRate
@@ -240,12 +334,13 @@ population PGF. In the latter case, the initial state is sampled from its
 smoothed origin distribution, subject to `max_population`, `tail_tolerance`
 and `allow_approximation`. Analytical BFFS draws hidden populations at later
 observation or query boundaries conditional on the later record, and
-`birth_death_endpoint_bridge_sample` fills each interval with a continuous-time
-Doob bridge. Supported scheduled observations are finite count, survey,
+continuous-time Doob bridges fill each interval. Supported scheduled observations are finite count, survey,
 unrecorded survey, presence, absence and threshold records. Genealogy and exact
 continuous occurrence observations are supported only when their supplied
 `occurrence_mechanisms` have offspring-one (state-preserving) outcomes.
-Genealogy and state-changing occurrence paths are not included.
+Fixed reconstructed lineages are supported using the corresponding weighted
+generator, including side branches. Explicit genealogy schedules and
+state-changing occurrence paths are not included.
 """
 function analytical_birth_death_trajectory_sample(rng::AbstractRNG,birth_rate,
         death_rate,initial_population::Union{Integer,PositiveForwardLikelihood},observations::AbstractVector{<:LikelihoodObservation},
@@ -306,14 +401,21 @@ function analytical_birth_death_trajectory_sample(rng::AbstractRNG,birth_rate,
     sample_observations_at!(Float64(origin))
     for j in 2:length(times)
         left=times[j-1]; right=times[j]
-        tr=transition_piecewise(model,left,right)
+        genealogy_observed=result.forward_result.genealogy_observed
+        tr=genealogy_observed ? _genealogy_interval_transition(model,left,right,Symbol[]) :
+            transition_piecewise(model,left,right)
         backward_right=result.backward[right].pre.message
-        endpoint=analytical_bffs_sample(rng,tr,0,hidden,backward_right;max_next,tail_tolerance,
+        endpoint=analytical_bffs_sample(rng,tr,k,hidden,backward_right;max_next,tail_tolerance,
             allow_approximation,return_diagnostics=true)
-        local_birth=_localize_birth_death_rate(birth_rate,left,right)
-        local_death=_localize_birth_death_rate(death_rate,left,right)
-        bridge=birth_death_endpoint_bridge_sample(rng,local_birth,local_death,right-left,
-            hidden,endpoint.value;time_tolerance,max_bisections,max_events)
+        bridge=if genealogy_observed && k>0
+            _genealogy_endpoint_bridge_sample(rng,model,left,right,k,hidden,endpoint.value;
+                time_tolerance,max_bisections,max_events)
+        else
+            local_birth=_localize_birth_death_rate(birth_rate,left,right)
+            local_death=_localize_birth_death_rate(death_rate,left,right)
+            birth_death_endpoint_bridge_sample(rng,local_birth,local_death,right-left,
+                hidden,endpoint.value;time_tolerance,max_bisections,max_events)
+        end
         for state in bridge.states[2:end]
             push!(states,(time=left+state.time,hidden=state.population,k=k,
                 total=state.population+k,event=state.event))
@@ -854,20 +956,20 @@ function analytical_ffbs_observation_outcome(rng::AbstractRNG,model::Generalized
             dest<0 && continue
             _matches_removal(status,removed) || continue
             k_pre==k_post+1 || throw(ArgumentError("tip lineage shift is inconsistent"))
-            add(dest,(kind=:tip,removed=removed),ψ*q,k_pre)
+            add(dest,(kind=:tip,removed=removed),ψ*q)
         end
     elseif obs.kind==:branching
         rate=get(obs.options,:branching_rate,NaN); rate=rate isa Real ? BigFloat(rate) : BigFloat(rate(obs.time))
         k_pre==k_post-1 || throw(ArgumentError("branching lineage shift is inconsistent"))
-        for i in 0:max_previous; i==post_hidden && add(i,(kind=:branching,),rate,k_pre); end
+        for i in 0:max_previous; i==post_hidden && add(i,(kind=:branching,),rate); end
     elseif obs.kind==:ancestor
         raw=get(obs.options,:sampling_rate,NaN); ψ=raw isa Real ? BigFloat(raw) : BigFloat(raw(obs.time))
         r=BigFloat(get(obs.options,:removal_probability,0.0)); k_pre==k_post || throw(ArgumentError("ancestor lineage shift is inconsistent"))
-        for i in 0:max_previous; i==post_hidden && add(i,(kind=:ancestor,),BigFloat(k_pre)*ψ*(1-r),k_pre); end
+        for i in 0:max_previous; i==post_hidden && add(i,(kind=:ancestor,),BigFloat(k_pre)*ψ*(1-r)); end
     elseif obs.kind==:terminal
         ρ=BigFloat(get(obs.options,:sampling_probability,NaN)); k_pre==k_post || throw(ArgumentError("terminal lineage count changes unexpectedly"))
         for i in 0:max_previous
-            i==post_hidden && add(i,(kind=:terminal,),ρ^k_pre*(1-ρ)^i,k_pre)
+            i==post_hidden && add(i,(kind=:terminal,),ρ^k_pre*(1-ρ)^i)
         end
     end
     total=sum(weights); total>0 || throw(ArgumentError("fixed post-state has no compatible pre-state outcome"))

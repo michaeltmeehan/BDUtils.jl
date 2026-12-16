@@ -212,6 +212,43 @@ using Test, BDUtils, Random, LinearAlgebra
     @test all(path->all(s->s.total==s.hidden+s.k,path.states),lineage_paths)
     @test all(path->only(path.latent_outcomes).outcome.recorded_count==1,lineage_paths)
 
+    # Fixed reconstructed lineages change the compatible generator: births
+    # include side branches at rate 2k*lambda and the diagonal is -gamma(k+i).
+    # Compare the continuous bridge midpoint with that independent generator.
+    function fixed_lineage_reference(cutoff)
+        K=Matrix(finite_state_propagator(genealogy_generator(0.3,0.2,0.5,1,cutoff),0.5))
+        forward=K[:,2]; backward=K[2,:]
+        weights=forward.*backward
+        weights./sum(weights),sum(weights)
+    end
+    fixed_lineage_lo,_=fixed_lineage_reference(30)
+    fixed_lineage_hi,fixed_lineage_likelihood=fixed_lineage_reference(50)
+    @test maximum(abs.(cumsum(fixed_lineage_lo).-cumsum(fixed_lineage_hi)[1:31]))<1e-8
+    fixed_model=GeneralizedBDModel([
+        MarkedBranchingMechanism(:birth,0.3,[BranchingOutcome(2,1.0)];role=DemographicEvent),
+        MarkedBranchingMechanism(:death,0.2,[BranchingOutcome(0,1.0)];role=DemographicEvent)],0)
+    fixed_tr=BDUtils._genealogy_interval_transition(fixed_model,0.0,0.5,Symbol[])
+    coefficient_errors=Float64[]
+    for k in 1:2
+        K=Matrix(finite_state_propagator(genealogy_generator(0.3,0.2,0.5,k,50),0.5))
+        for i in 0:4, n in 0:5
+            push!(coefficient_errors,abs(Float64(BDUtils._fixed_lineage_endpoint_likelihood(fixed_tr,k,i,n))-K[n+1,i+1]))
+        end
+    end
+    @test maximum(coefficient_errors)<1e-12
+    fixed_lineage_paths=[analytical_birth_death_trajectory_sample(MersenneTwister(7400+i),
+        0.3,0.2,1,LikelihoodObservation[],1.0;initial_lineages=1,query_times=[0.5],
+        terminal_likelihood=backward_fixed_endpoint(2;k=1),max_next=50,
+        tail_tolerance=1e-10,allow_approximation=true,time_tolerance=1e-8) for i in 1:100]
+    fixed_lineage_mid=[last(filter(s->s.time<=0.5,path.states)).hidden for path in fixed_lineage_paths]
+    fixed_lineage_empirical=[count(<=(n),fixed_lineage_mid)/length(fixed_lineage_mid) for n in 0:50]
+    @test maximum(abs.(fixed_lineage_empirical.-cumsum(fixed_lineage_hi)))<0.18
+    @test all(path->isapprox(exp(path.loglik),fixed_lineage_likelihood;rtol=1e-10),fixed_lineage_paths)
+    @test all(path->last(path.states).hidden==1 && all(s->s.k==1&&s.total==s.hidden+1,path.states),
+        fixed_lineage_paths)
+    @test any(path->any(s->s.event==:side_branch,path.states),fixed_lineage_paths)
+    @test any(path->any(s->s.event==:birth,path.states),fixed_lineage_paths)
+
     # Distribution-level validation of the continuous path law conditioned
     # on a scheduled count survey and a fixed terminal population. The
     # finite-state smoother is an independent oracle at both query times.
@@ -521,7 +558,7 @@ using Test, BDUtils, Random, LinearAlgebra
         observations=occurrence_joint_record,query_times=[0.25,0.75],
         terminal_likelihood=backward_fixed_endpoint(2),max_population=55,max_previous=55,
         tail_tolerance=1e-10,allow_approximation=true) for i in 1:120]
-    function occurrence_path_pairs(paths,direction)
+    function trajectory_query_pairs(paths,direction)
         pairs=Tuple{Int,Int}[]
         for path in paths
             if direction==:bffs
@@ -535,7 +572,7 @@ using Test, BDUtils, Random, LinearAlgebra
         pairs
     end
     function occurrence_joint_error(paths,direction)
-        pairs=occurrence_path_pairs(paths,direction)
+        pairs=trajectory_query_pairs(paths,direction)
         empirical=zeros(size(occurrence_joint_hi))
         for (n1,n2) in pairs
             empirical[n1+1,n2+1]+=1/length(pairs)
@@ -553,6 +590,59 @@ using Test, BDUtils, Random, LinearAlgebra
     # 0.221 for n=120; 0.25 leaves room for the negligible cutoff tail.
     @test occurrence_joint_error(occurrence_joint_bffs,:bffs)<0.25
     @test occurrence_joint_error(occurrence_joint_ffbs,:ffbs)<0.25
+
+    # Genealogy tip joint law: the lineage count changes from one to zero at
+    # the tip, and a retained tip adds one hidden individual. The independent
+    # reference uses the fixed-k genealogy generators on each side.
+    tip_joint_model=GeneralizedBDModel([
+        MarkedBranchingMechanism(:birth,0.3,[BranchingOutcome(2,1.0)];role=DemographicEvent),
+        MarkedBranchingMechanism(:death,0.2,[BranchingOutcome(0,1.0)];role=DemographicEvent)],0)
+    tip_joint_event=LikelihoodObservation(0.5,:tip;sampling_rate=0.4,removal_probability=0.35)
+    tip_joint_genealogy=GenealogySchedule([tip_joint_event])
+    function tip_joint_reference(cutoff)
+        before=Matrix(finite_state_propagator(genealogy_generator(0.3,0.2,0.5,1,cutoff),0.25))
+        after=Matrix(finite_state_propagator(genealogy_generator(0.3,0.2,0.5,0,cutoff),0.25))
+        tip_operator=Matrix(observation_operator(tip_joint_model,tip_joint_event,cutoff;k=1))
+        initial=zeros(cutoff+1); initial[2]=1.0
+        at_t1=before*initial; terminal_row=after[2,:]
+        joint=zeros(cutoff+1,cutoff+1)
+        for n1 in 0:cutoff
+            pre_tip=before[:,n1+1].*at_t1[n1+1]
+            at_t2=after*(tip_operator*pre_tip)
+            joint[n1+1,:].=at_t2.*terminal_row
+        end
+        likelihood=sum(joint)
+        joint./likelihood,likelihood
+    end
+    tip_joint_lo,_=tip_joint_reference(35)
+    tip_joint_hi,tip_joint_likelihood=tip_joint_reference(55)
+    tip_joint_cdf=cumsum(cumsum(tip_joint_hi,dims=1),dims=2)
+    @test maximum(abs.(cumsum(cumsum(tip_joint_lo,dims=1),dims=2).-
+        tip_joint_cdf[1:size(tip_joint_lo,1),1:size(tip_joint_lo,2)]))<1e-8
+    tip_joint_initial=positive_forward(positive_monomial(1.0,1))
+    tip_joint_bffs=[analytical_bffs_trajectory_sample(MersenneTwister(47_000+i),
+        tip_joint_model,tip_joint_initial,LikelihoodObservation[],1.0;genealogy=tip_joint_genealogy,
+        initial_lineages=1,query_times=[0.25,0.75],terminal_likelihood=backward_fixed_endpoint(1;k=0),
+        max_population=55,max_next=55,tail_tolerance=1e-10,allow_approximation=true) for i in 1:120]
+    tip_joint_ffbs=[analytical_ffbs_trajectory_sample(MersenneTwister(48_000+i),
+        tip_joint_model,tip_joint_initial,1.0;genealogy=tip_joint_genealogy,
+        initial_lineages=1,query_times=[0.25,0.75],terminal_likelihood=backward_fixed_endpoint(1;k=0),
+        max_population=55,max_previous=55,tail_tolerance=1e-10,allow_approximation=true) for i in 1:120]
+    function tip_joint_error(paths,direction)
+        pairs=trajectory_query_pairs(paths,direction); empirical=zeros(size(tip_joint_hi))
+        for (n1,n2) in pairs; empirical[n1+1,n2+1]+=1/length(pairs); end
+        maximum(abs.(cumsum(cumsum(empirical,dims=1),dims=2).-tip_joint_cdf))
+    end
+    @test exp(first(tip_joint_bffs).loglik)≈tip_joint_likelihood rtol=1e-10
+    @test exp(first(tip_joint_ffbs).loglik)≈tip_joint_likelihood rtol=1e-10
+    @test all(p->only(p.latent_outcomes).k_post==0 &&
+        all(s->s.total==s.hidden+s.k,p.states),tip_joint_bffs)
+    @test all(p->only(p.latent_outcomes).outcome.k_pre==1 &&
+        only(p.latent_outcomes).outcome.k_post==0 &&
+        all(s->s.pre.total==s.pre.hidden+s.pre.k && s.post.total==s.post.hidden+s.post.k,p.states),tip_joint_ffbs)
+    # The same 56×56, n=120 simultaneous Hoeffding bound is 0.221.
+    @test tip_joint_error(tip_joint_bffs,:bffs)<0.25
+    @test tip_joint_error(tip_joint_ffbs,:ffbs)<0.25
 
     ffbs_draws=[analytical_ffbs_trajectory_sample(MersenneTwister(i),yule,
         positive_forward(positive_monomial(1.0,1)),T;query_times=[t],
@@ -642,6 +732,8 @@ using Test, BDUtils, Random, LinearAlgebra
     tpoint=only(filter(x->x.time==0.5,geo_path.states))
     @test tpoint.pre.k==1 && tpoint.post.k==0
     @test tpoint.post.hidden==tpoint.pre.hidden+(geo_path.latent_outcomes[1].outcome.removed ? 0 : 1)
+    @test geo_path.latent_outcomes[1].outcome.k_pre==tpoint.pre.k &&
+        geo_path.latent_outcomes[1].outcome.k_post==tpoint.post.k
     @test all(s->s.total==s.hidden+s.k,(geo_path.states[1].pre,geo_path.states[1].post,
         geo_path.states[end].pre,geo_path.states[end].post))
     @test geo_path.states[1].pre.total==1 && geo_path.states[1].post.total==1
@@ -669,6 +761,11 @@ using Test, BDUtils, Random, LinearAlgebra
         genealogy=branch_record,initial_lineages=1,max_population=3,max_next=3)
     @test branch_path.latent_outcomes[1].outcome.kind==:branching
     @test branch_path.latent_outcomes[1].k_post==2
+    branch_ffbs=analytical_ffbs_trajectory_sample(MersenneTwister(102),geo_model,
+        positive_forward(positive_monomial(1.0,0)),1.0;
+        genealogy=branch_record,initial_lineages=1,max_population=3,max_previous=3)
+    @test branch_ffbs.latent_outcomes[1].outcome.k_pre==1 &&
+        branch_ffbs.latent_outcomes[1].outcome.k_post==2
     ancestor_record=GenealogySchedule([LikelihoodObservation(0.5,:ancestor;
         sampling_rate=0.8,removal_probability=0.25)])
     ancestor_path=analytical_bffs_trajectory_sample(MersenneTwister(103),geo_model,
