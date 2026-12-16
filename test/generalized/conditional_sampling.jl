@@ -166,7 +166,7 @@ using Test, BDUtils, Random, LinearAlgebra
     @test only(occurrence_path.latent_outcomes).outcome.source==:hidden &&
         only(occurrence_path.latent_outcomes).outcome.offspring==1
     @test all(s->s.hidden==2,occurrence_path.states)
-    @test occurrence_path.loglik≈log(2*0.2)
+    @test occurrence_path.loglik≈log(2*0.2)-0.4
     reconstructed_occurrence_path=analytical_birth_death_trajectory_sample(MersenneTwister(7252),
         0.0,0.0,2,[LikelihoodObservation(0.5,:occurrence;mechanism=:retained,
             source=:reconstructed,removal=:retained)],1.0;
@@ -177,6 +177,24 @@ using Test, BDUtils, Random, LinearAlgebra
     # With k>0 the genealogy interval also records the no-event competing
     # hazard for this complementary channel across the full unit interval.
     @test reconstructed_occurrence_path.loglik≈log(0.2)-0.6
+    removed_occurrence=MarkedBranchingMechanism(:removed,0.2,
+        [BranchingOutcome(0,1.0)];role=ComplementarySampling)
+    removal_path=analytical_birth_death_trajectory_sample(MersenneTwister(7253),0.0,0.0,2,
+        [LikelihoodObservation(0.5,:occurrence;mechanism=:removed,source=:hidden,removal=:removed)],
+        1.0;occurrence_mechanisms=[removed_occurrence])
+    @test removal_path.loglik≈log(0.4)-0.3
+    @test only(removal_path.latent_outcomes).outcome.offspring==0
+    @test last(removal_path.states).hidden==1
+    mixed_occurrence=MarkedBranchingMechanism(:mixed,0.2,
+        [BranchingOutcome(0,0.5),BranchingOutcome(1,0.5)];role=ComplementarySampling)
+    mixed_record=[LikelihoodObservation(0.5,:occurrence;mechanism=:mixed,source=:hidden)]
+    mixed_paths=[analytical_birth_death_trajectory_sample(MersenneTwister(8200+i),0.0,0.0,2,
+        mixed_record,1.0;occurrence_mechanisms=[mixed_occurrence]) for i in 1:80]
+    removed_weight=0.2*exp(-0.3); retained_weight=0.2*exp(-0.4)
+    @test all(p->isapprox(exp(p.loglik),removed_weight+retained_weight;rtol=1e-10),mixed_paths)
+    @test abs(count(p->only(p.latent_outcomes).outcome.offspring==0,mixed_paths)/80-
+        removed_weight/(removed_weight+retained_weight))<0.18
+    @test all(p->last(p.states).hidden==1+only(p.latent_outcomes).outcome.offspring,mixed_paths)
     @test_throws ArgumentError analytical_birth_death_trajectory_sample(MersenneTwister(7251),
         0.0,0.0,2,occurrence_record,1.0;occurrence_mechanisms=[MarkedBranchingMechanism(
             :invalid,0.2,[BranchingOutcome(0,0.5),BranchingOutcome(2,0.5)];role=ComplementarySampling)])
@@ -248,6 +266,34 @@ using Test, BDUtils, Random, LinearAlgebra
         fixed_lineage_paths)
     @test any(path->any(s->s.event==:side_branch,path.states),fixed_lineage_paths)
     @test any(path->any(s->s.event==:birth,path.states),fixed_lineage_paths)
+
+    # An explicit branch and sampled tip change k at their recorded times.
+    # Compose independent finite-state operators to obtain the midpoint law.
+    genealogy_record=GenealogySchedule([
+        LikelihoodObservation(0.25,:branching;branching_rate=0.3),
+        LikelihoodObservation(0.75,:tip;sampling_rate=0.4,removal_probability=0.35)])
+    K1=Matrix(finite_state_propagator(genealogy_generator(0.3,0.2,0.5,1,50),0.25))
+    K2=Matrix(finite_state_propagator(genealogy_generator(0.3,0.2,0.5,2,50),0.25))
+    tip_operator=zeros(51,51)
+    for i in 0:50
+        tip_operator[i+1,i+1]=0.4*0.35
+        i<50 && (tip_operator[i+2,i+1]=0.4*0.65)
+    end
+    left_genealogy=K2*(0.3*K1[:,2])
+    right_genealogy=K2' * tip_operator' * K1[2,:]
+    genealogy_weights=left_genealogy.*right_genealogy
+    genealogy_likelihood=sum(genealogy_weights)
+    genealogy_paths=[analytical_birth_death_trajectory_sample(MersenneTwister(8100+i),
+        0.3,0.2,1,LikelihoodObservation[],1.0;genealogy=genealogy_record,query_times=[0.5],
+        terminal_likelihood=backward_fixed_endpoint(2;k=1),max_next=50,
+        tail_tolerance=1e-10,allow_approximation=true,time_tolerance=1e-8) for i in 1:60]
+    genealogy_mid=[last(filter(s->s.time<=0.5,path.states)).hidden for path in genealogy_paths]
+    genealogy_empirical=[count(<=(n),genealogy_mid)/length(genealogy_mid) for n in 0:50]
+    @test maximum(abs.(genealogy_empirical.-cumsum(genealogy_weights./genealogy_likelihood)))<0.24
+    @test all(path->isapprox(exp(path.loglik),genealogy_likelihood;rtol=1e-10),genealogy_paths)
+    @test all(path->[(s.time,s.k) for s in path.states if s.event in (:branching,:tip)]==
+        [(0.25,2),(0.75,1)] && last(path.states).hidden==1,genealogy_paths)
+    @test all(path->all(s->s.total==s.hidden+s.k,path.states),genealogy_paths)
 
     # Distribution-level validation of the continuous path law conditioned
     # on a scheduled count survey and a fixed terminal population. The

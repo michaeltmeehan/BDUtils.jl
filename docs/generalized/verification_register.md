@@ -834,3 +834,15 @@ compare counts 0–4 and populations 0–12 against an independently enumerated
 augmented finite-state generator, and cover zero-rate, zero-duration and
 invalid-argument cases. This base case is not a general marked interval
 adjoint or a complete cumulative backward filter.
+
+### R16/R17 follow-up: lineage and monitored occurrence paths
+
+R16 now checks the joint sampled-tip law in both directions and reports
+post-event lineage counts consistently. R17 implements fixed-lineage
+weighted bridges and explicit genealogy schedules, plus monitored
+offspring-zero/one complementary occurrences. Their no-event hazards are
+included even with no reconstructed lineages. Independent matrix-exponential,
+genealogy operator and static occurrence checks are recorded in
+[the focused status](../../validation/lineage-and-monitored-occurrence-20261216.status.txt).
+Both requirements remain partial: broader rare callable-rate and mixed-schedule
+validation is outstanding.

@@ -1,0 +1,14 @@
+Checkpoint 8a20e13 and subsequent genealogy/occurrence extension, 2026-12-16
+
+Executed focused Julia tests:
+- Fixed-lineage endpoint coefficient vs finite-state matrix exponential:
+  1/1 pass, 6.1 s; k=1,2, initial 0..4, target 0..5; tolerance 1e-12.
+- Explicit branch/tip genealogy schedule: 4/4 pass, 41.5 s; 60 seeded
+  paths vs independently composed finite-state operators, CDF tolerance 0.24,
+  likelihood relative tolerance 1e-10.
+- Monitored occurrence paths: 18/18 pass (35.2 s);
+  static removal/retention likelihoods and 80 seeded latent outcomes;
+  frequency tolerance 0.18, likelihood relative tolerance 1e-10.
+- Fixed-lineage midpoint check: 100 seeded paths, maximum CDF error
+  0.0245902891 vs finite-state reference; cutoff 30/50 difference <1e-8.
+Full regression for checkpoint 8a20e13 is running separately.

@@ -221,11 +221,17 @@ function birth_death_endpoint_bridge_sample(rng::AbstractRNG,birth_rate,
         rate_kinds=(birth=typeof(birth_rate),death=typeof(death_rate))))
 end
 
-"""Coefficient of z^target in g'(z)^k g(z)^population for fixed k>0."""
+"""Coefficient of z^target in g'(z)^k g(z)^population."""
 function _fixed_lineage_endpoint_likelihood(tr::LFTransition,k::Integer,population::Integer,target::Integer)
-    k>0 && population>=0 && target>=0 || return big(0.0)
+    k>=0 && population>=0 && target>=0 || return big(0.0)
     ξ,β,η=BigFloat(tr.ξ),BigFloat(tr.β),BigFloat(tr.η)
     all(x->isfinite(x)&&x>=0,(ξ,β,η)) || throw(DomainError(tr,"invalid genealogy transition"))
+    if k==0
+        target==0 && return ξ^population
+        return sum((binomial(big(population),j)*ξ^(population-j)*β^j*
+            binomial(big(target-1),j-1)*η^(target-j)
+            for j in 1:min(population,target));init=big(0.0))
+    end
     sum((binomial(big(population),j)*ξ^(population-j)*β^(k+j)*
         binomial(2*big(k)+target-1,target-j)*η^(target-j)
         for j in 0:min(population,target));init=big(0.0))
@@ -236,11 +242,11 @@ end
 # Invert its no-change survival using the same endpoint likelihood on both
 # sides of the proposed waiting time. This differs from an ordinary BD bridge.
 function _genealogy_endpoint_bridge_sample(rng,model,left,right,k,initial,target;
-        time_tolerance=1e-10,max_bisections=128,max_events=100000)
+        genealogy_mechanisms=Symbol[],time_tolerance=1e-10,max_bisections=128,max_events=100000)
     tol=Float64(time_tolerance)
     isfinite(tol)&&0<tol<1 && max_bisections>0 && max_events>=0 ||
         throw(ArgumentError("invalid genealogy bridge inversion or event limits"))
-    k>0 && initial>=0 && target>=0 && left<=right || throw(ArgumentError("invalid fixed-lineage bridge"))
+    k>=0 && initial>=0 && target>=0 && left<=right || throw(ArgumentError("invalid fixed-lineage bridge"))
     birth=model.mechanisms[1]; death=model.mechanisms[2]
     gamma(t)=sum((BigFloat(mechanism_rate(m,t)) for m in model.mechanisms);init=big(0.0))
     function integrated_gamma(a,b)
@@ -263,7 +269,7 @@ function _genealogy_endpoint_bridge_sample(rng,model,left,right,k,initial,target
     function likelihood(t,n)
         n<0 && return big(0.0)
         t>=right && return n==target ? big(1.0) : big(0.0)
-        tr=_genealogy_interval_transition(model,t,right,Symbol[];
+        tr=_genealogy_interval_transition(model,t,right,genealogy_mechanisms;
             reltol=min(1e-12,tol/100),abstol=min(1e-14,tol/1000))
         _fixed_lineage_endpoint_likelihood(tr,k,n,target)
     end
@@ -301,7 +307,7 @@ function _genealogy_endpoint_bridge_sample(rng,model,left,right,k,initial,target
         bw+dw>0 || throw(ErrorException("no compatible fixed-lineage jump"))
         length(events)<max_events || throw(ErrorException("fixed-lineage bridge exceeded max_events=$max_events"))
         if BigFloat(rand(rng))*(bw+dw)<bw
-            side=BigFloat(rand(rng))*(2*big(k)+n)<2*big(k)
+            side=k>0 && BigFloat(rand(rng))*(2*big(k)+n)<2*big(k)
             n+=1; event=side ? :side_branch : :birth
         else
             n-=1; event=:death
@@ -338,13 +344,17 @@ continuous-time Doob bridges fill each interval. Supported scheduled observation
 unrecorded survey, presence, absence and threshold records. Genealogy and exact
 continuous occurrence observations are supported only when their supplied
 `occurrence_mechanisms` have offspring-one (state-preserving) outcomes.
-Fixed reconstructed lineages are supported using the corresponding weighted
-generator, including side branches. Explicit genealogy schedules and
-state-changing occurrence paths are not included.
+Fixed reconstructed lineages and `GenealogySchedule` records are supported
+using the corresponding weighted generator, including side branches.
+Complementary mechanisms supplied here are monitored throughout the interval:
+their unrecorded events are excluded, including when no genealogy is supplied.
+Their outcomes may remove or retain a lineage. Recorded occurrences are sampled
+from the compatible outcomes.
 """
 function analytical_birth_death_trajectory_sample(rng::AbstractRNG,birth_rate,
         death_rate,initial_population::Union{Integer,PositiveForwardLikelihood},observations::AbstractVector{<:LikelihoodObservation},
-        horizon::Real;origin::Real=0.0,initial_lineages::Integer=0,query_times=Float64[],
+        horizon::Real;origin::Real=0.0,genealogy=nothing,
+        initial_lineages::Integer=(genealogy===nothing ? 0 : 1),query_times=Float64[],
         terminal_likelihood::BackwardLikelihood=backward_basis(1.0,0),
         max_next::Integer=10000,tail_tolerance::Real=1e-10,
         allow_approximation::Bool=false,max_initial_population::Integer=max_next,
@@ -357,10 +367,11 @@ function analytical_birth_death_trajectory_sample(rng::AbstractRNG,birth_rate,
     end
     0<=initial_lineages<=typemax(Int) || throw(ArgumentError("initial lineage count must fit nonnegative Int"))
     supported=(:count,:survey,:unrecorded_survey,:presence,:absence,:threshold,:occurrence)
+    genealogy===nothing || genealogy isa GenealogySchedule || throw(ArgumentError("genealogy must be a GenealogySchedule"))
     all(o->o.kind in supported,observations) ||
         throw(ArgumentError("continuous trajectories support scheduled surveys and state-preserving occurrence observations only"))
-    all(m->all(o->o.offspring==1 && isempty(o.marks),m.outcomes),occurrence_mechanisms) ||
-        throw(ArgumentError("continuous trajectory occurrence mechanisms must have only unmarked offspring-one outcomes"))
+    all(m->all(o->o.offspring in (0,1) && isempty(o.marks),m.outcomes),occurrence_mechanisms) ||
+        throw(ArgumentError("continuous trajectory occurrence mechanisms must have only unmarked offspring-zero/one outcomes"))
     mechanisms=MarkedBranchingMechanism[
         MarkedBranchingMechanism(:birth,birth_rate,[BranchingOutcome(2,1.0)];role=DemographicEvent),
         MarkedBranchingMechanism(:death,death_rate,[BranchingOutcome(0,1.0)];role=DemographicEvent)]
@@ -371,7 +382,10 @@ function analytical_birth_death_trajectory_sample(rng::AbstractRNG,birth_rate,
     model=GeneralizedBDModel(mechanisms,0)
     initial=initial_population isa PositiveForwardLikelihood ? initial_population :
         positive_forward(positive_monomial(1.0,initial_population))
-    result=analytical_smooth(model,initial,observations,horizon;origin,query_times,initial_lineages,
+    surveillance=genealogy===nothing && !isempty(occurrence_mechanisms) ? GenealogySchedule(LikelihoodObservation[]) : genealogy
+    monitored=Symbol[m.name for m in occurrence_mechanisms]
+    result=analytical_smooth(model,initial,observations,horizon;origin,query_times,initial_lineages,genealogy=surveillance,
+        genealogy_mechanisms=monitored,
         terminal_likelihood)
     result.impossible && throw(ArgumentError("cannot sample a path for an impossible record"))
     k=Int(initial_lineages)
@@ -393,7 +407,8 @@ function analytical_birth_death_trajectory_sample(rng::AbstractRNG,birth_rate,
             hidden=outcome.post_hidden
             k=hasproperty(outcome,:k_post) ? outcome.k_post : k
             push!(latent,(time=t,observation=obs,outcome=outcome))
-            push!(states,(time=t,hidden=hidden,k=k,total=hidden+k,event=:observation))
+            event=obs.kind in (:branching,:tip,:ancestor,:terminal) ? obs.kind : :observation
+            push!(states,(time=t,hidden=hidden,k=k,total=hidden+k,event=event))
         end
         nothing
     end
@@ -402,14 +417,14 @@ function analytical_birth_death_trajectory_sample(rng::AbstractRNG,birth_rate,
     for j in 2:length(times)
         left=times[j-1]; right=times[j]
         genealogy_observed=result.forward_result.genealogy_observed
-        tr=genealogy_observed ? _genealogy_interval_transition(model,left,right,Symbol[]) :
+        tr=genealogy_observed ? _genealogy_interval_transition(model,left,right,monitored) :
             transition_piecewise(model,left,right)
         backward_right=result.backward[right].pre.message
         endpoint=analytical_bffs_sample(rng,tr,k,hidden,backward_right;max_next,tail_tolerance,
             allow_approximation,return_diagnostics=true)
-        bridge=if genealogy_observed && k>0
+        bridge=if genealogy_observed
             _genealogy_endpoint_bridge_sample(rng,model,left,right,k,hidden,endpoint.value;
-                time_tolerance,max_bisections,max_events)
+                genealogy_mechanisms=monitored,time_tolerance,max_bisections,max_events)
         else
             local_birth=_localize_birth_death_rate(birth_rate,left,right)
             local_death=_localize_birth_death_rate(death_rate,left,right)
