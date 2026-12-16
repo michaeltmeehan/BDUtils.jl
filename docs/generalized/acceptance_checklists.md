@@ -53,7 +53,9 @@ and literature novelty still require personal review.
 - [x] Overlapping-window and elementary event-time checks.
 - [x] Rare callable cumulative path joint removal and event-side law checked
   with a removing survey (43 assertions).
-- [ ] Broader joint-law and rare time-varying path validation.
+- [x] Rare callable and piecewise-rate mixed bridges checked against independent
+  finite-state population and survey-removal laws, 40 paths per regime.
+- [ ] Larger rare-event joint-law studies across additional regimes.
 - Domain: fixed start for continuous paths; random PGF starts supported for
   boundary skeletons. Unobserved events with no effect are marginalized.
 - Evidence: cumulative-functional-smoothing status and subsequent bridge
@@ -93,7 +95,11 @@ and literature novelty still require personal review.
 - [x] Known-removal presence, absence, survey and threshold operators.
 - [x] Threshold coefficients and backward values checked against finite kernels,
   including rare detection and known-removal edge cases.
-- [ ] Additional recorded demographic observation domains.
+- [x] Fully recorded unmarked binary population mechanisms, including
+  offspring-specific and integrated event densities. The focused suite passed
+  51 checks against independently composed finite-state kernels and a
+  single-mechanism analytical likelihood.
+- [ ] Genealogy-coupled and nonbinary recorded demographic events.
 - Evidence: threshold status and earlier 300 operator checks in the register.
   Threshold tolerances 2e-13 absolute and 1e-12 relative for the rare case.
 - Checkpoint: subsequent threshold milestone; runtime recorded in status.

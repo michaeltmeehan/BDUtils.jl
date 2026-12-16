@@ -1,0 +1,15 @@
+id=1 failed limit= exit=1 peak_working_set_bytes=1004564480 error=ERROR: LoadError: Manceau comparison failed: r=0.4 cutoff=4.2004928263954917e-16 log=0.6931471805599454 pmf=6.661338147750939e-16
+Stacktrace:
+ [1] error(s::String)
+   @ Base .\error.jl:44
+ [2] compare_manceau(r::Float64)
+   @ Main C:\Users\jc213439\Documents\BDUtils.jl\validation\manceau_equation_benchmark.jl:97
+ [3] top-level scope
+   @ C:\Users\jc213439\Documents\BDUtils.jl\validation\manceau_equation_benchmark.jl:104
+ [4] include(mod::Module, _path::String)
+   @ Base .\Base.jl:309
+ [5] exec_options(opts::Base.JLOptions)
+   @ Base .\client.jl:344
+ [6] _start()
+   @ Base .\client.jl:577
+in expression starting at C:\Users\jc213439\Documents\BDUtils.jl\validation\manceau_equation_benchmark.jl:103

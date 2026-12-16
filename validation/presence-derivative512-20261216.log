@@ -1,0 +1,9 @@
+backend=derivative512 mode=distinct P=2 seconds=8.39e-05 allocated_bytes=37808 max_relative_error=5.49089e-17
+backend=derivative512 mode=distinct P=4 seconds=0.0002192 allocated_bytes=176560 max_relative_error=6.44665e-17
+backend=derivative512 mode=distinct P=6 seconds=0.0008393 allocated_bytes=752236 max_relative_error=6.88318e-17
+backend=derivative512 mode=identical P=2 seconds=6.82e-05 allocated_bytes=35552 max_relative_error=8.32667e-17
+backend=derivative512 mode=identical P=4 seconds=0.0001533 allocated_bytes=107328 max_relative_error=4.78589e-17
+backend=derivative512 mode=identical P=6 seconds=0.0002727 allocated_bytes=218464 max_relative_error=4.51977e-17
+backend=derivative512 mode=rare P=2 seconds=7.01e-05 allocated_bytes=36672 max_relative_error=8.01087e-17
+backend=derivative512 mode=rare P=4 seconds=0.0002364 allocated_bytes=177592 max_relative_error=7.64839e-17
+backend=derivative512 mode=rare P=6 seconds=0.000867 allocated_bytes=757124 max_relative_error=8.61969e-17 peak_working_set_bytes=807657472

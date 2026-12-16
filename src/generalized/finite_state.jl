@@ -17,7 +17,7 @@ end
 
 function LikelihoodObservation(time::Real, kind::Symbol; mechanism=nothing, value=nothing, kwargs...)
     isfinite(time) || throw(ArgumentError("observation time must be finite."))
-    kind in (_LIKELIHOOD_OBSERVATION_KINDS..., :survey, :unrecorded_survey, :threshold, :absence) ||
+    kind in (_LIKELIHOOD_OBSERVATION_KINDS..., :survey, :unrecorded_survey, :threshold, :absence, :demographic) ||
         throw(ArgumentError("unsupported observation kind: $kind"))
     opts = (; kwargs...)
     return LikelihoodObservation(float(time), kind, mechanism, value, opts)

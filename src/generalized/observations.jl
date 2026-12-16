@@ -13,6 +13,35 @@ function _observation_mechanism(model, obs)
     return model.mechanisms[j]
 end
 
+# Fully recorded demographic mechanisms are supported for population-only
+# schedules of unmarked binary birth and death events.
+function _recorded_demographic_weights(model,obs,k)
+    k==0 || throw(ArgumentError("recorded demographic events require a population-only schedule"))
+    mech=_observation_mechanism(model,obs)
+    mech.role==DemographicEvent || throw(ArgumentError("expected a demographic mechanism"))
+    all(o->o.offspring in (0,2),mech.outcomes) ||
+        throw(ArgumentError("recorded demographic outcomes must have zero or two offspring"))
+    obs.value===nothing || obs.value in (0,2) || throw(ArgumentError("offspring value must be 0 or 2"))
+    rate=Float64(mechanism_rate(mech,obs.time))
+    [(o.offspring,rate*Float64(o.probability)) for o in mech.outcomes
+     if obs.value===nothing || o.offspring==obs.value]
+end
+
+function _recorded_demographic_names(model,events,genealogy,k,names)
+    records=filter(o->o.kind==:demographic,events)
+    isempty(records) && return names
+    genealogy===nothing && k==0 && !any(_is_genealogy_event,events) ||
+        throw(ArgumentError("recorded demographic events cannot be combined with genealogy"))
+    model.nmarks==0 && all(m->m.role==DemographicEvent &&
+        all(o->o.offspring in (0,2) && o.probability>=0,m.outcomes),model.mechanisms) ||
+        throw(ArgumentError("recorded demographic schedules require unmarked binary demographic mechanisms"))
+    for o in records; _recorded_demographic_weights(model,o,0); end
+    selected=unique(Symbol[o.mechanism for o in records])
+    isempty(names) || Set(names)==Set(selected) ||
+        throw(ArgumentError("genealogy_mechanisms must match the fully recorded demographic mechanisms"))
+    selected
+end
+
 function _matches_removal(status, removed)
     status in (:unknown,nothing) && return true
     status==:removed && return removed
@@ -142,6 +171,14 @@ function observation_operator(model::GeneralizedBDModel,obs::LikelihoodObservati
         return _scheduled_observation_operator(obs,nmax,k)
     elseif obs.kind==:occurrence
         return _occurrence_observation_operator(model,obs,nmax,k)
+    elseif obs.kind==:demographic
+        weights=_recorded_demographic_weights(model,obs,k)
+        J=zeros(Float64,nmax+1,nmax+1)
+        for i in 1:nmax, (offspring,rate) in weights
+            j=i-1+offspring
+            0<=j<=nmax && (J[j+1,i+1]+=i*rate)
+        end
+        return sparse(J)
     elseif obs.kind in (:branching,:tip,:ancestor,:terminal)
         return _genealogical_observation_operator(obs,nmax,k)
     end

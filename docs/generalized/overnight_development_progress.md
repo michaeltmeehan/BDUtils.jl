@@ -444,3 +444,24 @@ comparisons; see [fixture results](../../validation/cumulative-c2e-fixtures-2026
   presence surveys on a static population. The grouped matrix passed 201
   checks. Eight identical surveys used 9 phases versus 256 in the expanded
   construction. General dynamic compression remains provisional.
+
+## Recorded demographics and independent comparisons
+
+- Added population-only fully recorded binary demographic mechanisms to
+  analytical forward/backward filters and the finite-state smoother.
+  The focused test passed 51 checks. Genealogy, nonbinary mechanisms and
+  continuous paths remain outside this extension.
+- The [Manceau equation comparison](../../validation/manceau-equations-20261216.log)
+  matched absolute likelihoods and tested population probabilities after
+  aligning ancestor multiplicity. A positive-forward attempt exceeded 2 GiB,
+  so the successful comparison uses backward constraints.
+- [Rare mixed bridges](../../validation/rare-mixed-bridges-20261216.log)
+  covered 40 paths each under callable and piecewise rates. Maximum population
+  CDF error was 0.1251 and log-likelihood discrepancy below 2.5e-10.
+  The survey-removal posterior exceeded 0.998 in both cases.
+- [Presence measurements](../../validation/presence-backend-comparison-20261216.log)
+  compared three representations over nine static scenarios. A separate
+  [512-bit derivative run](../../validation/presence-derivative512-20261216.log)
+  reduced rare-case cancellation.
+- The [internal derivation review](mathematical_review.md) records arguments
+  for R01–R39. Independent human review and novelty assessment remain open.

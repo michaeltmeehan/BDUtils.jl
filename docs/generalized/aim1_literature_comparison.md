@@ -35,3 +35,24 @@ This is a scoped comparison, not an exhaustive priority search or a proof review
 
 An independent mathematical review and a broader search of related work remain
 necessary before making priority, completeness or general superiority claims.
+
+## Independent equation comparison
+
+The [Manceau equation benchmark](../../validation/manceau_equation_benchmark.jl)
+transcribes the constant-rate compatible-population equations into a separate
+finite-state calculation. It checks the fully removing and partially removing
+cases against the analytical backward filter. The latter includes an ancestor
+and complementary occurrences. The calendar-time generator, event operators
+and terminal sampling factor are built directly in the benchmark.
+
+The event measure uses the package's specified branching and tip conventions,
+with an ancestor selected among the current reconstructed lineages. This
+alignment matters for absolute densities. An initial comparison omitted the
+ancestor multiplicity and differed by a factor of two. The corrected
+[measurements](../../validation/manceau-equations-20261216.log) give maximum
+log-likelihood error zero and maximum tested PMF error (1.4\times10^{-15}).
+The reference was checked at population cutoffs 30 and 50. This is a
+comparison with an independent equation transcription, not execution of the
+authors' software or a general performance comparison. The
+[positive-forward attempt](../../validation/manceau-positive-cap-20261216.log)
+exceeded the 2 GiB cap for the mixed schedule.

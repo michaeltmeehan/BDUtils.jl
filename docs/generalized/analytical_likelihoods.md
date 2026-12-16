@@ -237,3 +237,24 @@ supported by the core backend. Experimental positive alternatives are
 documented in [divided differences](positive_divided_differences.md) and
 [matrix realizations](positive_matrix_realizations.md).
 The historical recovery notes below describe earlier checkpoints.
+
+### Fully recorded demographic events
+
+For population-only, unmarked binary demographic models, a
+`LikelihoodObservation(t, :demographic; mechanism=:birth, value=2)` records
+an event of that mechanism with two offspring. Use `value=0` for zero
+offspring or omit the value to integrate over the mechanism's outcomes.
+Every event of each named mechanism is assumed recorded on the entire
+interval. At least one record is required to select a mechanism. The
+analytical filters and finite-state smoother automatically suppress those
+mechanisms between records. Other mechanisms remain unobserved.
+
+For population `i`, an event with `o` offspring has density
+`i * a(t) * p_o` and changes the population to `i-1+o`. Its forward PGF
+operator is `a(t) * p_o * z^o * F'(z)`. The backward operator follows
+by differentiating `z^o * F'(z)` at each basis node. Event times use the
+ordinary ordered time-density measure.
+
+This extension excludes genealogy, marked or nonbinary mechanisms and
+continuous trajectory sampling. An entirely empty event record cannot select
+a monitored mechanism through this interface.

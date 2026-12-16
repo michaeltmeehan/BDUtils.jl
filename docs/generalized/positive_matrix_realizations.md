@@ -64,3 +64,21 @@ constructor checks the dimension limit before allocating matrices. Grouping
 requires identical probabilities and independent surveys. This construction
 does not establish a compression rule for arbitrary dynamic or removing
 surveys. See `validation/repeated_presence_benchmark.jl` for comparisons.
+
+## Comparative presence measurements
+
+The [backend comparison](../../validation/presence-backend-comparison-20261216.log)
+measures warm construction time and allocations for derivative, divided and
+matrix representations at two, four and six static presence surveys. It
+includes distinct, identical and rare detection probabilities. Peak working
+sets include package loading. The independent reference uses 1,024-bit direct
+probabilities.
+
+At six rare surveys the default derivative result had relative error
+7.5e-8, while the divided and matrix results were below 2e-76 in these cases.
+The [512-bit derivative run](../../validation/presence-derivative512-20261216.log)
+reduced the error to 8.6e-17 at the public Float64 return boundary. The
+divided representation allocated about 21 MB for six distinct reports,
+compared with 0.57 MB for the default derivative and 1.22 MB for the dense
+matrix construction. These are small static examples, with no general
+performance or stability guarantee.

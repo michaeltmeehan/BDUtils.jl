@@ -587,7 +587,9 @@ function analytical_backward_filter(model::GeneralizedBDModel,
     queries=sort!(unique!(Float64.(evaluation_times)))
     all(t->isfinite(t) && origin<=t<=horizon,queries) || throw(ArgumentError("evaluation time outside horizon"))
     times=sort!(unique!(vcat(Float64(origin),Float64(horizon),queries,[Float64(o.time) for o in events])))
-    genealogy_observed=genealogy!==nothing || initial_lineages>0 || any(_is_genealogy_event,events)
+    genealogy_mechanisms=_recorded_demographic_names(model,events,genealogy,initial_lineages,genealogy_mechanisms)
+    genealogy_observed=genealogy!==nothing || initial_lineages>0 || any(_is_genealogy_event,events) ||
+        any(o->o.kind==:demographic,events)
     trajectory=Dict{Float64,NamedTuple}(); event_info=NamedTuple[]; k=initial_lineages
     for t in times
         kpre=k

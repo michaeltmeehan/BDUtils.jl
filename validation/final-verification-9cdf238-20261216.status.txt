@@ -1,0 +1,6 @@
+Checkpoint 9cdf238
+Pkg.test() on a clean git archive with the local dependency manifest restored
+and its TreeSim path made absolute: PASS, 33,755 assertions, exit 0.
+Output: full-regression-9cdf238-20261216.err.log
+The archive includes the new repeated-presence and cumulative constraint tests.
+The working tree retains its original local dependency configuration.

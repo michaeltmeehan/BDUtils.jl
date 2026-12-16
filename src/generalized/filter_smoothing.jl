@@ -136,7 +136,9 @@ function finite_state_smooth(model::GeneralizedBDModel,initial::AbstractVector,
     obs=vcat(collect(observations),collect(gevents))
     order=sortperm(eachindex(obs);by=j->obs[j].time,alg=Base.Sort.MergeSort)
     obs=obs[order]
-    genealogy_observed = genealogy!==nothing || k0>0 || any(_is_genealogy_event,obs)
+    genealogy_mechanisms=_recorded_demographic_names(model,obs,genealogy,k0,genealogy_mechanisms)
+    genealogy_observed = genealogy!==nothing || k0>0 || any(_is_genealogy_event,obs) ||
+        any(o->o.kind==:demographic,obs)
     qs=Float64.(collect(query_times))
     all(t->isfinite(t)&&origin<=t<=horizon,qs) || throw(ArgumentError("query time is outside [origin,horizon]."))
     rc=Float64.(collect(rate_change_times))

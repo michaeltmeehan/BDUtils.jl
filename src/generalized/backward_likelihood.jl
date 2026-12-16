@@ -214,7 +214,16 @@ function _backward_apply_observation(L::BackwardLikelihood,model::GeneralizedBDM
     kind=obs.kind
     for ((u,j),c) in L.coefficients
         emit(h,a,b,p)=_backward_emit!(result,u,j,h,a,b,BigFloat(c).*p)
-        if kind==:occurrence
+        if kind==:demographic
+            for (offspring,rate) in _recorded_demographic_weights(model,obs,k)
+                for h in 0:min(j,offspring)
+                    falling=prod((BigFloat(offspring-v) for v in 0:h-1);init=big(1.0))
+                    value=BigFloat(c)*BigFloat(rate)*BigFloat(binomial(big(j),h))*falling*BigFloat(u)^(offspring-h)
+                    key=(u,j-h+1)
+                    result[key]=get(result,key,big(0.0))+value
+                end
+            end
+        elseif kind==:occurrence
             mech=_observation_mechanism(model,obs)
             rate=BigFloat(mechanism_rate(mech,obs.time))
             source=get(obs.options,:source,:both); source in (:both,:hidden,:reconstructed) || throw(ArgumentError("invalid occurrence source"))
@@ -309,7 +318,7 @@ function _backward_apply_observation(L::BackwardLikelihood,model::GeneralizedBDM
         end
     end
     # Validate observation kinds even for the zero message.
-    kind in (:occurrence,:count,:survey,:unrecorded_survey,:presence,:absence,:branching,:tip,:ancestor,:terminal) || throw(ArgumentError("unsupported analytical observation kind $kind"))
+    kind in (:demographic,:occurrence,:count,:survey,:unrecorded_survey,:presence,:absence,:branching,:tip,:ancestor,:terminal) || throw(ArgumentError("unsupported analytical observation kind $kind"))
     BackwardLikelihood(result;logscale=L.logscale)
 end
 
